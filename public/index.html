@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing planner</title>
+<meta name="claude:search" content="A marketing planning tool for launch initiatives. Create an initiative from a proposition preset with a launch date, end date, budget and target, then fine-tune the budget split, spend timing, content needs and martech needs. A stacked spend chart and a calendar grid show spend, content due and martech due per week, month or fiscal quarter, for one initiative or all of them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a planning desk for marketing launches, dense and exact
+   IDEA a media flighting chart: spend bars on a calendar, rows of what is due under each period
+   PICTURE the stacked spend-by-period chart for the chosen initiative or the whole portfolio
+   COLOUR ice ground, ink, hot pink accent; a muted categorical set for spend types
+   TYPE Space Grotesk for titles and figures, Inter for text
+   LAYOUT controls strip, figures row, chart full width, calendar grid, then period detail and the editor */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--soft:light-dark(#4a6470,#9fbdc9);--panel:light-dark(#ffffff,#0c2f3d);--line:light-dark(#b9d6e1,#1d4a5b);--hot:#ff2e7e;--hotbg:light-dark(#ffe0ec,#4a1027)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:600}
+h2{font-size:22px;margin:0 0 12px;font-weight:600}
+h3{font-size:16px;margin:0 0 8px;font-weight:600}
+.band{padding:20px max(4vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;background:var(--ink);color:var(--bg)}
+.top h1{color:var(--bg)}
+.top p{margin:4px 0 0;color:color-mix(in srgb,var(--bg) 75%,transparent);font-size:14px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
+input[type=number]{text-align:right}
+button{cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);padding:8px 14px;min-height:40px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.top select{border-color:transparent}
+.seg{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent)}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--bg);min-width:72px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600}
+[data-gk=k]{min-width:18em;width:100%}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg2 button{border:0;border-radius:0}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.primary{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600}
+.ghost{background:transparent}
+.danger{color:#c4123f;border-color:#e9a3b7}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.figs div{background:var(--panel);padding:12px 14px}
+.figs b{display:block;font:600 clamp(20px,2.4vw,28px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:var(--soft)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 14px 6px;margin-top:14px}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;padding:8px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:600;font-size:13px;color:var(--soft)}
+.grid{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:14px}
+.grid table{font-size:13px;font-variant-numeric:tabular-nums}
+.grid td,.grid th{text-align:right;white-space:nowrap}
+.grid td:first-child,.grid th:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+.grid th.cur,.grid td.cur{box-shadow:inset 0 -2px 0 var(--hot)}
+.grid .sel{background:var(--hotbg)!important}
+.grid th.col{cursor:pointer}
+.grid tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+.grid tr.due td{color:var(--ink)}
+.grid tr.due td:not(:first-child){cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.muted{color:var(--soft);font-size:13px}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.list li:last-child{border-bottom:0}
+.date{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;background:var(--bg);white-space:nowrap}
+.tag.Done{background:#cdeedd;color:#0b5a37}.tag.In{background:#fff0c2;color:#6b4c00}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.form label input,.form label select{width:100%}
+.edit table input,.edit table select{width:100%;min-height:36px;padding:6px 8px;font-size:15px}
+.edit td{padding:4px 6px}
+.num{width:7em}
+.warn{color:#c4123f;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.inits{display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:12px}
+.inits .card{display:grid;gap:6px}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.ishid{opacity:.6;border-style:dashed}
+.qa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{border:1px dashed var(--ink);background:transparent;border-radius:999px;padding:6px 12px;font-weight:500}
+.chip:hover{background:var(--hotbg)}
+.full{display:grid;gap:4px;margin-top:10px;font-size:.9em}
+.full textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;resize:vertical}
+.adj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--line) 18%,transparent)}
+.adj .num{width:11em}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 12px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;min-height:40px;padding:8px 12px;color:var(--soft)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--hot);color:var(--ink);font-weight:600}
+.badge{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.badge.ok{background:#cdeedd;color:#0b5a37}.badge.mid{background:#fff0c2;color:#6b4c00}.badge.low{background:var(--hotbg);color:#a3104c}
+.setup{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:color-mix(in srgb,var(--line) 14%,transparent)}
+.setup .bar{flex:1;min-width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.setup .bar i{display:block;height:100%;background:var(--hot)}
+.checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.checks li{display:flex;gap:10px;align-items:center;min-height:36px}.checks li.done{color:var(--soft)}.checks li.done span:first-child{color:#0b7a4b;font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:12px}
+.mini div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid}.mini span{font-size:12px;color:var(--soft)}
+tr.late td{background:color-mix(in srgb,#c4123f 8%,transparent)}tr.soon td{background:color-mix(in srgb,#e8a500 10%,transparent)}
+.tag.lateT{background:#fde0e6;color:#a3104c}.tag.soonT{background:#fff0c2;color:#6b4c00}
+.num.act{border-style:dashed}
+tr.me td{background:var(--hotbg)}
+tr.brand td{font-size:13px;color:var(--soft)}
+#banner{background:#fff0c2;color:#4d3800;border:1px solid #e8c766;border-radius:8px;padding:10px 14px;margin-bottom:14px}#banner a{color:inherit;font-weight:600}
+#print{margin-bottom:14px}#print h2{margin:0}.sumhead{display:flex;gap:12px;justify-content:space-between;align-items:start;flex-wrap:wrap}.sumhead p{margin:4px 0 0;color:var(--soft);font-size:14px}
+@media print{body.printing>*{display:none!important}body.printing>main{display:block!important;padding:0}body.printing main>*{display:none!important}body.printing #print{display:block!important;border:0}.noprint{display:none!important}}
+.cbrand{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft)}.cbrand select{min-height:36px}
+button.link{border:0;background:none;padding:0;min-height:0;color:inherit;text-decoration:underline;text-align:left;font:inherit}
+.padd{margin:8px 0 12px}.padd summary.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600}
+.aud{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:18px;align-items:start}@media(max-width:860px){.aud{grid-template-columns:1fr}}
+.apick{border:1px solid var(--line);border-radius:8px;padding:10px;max-height:720px;overflow:auto;position:sticky;top:8px}.apick input[type=search]{flex:1;min-width:0}
+.agrp{margin-top:10px}.agrp>span{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.chipb{min-height:32px;padding:4px 10px;border-radius:999px;font-size:13px}.chipb.on{opacity:.55}.ghost.xs{min-height:28px;padding:2px 8px;font-size:12px}
+.acard{border:1px solid var(--line);border-left:4px solid #0b7a4b;border-radius:8px;padding:10px 12px;margin-top:10px}.acard.pri-nice{border-left-color:#e8a500}.acard.pri-excl{border-left-color:#c4123f}
+.acard .chead{gap:8px}.acard textarea,.acard .anote{width:100%;margin-top:6px}
+.chip2{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}.chip2:has(input:checked){background:var(--hotbg);border-color:var(--hot)}
+.anew{min-height:32px;width:10em}.inl{display:inline-flex;gap:6px;align-items:center}
+#abrieft{width:100%;font-family:ui-monospace,monospace;font-size:13px}
+.tog{display:inline-flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap}
+.empty{padding:28px;text-align:center}
+#views{margin-top:0}
+.fst td:first-child{min-width:9em}.fst td:nth-child(5){min-width:16em}.fst td:nth-child(3){text-align:center}.fst input[type=radio]{width:auto;min-height:20px;accent-color:var(--hot)}
+main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calendar] [data-in]:not([data-in~=calendar]),main[data-tab=initiatives] [data-in]:not([data-in~=initiatives]),main[data-tab=partners] [data-in]:not([data-in~=partners]),main[data-tab=budgets] [data-in]:not([data-in~=budgets]){display:none}
+.bud td:not(:first-child),.bud th:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.bud tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.seg button{min-width:58px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.fig rect.b{transition:opacity .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <div><h1>Marketing planner</h1><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
+  <div class="ctrls">
+    <select id="pick" aria-label="Initiative"></select>
+    <select id="brandf" aria-label="Brand"></select>
+    <select id="yt" aria-label="Year type"><option value="fy">Fiscal year (Apr–Mar)</option><option value="cy">Calendar year (Jan–Dec)</option></select>
+    <select id="yr" aria-label="Year"></select>
+    <div class="seg" role="group" aria-label="Period">
+      <button id="v-week" data-v="week">Week</button><button id="v-month" data-v="month">Month</button><button id="v-quarter" data-v="quarter">Quarter</button>
+    </div>
+    <a href="/api/export" class="ghost" style="align-self:center;font-size:14px">Export data</a> <a href="/logout" class="ghost" style="align-self:center;font-size:14px">Sign out</a> <button id="newbtn" class="primary">New initiative</button>
+  </div>
+</header>
+<main class="band" data-tab="overview">
+  <div id="banner" hidden></div>
+  <section id="print" class="card" hidden></section>
+  <section id="newform" class="card" hidden></section>
+  <div class="tabs" id="views" role="tablist" aria-label="Views"><button role="tab" data-view="overview">Overview</button><button role="tab" data-view="calendar">Calendar</button><button role="tab" data-view="initiatives" id="vt-ini">Initiatives</button><button role="tab" data-view="budgets">Budgets</button><button role="tab" data-view="partners">Suppliers and partners</button></div>
+  <div id="figs" class="figs" data-in="overview"></div>
+  <section class="chartbox" data-in="overview">
+    <div class="chead"><h2 id="ctitle">Spend by period</h2><span class="muted" id="cnote"></span></div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Spend by period, stacked by category"></svg></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section class="grid" data-in="calendar" style="margin-top:0">
+    <div class="chead" style="padding:12px 14px 0"><h2>Calendar</h2><span><button id="copy" class="ghost">Copy as table</button> <button id="calcsv" class="ghost">Download CSV</button></span></div>
+    <div class="scroll"><table id="cal"></table></div>
+    <p class="note" style="padding:0 14px 12px">Click a period to see what is due. Fiscal year starts in April (Q1 = Apr–Jun). Weeks start Monday.</p>
+  </section>
+  <div class="two" data-in="overview calendar">
+    <section class="card" id="detail"></section>
+    <section class="card" id="next"></section>
+  </div>
+  <section id="editor" data-in="initiatives"></section>
+  <section id="budgets" data-in="budgets"></section>
+  <section id="partners" data-in="partners"></section>
+</main>
+
+<script>
+{
+const CATS=[
+ {k:'digital',l:'Digital marketing',c:'#0b6e99',p:'burst'},
+ {k:'trad',l:'Traditional marketing',c:'#6fb7d4',p:'live'},
+ {k:'inperson',l:'In-person activations',c:'#f2a93b',p:'live'},
+ {k:'copy',l:'Copy',c:'#ff2e7e',p:'prep'},
+ {k:'design',l:'Design and video',c:'#d9739b',p:'front'},
+ {k:'martech',l:'Martech',c:'#1f9e74',p:'front'},
+ {k:'agency',l:'Agency and PR',c:'#7a5cc2',p:'even'},
+ {k:'rewards',l:'Rewards and referrals',c:'#c9a227',p:'lag'},
+ {k:'cont',l:'Contingency',c:'#9aa7ad',p:'even'}];
+const CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
+const CONTENT_CATS=['copy','design','inperson','digital','trad'];
+const PROFILES={prep:'Before launch',front:'Set-up, front-loaded',live:'Even while live',burst:'Launch burst, then steady',even:'Even, whole plan',lag:'After first sales'};
+const STAT=['Not started','In progress','Done'];
+const C=(cat,t,w)=>({kind:'content',cat,t,w}),M=(t,w)=>({kind:'martech',cat:'martech',t,w});
+const SUB_ITEMS=[C('copy','Key messages and savings disclaimer (estimated, not guaranteed)',-5),C('copy','Ad copy sets: 3 angles (PAS)',-3),C('copy','Landing page and FAQs (4Ps)',-3),C('copy','Sales and call-centre script with objections (FAB)',-3),C('copy','Follow-up email and WhatsApp messages',-2),C('design','Key visual and ad templates',-4),C('design','Bill vs subscription comparison graphic',-3),C('design','Package and price sheet',-3),C('design','Social statics, carousels and 9:16 video',-2),C('inperson','Stand kit and leave-behinds',-1),C('trad','Radio live-read scripts',-2),M('UTM values and campaign names',-3),M('GA4 events on forms and WhatsApp clicks',-2),M('FreshSales project type and source fields',-2),M('Chatbot flow with qualifier questions: bill R1,500+, own roof, credit consent',-2),M('Lead forms: website and Meta',-2),M('KPI dashboard for this initiative',2)];
+const PRESETS={
+ tbc:{l:'Not chosen yet',prep:4,weeks:26,unit:'sales',src:'Pick a proposition to load its budget split, spend timing, and content and martech items.',split:{digital:38,trad:7,inperson:10,copy:4,design:9,martech:5,agency:13,rewards:4,cont:10},items:[]},
+ sub:{l:'Solar subscription',prep:6,weeks:26,unit:'installs',src:'No plan of its own yet. Uses the 45 / 15 / 40 split from the Contiva, LUXE V3 and One Bill plans, plus 10% contingency.',split:{digital:38,trad:7,inperson:10,copy:4,design:9,martech:5,agency:13,rewards:4,cont:10},items:SUB_ITEMS},
+ rto:{l:'Solar rent-to-own',prep:6,weeks:26,unit:'installs',src:'No plan of its own yet. Copy of Solar subscription, plus an ownership explainer.',split:{digital:38,trad:7,inperson:10,copy:4,design:9,martech:5,agency:13,rewards:4,cont:10},items:[...SUB_ITEMS,C('copy','Own vs subscribe explainer: monthly cost and ownership (FAB)',-4)]},
+ maint:{l:'Solar maintenance plan',prep:8,weeks:48,unit:'subscribers',src:'From the Contiva plan: R600k budget plus R186k pay-on-result rewards.',split:{digital:32,trad:6,inperson:6,copy:1,design:14,martech:5,agency:13,rewards:23,cont:0},items:[C('copy','Google search ads across 5 ad groups (4Us)',-7),C('copy','Cash-customer email and WhatsApp campaign',-7),C('copy','Co-branded installer letter with 2 follow-ups',-6),C('copy','Website: home, plan pages, Health Check and problem pages',-3),C('copy','Meta and PMax ad copy (PAS)',-3),C('copy','Video scripts, 6 (BAB)',-3),C('copy','Sales and WhatsApp script with FAQs (FAB)',-3),C('design','Meta creative: statics, carousels, stories',-3),C('design','Plan comparison and "what\'s covered" infographic',-3),C('design','Branded visit report template',-3),C('design','Hero photo shoot, 40+ images',-2),C('design','Videos: 6, plus 12 cut-downs',-1),C('design','Print: flyer, leave-behind card, door-drop flyer',-1),C('inperson','Installer partner breakfasts',4),C('trad','Estate and community magazine ads',10),C('inperson','Estate solar care days',12),M('GA4, Tag Manager and Clarity on the site',-7),M('Google and Meta offline conversions from FreshSales',-7),M('UTM naming rules',-7),M('FreshSales pipeline: lead, Health Check, signed, 4th debit order',-7),M('Click-to-WhatsApp booking chatbot',-3),M('Zuper triggers: booking, visit, review request',-3),M('Referral codes and partner sign-up form',-1),M('Weekly KPI dashboard by channel',-1)]},
+ onebill:{l:'One Bill subscription',prep:8,weeks:13,unit:'signed',src:'From the One Bill Mar 2027 plan (R18.0m, Rev5): split by category, content ready 4 weeks before launch.',split:{digital:31,trad:19,inperson:26,copy:4,design:10,martech:4,agency:4,rewards:2,cont:0},items:[C('design','Key visual and design system',-6),C('copy','Headline bank, 20 per cohort (4Us)',-4),C('copy','Paid ad copy: 3 angles x 3 variants per language (PAS)',-4),C('copy','Landing page per municipality (4Ps)',-4),C('copy','App store listing and product page (FAB)',-4),C('copy','Radio scripts, 3 x 30 s per language (BAB)',-4),C('design','Brand video, 60 s with 15 s and 6 s cuts',-4),C('design','Social statics, carousels and short videos',-4),C('design','OOH artwork: billboards, taxi ranks, street poles',-4),C('trad','Community radio buy plan',-4),C('trad','OOH site plan',-4),C('copy','Email and WhatsApp nurture, 6 messages',-2),C('copy','Field, stand and call-centre scripts (FAB)',-2),C('copy','Press release and co-branded municipal letter',-2),C('design','Field kit: gazebo, banners, flyers, QR leave-behinds, uniforms',-2),C('inperson','Field site plan and rosters',-2),C('trad','Local print and municipal newsletter inserts',-2),C('digital','Geo-targeted campaign set-up: Meta, TikTok, Search, PMax',-2),C('digital','Brand reach flighting: YouTube, Meta, TikTok',-2),C('inperson','Municipal launch event',0),C('inperson','Community events and pop-up calendar',0),C('design','Customer story videos, 3 per cohort',8),M('Chatbot flows: lead capture, meter-link help, qualification',-2),M('Prepaid meter compatibility check',-2),M('FreshSales routing and journeys by cohort',-2),M('Tracking: UTMs, GA4, app funnel, Clarity, QR per field team',-2),M('Gate dashboard: downloads, qualified, signed',5),M('In-app referral rewards',13)]},
+ affiliate:{l:'Affiliate partnership',prep:4,weeks:12,unit:'installs',src:'From the Santam referral pilot (R165k): owned and partner channels only, no paid media.',split:{digital:0,trad:17,inperson:21,copy:3,design:33,martech:0,agency:0,rewards:17,cont:9},items:[C('copy','Launch email and WhatsApp for the partner to send (4Ps)',-2),C('copy','Intranet article and Teams post',-1),C('copy','Sales call script and objection sheet (FAB)',-1),C('design','Intranet banner, Teams card, email headers',-1),C('design','Poster and desk card with QR code',-1),C('design','Pull-up banner for info sessions',-1),C('design','Staff story video, 30 s and 15 s',-1),C('design','Info session slides',-1),C('inperson','Demo kit: panel, battery, app on a tablet',-1),C('copy','Reminder emails and WhatsApp nudges',0),C('inperson','Office info sessions with a consultant',1),C('inperson','Stand at a staff wellness day',3),C('copy','"Share with family" WhatsApp message (BAB)',4),C('design','Share card for WhatsApp status',4),M('src and QR tracking on every link',-2),M('FreshSales tag, owner and 2-day call-back alert',-2),M('WhatsApp follow-up for call-back leads',-1),M('Weekly pilot dashboard, anonymous totals for the partner',1),M('Referral link or code per staff member',3)]},
+ bau:{l:'All products (mixed)',prep:0,weeks:52,unit:'installs',src:'Always-on Wetility marketing, so launches can be seen against it and set to cannibalise it. Paid ads ran at about R890k a month in Jun–Nov 2026 across all products (LUXE V3 plan, Windsor.ai). Set price and sales to see revenue.',split:{digital:100},prof:{digital:'even'},items:[]},
+ mass:{l:'Mass market solar',prep:12,weeks:13,unit:'installs',src:'From the LUXE V3 plan, Phase 1 (R600k): geo-fenced social, community radio, field agents and demo units.',split:{digital:38,trad:17,inperson:18,copy:5,design:15,martech:3,agency:0,rewards:4,cont:0},items:[C('copy','Message house: promise, 3 proof points, glossary',-10),C('copy','One-page offer explainer, read aloud in 2 minutes (FAB)',-10),C('copy','Field agent script and objection answers (FAB)',-8),C('design','Name and visual identity',-6),C('copy','Short ad copy sets, 5 per segment (PAS)',-3),C('copy','Landing page and WhatsApp welcome flow (4Ps)',-3),C('design','Display and token guide icons',-3),C('copy','Translations: isiZulu, Sesotho, Setswana',-2),C('copy','Radio live-read scripts, 30 s (PAS)',-2),C('design','Leaflet, A-frame, posters, shop stickers',-2),C('design','Demo unit wrap and stand',-2),C('design','Social ad templates: static, carousel, 9:16',-2),C('inperson','Activation playbook',-2),C('inperson','Demo kit, gazebo, agent clothing',-1),C('inperson','Launch event at a pilot shop with local radio',12),C('digital','Merchant story videos',12),C('trad','Taxi rank and spaza posters',12),M('WhatsApp flows: lead capture, FAQ, voice notes, referral codes',-6),M('FreshSales lead tracking with UTM and referral source',-6),M('Geo-fenced campaign audiences',-3),M('App token and prepayment tracking',-3),M('KPI dashboard: leads, installs, 90-day top-ups',-2)]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const S=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=d=>d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();
+const R=n=>{n=Math.round(n||0);return n>=1e6?'R'+(n/1e6).toFixed(n>=1e7?1:2)+'m':n>=1e4?'R'+Math.round(n/1e3)+'k':n>=1e3?'R'+(n/1e3).toFixed(1)+'k':'R'+n};
+const RF=n=>'R'+Math.round(n||0).toLocaleString('en-ZA').replace(/ /g,' ');
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,16);
+const today=new Date();today.setHours(0,0,0,0);
+const monday=d=>add(d,-((d.getDay()+6)%7));
+const isoWeek=d=>{const t=new Date(d);t.setDate(t.getDate()+3-((t.getDay()+6)%7));const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+((w1.getDay()+6)%7))/7)};
+const fq=d=>{const m=d.getMonth()+1,y=d.getFullYear(),fy=m>=4?y+1:y,q=m>=4?Math.floor((m-4)/3)+1:4;return{fy,q}};
+const mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const mStart=k=>{const[a,b]=k.split('-').map(Number);return new Date(a,b-1,1)};
+const mAdd=(k,n)=>{const d=mStart(k);return mk(new Date(d.getFullYear(),d.getMonth()+n,1))};
+const mDiff=(a,b)=>{const x=mStart(a),y=mStart(b);return(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()};
+const mLabel=k=>{const d=mStart(k);return MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2)};
+const REVDEF={maint:{model:'recurring',price:550,churn:2}};
+const revDef=x=>({model:'recurring',price:0,churn:0,...(REVDEF[x.prop]||{})});
+const STATUS=['Draft','For review','Agreed'];
+const Y0=new Date(2026,3,1);
+function yrWin(){const y=st.yr;if(y==='all'||!y)return{a:Y0,b:new Date(2100,0,1),all:true};let a,b;if(st.yt==='cy'){a=new Date(y,0,1);b=new Date(y+1,0,1)}else{a=new Date(y-1,3,1);b=new Date(y,3,1)}if(a<Y0)a=Y0;return{a,b}}
+const yrLabel=()=>st.yr==='all'?'Apr 2026 onwards':st.yt==='cy'?String(st.yr):'FY'+String(st.yr).slice(2);
+const inYr=k=>{const W=yrWin(),d=mStart(k);return d>=W.a&&d<W.b};
+function yrOpts(){const t=$('yt'),s=$('yr');if(!t||!s)return;t.value=st.yt;const maxY=Math.max(2027,...[...st.inits.values()].map(x=>x.end?P(x.end).getFullYear():0)),ys=[];
+ if(st.yt==='cy')for(let y=2026;y<=maxY;y++)ys.push([y,y===2026?'2026 (Apr–Dec)':String(y)]);else for(let y=2027;y<=maxY+1;y++)ys.push([y,'FY'+String(y).slice(2)+' (Apr '+String(y-1).slice(2)+'–Mar '+String(y).slice(2)+')']);
+ if(st.yr!=='all'&&!ys.some(z=>z[0]===st.yr))ys.push([st.yr,st.yt==='cy'?String(st.yr):'FY'+String(st.yr).slice(2)]);
+ s.innerHTML='<option value="all">All years from Apr 2026</option>'+ys.map(z=>'<option value="'+z[0]+'">'+z[1]+'</option>').join('');s.value=String(st.yr)}
+function pkey(d,v){if(v==='week'){const m=monday(d);return{k:S(m),l:'W'+String(isoWeek(m)).padStart(2,'0')+' · '+m.getDate()+' '+MON[m.getMonth()],t:'Week of '+fmtD(m)}}
+ if(v==='month')return{k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l:MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2),t:MON[d.getMonth()]+' '+d.getFullYear()};
+ const{fy,q}=fq(d),sm=[3,6,9,0][q-1],sy=q===4?fy:fy-1;return{k:fy+'Q'+q,l:'Q'+q+' FY'+String(fy).slice(2),t:'Q'+q+' FY'+String(fy).slice(2)+' ('+MON[sm]+'–'+MON[sm+2]+' '+sy+')'}}
+
+const st={inits:new Map(),sel:'all',view:'month',per:null,db:null,loaded:false,saving:new Map(),tpls:new Map(),partners:new Map(),attrs:new Map()};
+st.yt='fy';st.yr=fq(today).fy;try{const a=localStorage.getItem('mp-yt'),b=localStorage.getItem('mp-yr');if(a==='cy'||a==='fy')st.yt=a;if(b)st.yr=b==='all'?'all':(+b||st.yr)}catch(e){}
+st.vtab='overview';try{st.vtab=localStorage.getItem('mp-tab')||'overview';const v=localStorage.getItem('mp-view');if(v)st.view=v;const s=localStorage.getItem('mp-sel');if(s)st.sel=s}catch(e){}
+
+function fromPreset(o){const p=PRESETS[o.prop];return{name:o.name,prop:o.prop,launch:o.launch,end:o.end,ongoing:!!o.ongoing,audience:o.audience||'',prep:p.prep,launchWeeks:13,status:'Draft',rev:revDef({prop:o.prop}),budget:+o.budget||0,target:+o.target||0,unit:p.unit,split:{...p.split},prof:{...(p.prof||{})},items:p.items.map(i=>({id:uid(),kind:i.kind,cat:i.cat,t:i.t,off:i.w*7,s:'Not started'})),created:S(today)}}
+const isBAU=x=>x.type==='bau';
+function windowFor(x,prof){if(isBAU(x)){const L=P(x.launch),E=add(P(x.end),1);return{a:L,b:E>L?E:add(L,7),burst:false,L}}const L=P(x.launch),E=add(P(x.end),1),Pp=add(L,-7*(+x.prep||0));let a,b,burst=false;
+ if(prof==='prep'){a=Pp;b=L}else if(prof==='front'){a=Pp;b=add(L,28)}else if(prof==='even'){a=Pp;b=E}else if(prof==='lag'){a=add(L,28);b=E}else{a=L;b=E;burst=prof==='burst'}
+ if(b<=a){a=L;b=E>L?E:add(L,7)}return{a,b,burst,L}}
+function defaults(x){const out=[];for(const c of CATS){const pct=+x.split?.[c.k]||0;if(!pct)continue;const amt=(+x.budget||0)*pct/100,w=windowFor(x,x.prof?.[c.k]||c.p),n=diff(w.a,w.b);let sw=0;const ws=[];
+  for(let i=0;i<n;i++){const wt=w.burst&&i<56?2:1;ws.push(wt);sw+=wt}for(let i=0;i<n;i++)out.push([c.k,add(w.a,i),amt*ws[i]/sw])}return out}
+function planFor(x,gross){const lost=gross?null:st.lost?.[x.id],L=P(x.launch),E=P(x.end),Pp=add(L,-7*(isBAU(x)?0:+x.prep||0)),k0=mk(Pp),n=mDiff(k0,mk(E))+1,ms=[];for(let i=0;i<n;i++)ms.push(mAdd(k0,i));
+ const defs=defaults(x),D={};for(const[,d,a]of defs){const k=mk(d);D[k]=(D[k]||0)+a}
+ const lw=isBAU(x)?0:+(x.launchWeeks??13),LE=add(L,7*lw),kL=mk(L),rv={...revDef(x),...(x.rev||{})};
+ const spend={},sales={},rev={},phase={},arpu={},active={},after=ms.filter(k=>k>=kL),nL=Math.max(1,Math.round(lw/4.345)),wts={};let sw=0;
+ after.forEach((k,i)=>{wts[k]=Math.min(1,(i+1)/nL);sw+=wts[k]});
+ const b0=isBAU(x)&&rv.model!=='once'?Math.max(0,+rv.base0||0):0;let base=b0,gb=b0,cs=0,cr=0,gr=0,ls=0,payback=null;const ch=1-(+rv.churn||0)/100,pr=+rv.price||0;
+ for(const k of ms){spend[k]=x.spendShape?(+x.spendShape[k]||0):(D[k]||0);sales[k]=x.salesShape?(+x.salesShape[k]||0):(sw&&wts[k]?(+x.target||0)*wts[k]/sw:0);
+  const l=Math.min(sales[k],lost?.[k]||0),net=sales[k]-l;ls+=l;
+  const pk=x.arpuShape&&x.arpuShape[k]!=null?Math.max(0,+x.arpuShape[k]||0):pr;arpu[k]=pk;
+  if(rv.model==='once'){rev[k]=net*pk;gr+=sales[k]*pk;active[k]=net}else{base=base*ch+net;gb=gb*ch+sales[k];rev[k]=base*pk;gr+=gb*pk;active[k]=base}
+  phase[k]=k<kL?'Prep':mStart(k)<LE?'Launch':'Ongoing';cs+=spend[k];cr+=rev[k];if(payback===null&&cr>0&&cr>=cs)payback=k}
+ return{ms,D,defs,spend,sales,rev,phase,arpu,active,rv,base,payback,cs,cr,lostSales:ls,lostRev:gr-cr,runRate:rev[ms.at(-1)]||0}}
+function compute(list,v){const W=yrWin(),inW=d=>d>=W.a&&d<W.b,spend={},tot={},byInit={},due={},rev={},sales={},totB={},actS={};let lo=null,hi=null;
+ const touch=d=>{if(!lo||d<lo)lo=d;if(!hi||d>hi)hi=d},ad=(o,k,a)=>{o[k]=(o[k]||0)+a},put=(c,k,a,id)=>{ad(spend[c]??={},k,a);ad(tot,k,a);ad(byInit[id]??={},k,a);ad(totB[st.inits.get(id)?.brand||'none']??={},k,a)};
+ for(const x of list){if(!x.launch||!x.end)continue;const pl=planFor(x);if(!pl.ms.length)continue;touch(mStart(pl.ms[0]));touch(add(mStart(mAdd(pl.ms.at(-1),1)),-1));
+  for(const[c,d,a]of pl.defs){const m=mk(d),D=pl.D[m];if(!D)continue;const amt=a*pl.spend[m]/D;if(amt&&inW(d))put(c,pkey(d,v).k,amt,x.id)}
+  const sh=CATS.filter(c=>+x.split?.[c.k]>0),ss=sh.reduce((s,c)=>s+(+x.split[c.k]),0);
+  for(const m of pl.ms){const s=mStart(m),nd=diff(s,mStart(mAdd(m,1))),extra=!pl.D[m]&&pl.spend[m]>0?pl.spend[m]:0;
+   for(let i=0;i<nd;i++){const dd=add(s,i);if(!inW(dd))continue;const k=pkey(dd,v).k;
+    if(extra){if(ss)for(const c of sh)put(c.k,k,extra*(+x.split[c.k])/ss/nd,x.id);else put('cont',k,extra/nd,x.id)}
+    if(pl.rev[m])ad(rev,k,pl.rev[m]/nd);if(pl.sales[m])ad(sales,k,pl.sales[m]/nd);const as=x.act?.[m]?.s;if(as!=null&&as!=='')ad(actS,k,+as/nd)}}
+  for(const it of x.items||[]){const d=add(P(x.launch),+it.off||0);if(!inW(d))continue;touch(d);(due[pkey(d,v).k]??=[]).push({x,it,d})}
+  for(const g of gatesOf(x)){const d=add(P(x.launch),+g.off||0);if(!inW(d))continue;touch(d);(due[pkey(d,v).k]??=[]).push({x,d,it:{kind:'gate',cat:'gate',t:'Gate: '+g.name,s:g.s==='Passed'||g.s==='Waived'?'Done':'Not started',label:g.s}})}}
+ const pers=[];if(lo||!W.all){if(!lo||lo<W.a)lo=W.a;if(!W.all){lo=W.a;hi=add(W.b,-1)}if(hi>add(W.b,-1))hi=add(W.b,-1);for(let d=new Date(lo);d<=hi;d=add(d,1)){const p=pkey(d,v);if(!pers.length||pers.at(-1).k!==p.k)pers.push(p)}}
+ return{pers,spend,tot,byInit,due,rev,sales,totB,actS}}
+const visible=()=>st.sel==='all'?[...st.inits.values()].filter(x=>!x.hidden&&isBase(x)&&(!st.brand||(x.brand||'none')===st.brand)).sort((a,b)=>a.launch<b.launch?-1:1):(st.inits.has(st.sel)?[st.inits.get(st.sel)]:[]);
+
+function renderTop(){yrOpts();const ids=[...st.inits.values()].sort((a,b)=>a.launch<b.launch?-1:1);
+ if(st.sel!=='all'&&!st.inits.has(st.sel))st.sel='all';$('brandf').innerHTML='<option value="">All brands</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'<option value="none">Brand not set</option>';$('brandf').value=st.brand||'';
+ const nh=ids.filter(x=>x.hidden).length;$('pick').innerHTML='<option value="all">All initiatives ('+(ids.length-nh)+(nh?' shown, '+nh+' hidden':'')+')</option>'+[['Business as usual',ids.filter(isBAU)],['Launches',ids.filter(x=>!isBAU(x))]].filter(g=>g[1].length).map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.scen?' · '+esc(x.scen):'')+' · '+esc(x.status||'Draft')+(x.hidden?' · hidden':'')+'</option>').join('')+'</optgroup>').join('');$('pick').value=st.sel;
+ for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.v===st.view);
+ const vt=['overview','calendar','initiatives','budgets','partners'].includes(st.vtab)?st.vtab:'overview';document.querySelector('main').dataset.tab=vt;for(const b of document.querySelectorAll('#views button'))b.setAttribute('aria-selected',b.dataset.view===vt);$('vt-ini').textContent=st.sel==='all'?'Initiatives':'Initiative details'}
+function renderFigs(list,cp){const bud=list.reduce((s,x)=>s+(+x.budget||0),0),items=list.flatMap(x=>x.items||[]),ct=items.filter(i=>i.kind==='content'),mt=items.filter(i=>i.kind==='martech');
+ const done=a=>a.filter(i=>i.s==='Done').length,late=items.filter(i=>i.s!=='Done').filter(i=>{const x=list.find(x=>(x.items||[]).includes(i));return add(P(x.launch),+i.off||0)<today}).length;
+ const one=st.sel!=='all'&&list.length===1?list[0]:null,cpt=one&&one.target?RF(one.budget/one.target):null,pl=one?planFor(one):null;
+ const soon=items.filter(i=>i.s!=='Done').filter(i=>{const x=list.find(x=>(x.items||[]).includes(i)),d=add(P(x.launch),+i.off||0);return d>=today&&d<=add(today,7)}).length,over=capOver();let aS=0,pS=0;for(const x of list){const p=planFor(x);for(const k of p.ms){const a=x.act?.[k]?.s;if(a!=null&&a!==''){aS+=+a;pS+=p.spend[k]}}}
+ const cur=pkey(today,st.view),now=cp.tot[cur.k]||0,rt=Object.values(cp.rev).reduce((a,b)=>a+b,0),agreed=list.filter(x=>x.status==='Agreed').length;
+ $('figs').innerHTML=[['Budget',RF(bud),one?(isBAU(one)?'Business as usual · ':'')+esc(one.status||'Draft'):(st.brand?esc(BRANDS[st.brand]||'Brand not set')+' only':Object.entries({...BRANDS,none:'not set'}).map(([b,l])=>[l,list.filter(x=>(x.brand||'none')===b).reduce((s,x)=>s+(+x.budget||0),0)]).filter(z=>z[1]).map(z=>z[0]+' '+R(z[1])).join(' · ')||'no budget yet')],one?['Cost per '+(one.unit||'target').replace(/s$/,''),cpt||'Set a target',one.target?one.target.toLocaleString('en-ZA')+' '+esc(one.unit):'No target yet']:['Spend this '+st.view,R(now),cur.t],
+  ['Revenue in plan',rt?R(rt):'R0',one?(pl.rv.price?(pl.rv.model==='once'?'':'run-rate '+R(pl.runRate)+' a month at end'):'set a price per customer'):'initiatives with a price'],one?['Payback',pl.payback?mLabel(pl.payback):'Not in plan','cumulative revenue covers spend']:null,(one?null:['Business as usual',R(list.filter(isBAU).reduce((s,x)=>s+(+x.budget||0),0)),'launches '+R(list.filter(x=>!isBAU(x)).reduce((s,x)=>s+(+x.budget||0),0))+' · '+agreed+' of '+list.length+' agreed']),['Content needs',done(ct)+' / '+ct.length,'done'],['Martech needs',done(mt)+' / '+mt.length,'done'],['Overdue',String(late),late?'items past their due date':'nothing overdue'],['Due in 7 days',String(soon),'open content and martech'],(aS?['Actual spend',R(aS),'vs plan '+R(pS)+' in the same months']:null),(!one&&over.length?['Over budget cap',String(over.length),over.slice(0,2).join(', ')+(over.length>2?'…':'')]:null)].filter(Boolean).map(f=>'<div><span>'+f[0]+'</span><b>'+f[1]+'</b><span>'+f[2]+'</span></div>').join('')}
+function renderChart(cp){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:12,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
+ if(!n){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">No initiatives to show yet</text>';return}
+ const mx=Math.max(1,...cp.pers.map(p=>Math.max(cp.tot[p.k]||0,cp.rev[p.k]||0))),e=10**Math.floor(Math.log10(mx)),step=[1,2,2.5,5,10].map(k=>k*e).find(t=>mx/t<=4)||e*10,top=Math.ceil(mx/step)*step;
+ const bw=iw/n,y=v=>m.t+ih-v/top*ih,cur=pkey(today,st.view).k;let o='';
+ for(let v=0;v<=top+1e-6;v+=step)o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+R(v)+'</text>';
+ const every=Math.ceil(n/Math.max(1,Math.floor(iw/(W<520?56:72))));
+ cp.pers.forEach((p,i)=>{const x=m.l+i*bw,g=Math.max(1,Math.min(6,bw*.18));let acc=0;
+  if(p.k===st.per)o+='<rect x="'+x+'" y="'+m.t+'" width="'+bw+'" height="'+ih+'" fill="var(--hotbg)"/>';
+  for(const c of CATS){const v=cp.spend[c.k]?.[p.k]||0;if(!v)continue;o+='<rect class="b" data-k="'+esc(p.k)+'" x="'+(x+g/2)+'" y="'+y(acc+v)+'" width="'+Math.max(1,bw-g)+'" height="'+Math.max(0,y(acc)-y(acc+v))+'" fill="'+c.c+'"><title>'+esc(p.t)+' · '+esc(c.l)+': '+RF(v)+'</title></rect>';acc+=v}
+  o+='<rect data-k="'+esc(p.k)+'" x="'+x+'" y="'+m.t+'" width="'+bw+'" height="'+ih+'" fill="transparent" style="cursor:pointer"/>';
+  if(p.k===cur)o+='<line x1="'+(x+bw/2)+'" x2="'+(x+bw/2)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih+6)+'" stroke="var(--hot)" stroke-width="2"/>';
+  if(i%every===0&&x+bw/2<W-m.r-34)o+='<text x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="'+(i===0&&bw<60?'start':'middle')+'"'+(p.k===cur?' style="fill:var(--hot);font-weight:600"':'')+'>'+esc(W<520?p.l.split(' · ')[0]:p.l)+'</text>'});
+ o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih)+'" stroke="var(--soft)"/>';
+ if(Object.keys(cp.rev).length){const pts=cp.pers.map((p,i)=>(m.l+i*bw+bw/2).toFixed(1)+','+y(cp.rev[p.k]||0).toFixed(1));o+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"><title>Revenue</title></polyline>'}
+ s.innerHTML=o}
+function renderLegend(cp){const r=Object.values(cp.rev).reduce((a,b)=>a+b,0);$('legend').innerHTML=CATS.filter(c=>cp.spend[c.k]).map(c=>'<span><i style="background:'+c.c+'"></i>'+esc(c.l)+' '+R(Object.values(cp.spend[c.k]).reduce((a,b)=>a+b,0))+'</span>').join('')+(r?'<span><i style="background:var(--ink);height:3px;vertical-align:3px;width:16px"></i>Revenue '+R(r)+'</span>':'')}
+function renderGrid(cp){const cur=pkey(today,st.view).k,cls=k=>(k===cur?'cur ':'')+(k===st.per?'sel':''),cnt=(k,kind)=>(cp.due[k]||[]).filter(d=>d.it.kind===kind);
+ let h='<thead><tr><th>Category</th>'+cp.pers.map(p=>'<th class="col '+cls(p.k)+'" data-k="'+esc(p.k)+'" title="'+esc(p.t)+'">'+esc(p.l)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
+ for(const c of CATS){if(!cp.spend[c.k])continue;const row=cp.spend[c.k];h+='<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+c.c+';margin-right:6px"></i>'+esc(c.l)+'</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(row[p.k]?R(row[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(row).reduce((a,b)=>a+b,0))+'</td></tr>'}
+ h+='<tr class="tot"><td>Total spend</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(cp.tot[p.k]?R(cp.tot[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(cp.tot).reduce((a,b)=>a+b,0))+'</td></tr>';
+ const bs=Object.keys(cp.totB);if(bs.length>1)for(const b of[...Object.keys(BRANDS),'none'].filter(b=>cp.totB[b])){const row=cp.totB[b];h+='<tr class="brand"><td>Spend, '+esc(BRANDS[b]||'brand not set')+'</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(row[p.k]?R(row[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(row).reduce((a,b)=>a+b,0))+'</td></tr>'}
+ if(Object.keys(cp.actS).length)h+='<tr class="brand"><td>Actual spend</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(cp.actS[p.k]?R(cp.actS[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(cp.actS).reduce((a,b)=>a+b,0))+'</td></tr>';
+ const sT=Object.values(cp.sales).reduce((a,b)=>a+b,0),rT=Object.values(cp.rev).reduce((a,b)=>a+b,0);
+ if(sT)h+='<tr><td>Quantity (new sales)</td>'+cp.pers.map(p=>{const v=cp.sales[p.k]||0;return'<td class="'+cls(p.k)+'">'+(v>=.5?Math.round(v).toLocaleString('en-ZA'):v>0?'&lt;1':'')+'</td>'}).join('')+'<td>'+Math.round(sT).toLocaleString('en-ZA')+'</td></tr>';
+ if(rT)h+='<tr><td><b>Revenue</b></td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(cp.rev[p.k]?R(cp.rev[p.k]):'')+'</td>').join('')+'<td><b>'+R(rT)+'</b></td></tr>';
+ for(const[kind,lab]of[['gate','Spending gates'],['content','Content due'],['martech','Martech due']]){let all=0;h+='<tr class="due"><td>'+lab+'</td>'+cp.pers.map(p=>{const a=cnt(p.k,kind),open=a.filter(d=>d.it.s!=='Done').length;all+=a.length;return'<td class="'+cls(p.k)+'" data-k="'+esc(p.k)+'">'+(a.length?(open?'<b>'+open+'</b> open':'')+(a.length-open?(open?' · ':'')+(a.length-open)+' done':''):'')+'</td>'}).join('')+'<td>'+all+'</td></tr>'}
+ $('cal').innerHTML=h+'</tbody>'}
+function renderDetail(cp){const p=cp.pers.find(p=>p.k===st.per);if(!p){$('detail').innerHTML='<h2>Pick a period</h2><p class="muted">Click a bar or a column in the calendar to see its spend and everything due.</p>';return}
+ const d=cp.due[p.k]||[],sp=CATS.filter(c=>cp.spend[c.k]?.[p.k]);const multi=st.sel==='all';
+ $('detail').innerHTML='<h2>'+esc(p.t)+'</h2><p class="muted">Spend '+RF(cp.tot[p.k]||0)+(multi?' across '+visible().filter(x=>cp.byInit[x.id]?.[p.k]).length+' initiatives':'')+'</p>'+
+ (sp.length?'<ul class="list">'+sp.map(c=>'<li><i style="width:10px;height:10px;border-radius:2px;background:'+c.c+'"></i><span>'+esc(c.l)+'</span><span class="date">'+RF(cp.spend[c.k][p.k])+'</span></li>').join('')+'</ul>':'')+
+ '<h3 style="margin-top:14px">Due in this period ('+d.length+')</h3>'+(d.length?'<ul class="list">'+d.sort((a,b)=>a.d-b.d).map(o=>'<li><span class="date">'+o.d.getDate()+' '+MON[o.d.getMonth()]+'</span><span>'+esc(o.it.t)+'<br><span class="muted">'+esc(kindL(o.it))+(multi?' · '+esc(o.x.name):'')+'</span></span><span class="tag '+esc(o.it.s.split(' ')[0])+'">'+esc(o.it.label||o.it.s)+'</span></li>').join('')+'</ul>':'<p class="muted">Nothing due.</p>')}
+const kindL=it=>it.kind==='martech'?'Martech':it.kind==='gate'?'Spending gate':CAT[it.cat]?.l||'';
+function renderNext(list){const all=list.flatMap(x=>[...(x.items||[]).filter(i=>i.s!=='Done').map(it=>({x,it,d:add(P(x.launch),+it.off||0)})),...gatesOf(x).filter(g=>g.s==='Pending').map(g=>({x,d:add(P(x.launch),+g.off||0),it:{kind:'gate',t:'Gate: '+g.name,s:'Pending'}}))]).sort((a,b)=>a.d-b.d).slice(0,8);
+ $('next').innerHTML='<h2>Up next</h2>'+(all.length?'<ul class="list">'+all.map(o=>'<li><span class="date"'+(o.d<today?' style="color:#c4123f;font-weight:600"':'')+'>'+o.d.getDate()+' '+MON[o.d.getMonth()]+' '+String(o.d.getFullYear()).slice(2)+'</span><span>'+(o.it.kind==='gate'?'<b>'+esc(o.it.t)+'</b>':esc(o.it.t))+'<br><span class="muted">'+esc(kindL(o.it))+(o.it.p&&ptName(o.it.p)?' · '+esc(ptName(o.it.p)):'')+(o.it.o?' · '+esc(o.it.o):'')+(list.length>1?' · '+esc(o.x.name):'')+'</span></span><span class="tag '+esc(o.it.s.split(' ')[0])+'">'+esc(o.it.s)+'</span></li>').join('')+'</ul>':'<p class="muted">No open items or gates.</p>')}
+const PTYPES=['Agency','Supplier','Partner','Freelancer','Internal team'];
+const ptName=id=>st.partners.get(id)?.name||'';
+function partnerSel(i){const ps=[...st.partners.values()].sort((a,b)=>a.name<b.name?-1:1);return'<select id="ip-'+esc(i.id)+'" data-f="p" aria-label="Supplier or partner"><option value="">In-house</option>'+ps.map(p=>'<option value="'+esc(p.id)+'"'+(i.p===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+(i.p&&!st.partners.has(i.p)?'<option value="'+esc(i.p)+'" selected>Removed partner</option>':'')+'</select>'}
+function workload(){const out=new Map();for(const x of st.inits.values()){if(x.hidden||!isBase(x))continue;for(const i of x.items||[]){if(!i.p)continue;const a=out.get(i.p)||[];a.push({x,i,d:add(P(x.launch),+i.off||0)});out.set(i.p,a)}}for(const a of out.values())a.sort((m,n)=>m.d-n.d);return out}
+function partnersHTML(){const ps=[...st.partners.values()].sort((a,b)=>a.name<b.name?-1:1),wl=workload(),f=st.pfilter||'';
+ const addForm='<details class="padd"'+(st.padd?' open':'')+' id="padd"><summary class="btnlike">Add supplier or partner</summary><div class="form" style="margin-top:10px"><label>Name<input id="p-name" placeholder="Company or team name"></label><label>Type<select id="p-type">'+PTYPES.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>What they do<input id="p-does" placeholder="e.g. Paid media, design, installs"></label><label>Brand<select id="p-brand"><option value="">All brands</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label></div><div class="row"><button class="primary" data-padd="1">Add</button><span class="muted" id="p-msg"></span></div><p class="note">Store company or team names only. Keep personal contact details in your CRM.</p></details>';
+ const list=ps.length?'<div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Type</th><th>What they do</th><th>Brand</th><th>Open items</th><th>Next due</th><th></th></tr></thead><tbody>'+ps.map(p=>{const w=(wl.get(p.id)||[]).filter(o=>o.i.s!=='Done'),late=w.filter(o=>o.d<today).length,nx=w.find(o=>o.d>=today);return'<tr><td><input id="pn-'+esc(p.id)+'" data-pf="'+esc(p.id)+'|name" value="'+esc(p.name)+'" aria-label="Name"></td><td><select id="pt-'+esc(p.id)+'" data-pf="'+esc(p.id)+'|type" aria-label="Type">'+PTYPES.map(t=>'<option'+(t===p.type?' selected':'')+'>'+t+'</option>').join('')+'</select></td><td><input id="pd-'+esc(p.id)+'" data-pf="'+esc(p.id)+'|does" value="'+esc(p.does||'')+'" aria-label="What they do"></td><td><select id="pb-'+esc(p.id)+'" data-pf="'+esc(p.id)+'|brand" aria-label="Brand"><option value="">All brands</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'"'+(p.brand===k?' selected':'')+'>'+l+'</option>').join('')+'</select></td><td>'+w.length+(late?' <span class="tag lateT">'+late+' overdue</span>':'')+'</td><td style="white-space:nowrap">'+(nx?fmtD(nx.d):'–')+'</td><td style="white-space:nowrap"><button class="ghost" data-pshow="'+esc(p.id)+'">'+(f===p.id?'Show all':'Show work')+'</button> <button class="ghost" data-pdel="'+esc(p.id)+'">'+(st.pdel===p.id?'Confirm remove':'Remove')+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No suppliers or partners yet. Add them here, then pick one on any content or martech item.</p>';
+ const rows=[];for(const[pid,a]of wl){if(f&&pid!==f)continue;for(const o of a)rows.push({pid,...o})}rows.sort((m,n)=>m.d-n.d);
+ const who=rows.length?'<h3 style="margin-top:18px">Who is working on what'+(f?': '+esc(ptName(f)):'')+'</h3><div class="scroll"><table class="stack"><thead><tr><th>Due</th><th>Supplier or partner</th><th>Initiative</th><th>Item</th><th>Owner</th><th>Status</th></tr></thead><tbody>'+rows.map(o=>{const late=o.d<today&&o.i.s!=='Done';return'<tr'+(late?' class="late"':o.i.s==='Done'?' class="muted"':'')+'><td style="white-space:nowrap">'+fmtD(o.d)+'</td><td>'+esc(ptName(o.pid)||'Removed partner')+'</td><td><button class="link" data-open="'+esc(o.x.id)+'">'+esc(o.x.name)+'</button></td><td>'+esc(o.i.t)+'<br><span class="muted">'+esc(kindL(o.i))+'</span></td><td>'+esc(o.i.o||'')+'</td><td>'+esc(o.i.s)+'</td></tr>'}).join('')+'</tbody></table></div>':(ps.length?'<p class="note">Nothing assigned yet. Open an initiative, go to Content and martech, and pick a supplier or partner on each item.</p>':'');
+ return'<h2>Suppliers and partners</h2>'+addForm+list+who}
+function renderPartners(){const p=$('partners');if(!p)return;if(p.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;p.innerHTML=partnersHTML()}
+function partnersOn(x){const m=new Map();for(const i of x.items||[])if(i.p){const a=m.get(i.p)||{n:0,open:0};a.n++;if(i.s!=='Done')a.open++;m.set(i.p,a)}if(!m.size)return'';return'<p class="note"><b>Working on this:</b> '+[...m].map(([id,a])=>esc(ptName(id)||'Removed partner')+' ('+a.open+' open of '+a.n+')').join(', ')+'.</p>'}
+async function savePartner(p){if(!st.db)return;try{const{id,...d}=p;await st.db.doc('partners/'+id).set(JSON.parse(JSON.stringify(d)))}catch(e){$('sub').textContent='Could not save partner: '+(e?.message||'error')}}
+async function delPartner(id){st.partners.delete(id);render();if(st.db)try{await st.db.doc('partners/'+id).delete()}catch(e){}}
+const AGROUPS=['Socio-demographic','Geo-location','Home and property','Energy supply','Solar','Credit profile','Psychographic','Media and channels','Business customers','Custom'];
+const AM=(g,id,n,o)=>({id,g,n,k:'multi',o:o.split('|')}),AR=(g,id,n,u,lo,hi)=>({id,g,n,k:'range',u,lo,hi}),AT=(g,id,n,h)=>({id,g,n,k:'text',h});
+const ATTRS=[
+ AR('Socio-demographic','age','Age','years',18,75),
+ AM('Socio-demographic','gender','Gender','Female|Male|Any'),
+ AR('Socio-demographic','pinc','Personal income','R a month',0,0),
+ AR('Socio-demographic','hinc','Household income','R a month',0,0),
+ AM('Socio-demographic','sem','Socio-economic group (SEM)','SEM 1–3|SEM 4–6|SEM 7–8|SEM 9–10'),
+ AM('Socio-demographic','edu','Education','No matric|Matric|Diploma or certificate|Degree|Postgraduate'),
+ AM('Socio-demographic','emp','Employment','Employed full-time|Self-employed|Business owner|Retired|Pensioner|Student|Unemployed'),
+ AM('Socio-demographic','life','Life stage','Young single|Young couple|Family with young children|Family with teens|Empty nesters|Retired'),
+ AR('Socio-demographic','hsize','Household size','people',1,10),
+ AM('Socio-demographic','lang','Home language','English|Afrikaans|isiZulu|isiXhosa|Sesotho|Setswana|Sepedi|Xitsonga|Other'),
+ AM('Geo-location','prov','Province','Gauteng|Western Cape|KwaZulu-Natal|Eastern Cape|Free State|Limpopo|Mpumalanga|North West|Northern Cape'),
+ AT('Geo-location','metro','Metros, towns or suburbs','e.g. Johannesburg North, Pretoria East, Durban North'),
+ AM('Geo-location','area','Area type','Metro suburb|Township|Estate or complex|Small town|Rural|Farm'),
+ AT('Geo-location','radius','Radius targeting','e.g. 30 km around install hubs'),
+ AM('Home and property','own','Home ownership','Owner with bond|Owner, bond paid off|Renting|Landlord'),
+ AM('Home and property','ptype','Property type','Freestanding house|Townhouse or cluster|Flat or apartment|Farm|Business premises'),
+ AR('Home and property','pval','Property value','R',0,0),
+ AM('Home and property','roof','Roof type','Tile|IBR or metal sheet|Corrugated iron|Flat concrete|Thatch|Slate'),
+ AM('Home and property','orient','Roof orientation','North-facing|East or west|South'),
+ AM('Home and property','hoa','Body corporate or HOA approval needed','Yes|No'),
+ AM('Energy supply','supply','Electricity supplier','Eskom direct|Municipality|Private reseller|Off-grid'),
+ AM('Energy supply','meter','Meter type','Prepaid|Postpaid (conventional)|Smart meter'),
+ AR('Energy supply','bill','Monthly electricity bill','R',0,0),
+ AR('Energy supply','kwh','Monthly usage','kWh',0,0),
+ AM('Energy supply','backup','Current backup power','None|Generator|Inverter and battery|UPS|Gas'),
+ AM('Energy supply','geyser','Geyser type','Electric|Solar|Heat pump|Gas|None'),
+ AM('Energy supply','ls','Load-shedding or outage impact','High|Medium|Low'),
+ AM('Solar','sstat','Solar status','No solar|Researching|Has a quote|Has partial solar|Has solar, wants to upgrade'),
+ AM('Solar','sint','System interest','Battery backup only|Grid-tied solar|Hybrid solar and battery|Off-grid|Solar geyser|EV charging'),
+ AM('Solar','pay','Payment preference','Subscription|Rent-to-own|Cash purchase|Bond or loan add-on|Power purchase agreement'),
+ AM('Solar','mot','Main motivation','Beat load-shedding|Lower the bill|Rising tariffs|Environment|Property value|Work from home'),
+ AM('Solar','bar','Main barriers','Upfront cost|Trust in installer|Roof suitability|Contract length|Body corporate rules|Credit approval'),
+ AM('Solar','when','Buying timeline','Now|1–3 months|3–6 months|6 months or more'),
+ AM('Credit profile','cseg','Credit segment','SuperSQL (620+)|SQL (595–619)|Below 595'),
+ AR('Credit profile','cscore','Credit score','score',0,999),
+ AM('Credit profile','debit','Debit order history','Clean|Some missed|Unknown'),
+ AM('Credit profile','debt','Existing credit','Home loan|Vehicle finance|Personal loan|Store accounts|Credit card'),
+ AM('Credit profile','bank','Main bank','Absa|Capitec|FNB|Nedbank|Standard Bank|Discovery Bank|TymeBank|Other'),
+ AM('Psychographic','vals','Values','Security and independence|Saving money|Sustainability|Convenience|Status|Family wellbeing'),
+ AM('Psychographic','att','Attitude to new tech','Early adopter|Early majority|Pragmatist|Sceptic'),
+ AM('Psychographic','shop','Buying style','Price-sensitive|Value-seeker|Quality-seeker|Brand-loyal|Research-heavy'),
+ AM('Psychographic','int','Interests','Home improvement|Technology|Personal finance|Environment|Outdoors|DIY|Sport|Family'),
+ AM('Psychographic','dec','Decision maker','Self|Partner jointly|Landlord|Body corporate|Business owner'),
+ AM('Media and channels','chan','Channels','Facebook|Instagram|TikTok|YouTube|Google search|WhatsApp|LinkedIn|Radio|TV|Print|Outdoor|Email'),
+ AM('Media and channels','dev','Device','Android|iPhone|Desktop'),
+ AT('Media and channels','msg','Messages that work','e.g. No upfront cost; power during load-shedding'),
+ AM('Business customers','btype','Business type','SME|Farm|Commercial property|Body corporate|Retail|Industrial'),
+ AR('Business customers','staff','Number of employees','people',0,0),
+ AR('Business customers','bbill','Business electricity bill','R a month',0,0)];
+const PRI={must:'Must have',nice:'Nice to have',excl:'Exclude'};
+const attrOf=id=>ATTRS.find(a=>a.id===id)||st.attrs.get(id);
+const allAttrs=()=>[...ATTRS,...[...st.attrs.values()].sort((a,b)=>a.n<b.n?-1:1)];
+function audVal(a,v){if(!a)return'';v=v||{};if(a.k==='multi')return(v.sel||[]).join(', ');if(a.k==='range'){const cur=a.u==='R'||/^R /.test(a.u||''),f=n=>cur?RF(n):(+n).toLocaleString('en-ZA'),u=!a.u?'':cur?(a.u==='R'?'':' '+a.u.slice(2)):' '+a.u;if(v.min!=null&&v.min!==''&&v.max!=null&&v.max!=='')return f(v.min)+' to '+f(v.max)+u;if(v.min!=null&&v.min!=='')return f(v.min)+' or more'+u;if(v.max!=null&&v.max!=='')return'up to '+f(v.max)+u;return''}return v.t||''}
+function audText(x){const L=[],a=x.aud||[];L.push('TARGET AUDIENCE: '+x.name);L.push(brandL(x)+' · '+(PRESETS[x.prop]?.l||x.prop)+' · '+(isBAU(x)?'Business as usual':'Launch '+fmtD(P(x.launch))));if(x.audience)L.push('','Summary: '+x.audience);
+ for(const p of Object.keys(PRI)){const rows=a.filter(e=>(e.pri||'must')===p);if(!rows.length)continue;L.push('',PRI[p].toUpperCase());for(const e of rows){const at=attrOf(e.a);if(!at)continue;const v=audVal(at,e.v);L.push('- '+at.n+': '+(v||'any')+(e.note?' ('+e.note+')':''))}}
+ if(!a.length)L.push('','No attributes added yet.');L.push('','Shared '+fmtD(today)+'. Wetility marketing planner.');return L.join('\n')}
+function audienceHTML(x){const a=x.aud||[],used=new Set(a.map(e=>e.a)),q=st.aq||'';
+ const pick='<div class="apick"><div class="row" style="margin:0"><input id="a-q" type="search" placeholder="Search attributes" value="'+esc(q)+'" aria-label="Search attributes"><button class="ghost" data-act="anewattr">'+(st.anew?'Close':'Create attribute')+'</button></div>'+
+  (st.anew?'<div class="setup" style="margin-top:10px"><b>New attribute</b> <span class="muted">Saved to the shared list, so every initiative can use it.</span><div class="form" style="margin-top:8px"><label>Name<input id="na-n" placeholder="e.g. Pool owner"></label><label>Group<select id="na-g">'+AGROUPS.map(g=>'<option'+(g==='Custom'?' selected':'')+'>'+g+'</option>').join('')+'</select></label><label>Type<select id="na-k"><option value="multi">Pick from values</option><option value="range">Number range</option><option value="text">Free text</option></select></label><label>Values or unit<input id="na-o" placeholder="Values split by commas, or unit for a range"></label></div><div class="row"><button class="primary" data-act="anewsave">Save attribute</button><span class="muted" id="na-msg"></span></div></div>':'')+
+  AGROUPS.map(g=>{const as=allAttrs().filter(t=>t.g===g);if(!as.length)return'';return'<div class="agrp"><span class="muted">'+esc(g)+'</span><div class="chips">'+as.map(t=>'<button class="chipb'+(used.has(t.id)?' on':'')+'" data-aadd="'+esc(t.id)+'" data-an="'+esc((t.n+' '+g).toLowerCase())+'"'+(used.has(t.id)?' disabled aria-disabled="true"':'')+'>'+(used.has(t.id)?'✓ ':'+ ')+esc(t.n)+'</button>'+(st.attrs.has(t.id)?'<button class="ghost xs" data-adelattr="'+esc(t.id)+'" aria-label="Delete attribute '+esc(t.n)+'">'+(st.adel===t.id?'Delete for all?':'×')+'</button>':'')).join('')+'</div></div>'}).join('')+'</div>';
+ const others=[...st.inits.values()].filter(y=>y.id!==x.id&&(y.aud||[]).length);
+ const cards=a.length?a.map((e,i)=>{const t=attrOf(e.a),v=e.v||{};if(!t)return'<div class="acard"><b>Deleted attribute</b> <button class="ghost" data-adel="'+i+'">Remove</button></div>';let ed='';
+  if(t.k==='multi'){const opts=[...t.o,...(e.extra||[])];ed='<div class="chips">'+opts.map((o,j)=>'<label class="chip2"><input type="checkbox" id="ao-'+i+'-'+j+'" data-aopt="'+i+'" value="'+esc(o)+'"'+((v.sel||[]).includes(o)?' checked':'')+'> '+esc(o)+'</label>').join('')+'<input class="anew" id="an-'+i+'" data-anew="'+i+'" placeholder="Add a value" aria-label="Add a value to '+esc(t.n)+'"></div>'}
+  else if(t.k==='range')ed='<div class="row" style="margin:6px 0 0"><label class="inl">From <input class="num" type="number" id="amin-'+i+'" data-amin="'+i+'" value="'+esc(v.min??'')+'"'+(t.lo!=null&&t.hi?' min="'+t.lo+'" max="'+t.hi+'"':'')+'></label><label class="inl">To <input class="num" type="number" id="amax-'+i+'" data-amax="'+i+'" value="'+esc(v.max??'')+'"></label><span class="muted">'+esc(t.u||'')+'</span>'+(t.id==='cscore'?'<span class="muted">SQL is 595+, SuperSQL 620+</span>':'')+'</div>';
+  else ed='<textarea rows="2" id="at-'+i+'" data-at="'+i+'" placeholder="'+esc(t.h||'Describe')+'">'+esc(v.t||'')+'</textarea>';
+  return'<div class="acard pri-'+(e.pri||'must')+'"><div class="chead"><b>'+esc(t.n)+'</b><span class="muted">'+esc(t.g)+'</span><span style="flex:1"></span><select id="ap-'+i+'" data-apri="'+i+'" aria-label="Priority">'+Object.entries(PRI).map(([k,l])=>'<option value="'+k+'"'+((e.pri||'must')===k?' selected':'')+'>'+l+'</option>').join('')+'</select><button class="ghost" data-adel="'+i+'" aria-label="Remove '+esc(t.n)+'">Remove</button></div>'+ed+'<input class="anote" id="anote-'+i+'" data-anote="'+i+'" value="'+esc(e.note||'')+'" placeholder="Note for the agency (optional)" aria-label="Note"></div>'}).join(''):'<p class="muted">Pick attributes on the left to build the audience. Start with age, province and credit segment.</p>';
+ return'<p class="note">Add attributes one at a time, then set the values. Must have, Nice to have and Exclude group them in the brief.</p><div class="aud"><div>'+pick+'</div><div><div class="row" style="margin:0 0 10px"><b>'+a.length+' attribute'+(a.length===1?'':'s')+'</b><span style="flex:1"></span>'+(others.length?'<select id="a-from" aria-label="Copy audience from"><option value="">Copy from another initiative…</option>'+others.map(y=>'<option value="'+esc(y.id)+'">'+esc(y.name)+'</option>').join('')+'</select>':'')+'<button class="primary" data-act="acopy">Copy brief for agency</button><button data-act="adl">Download brief</button></div><label class="full">Summary<textarea id="e-aud" data-x="audience" rows="2" placeholder="One or two lines on who this is for">'+esc(x.audience||'')+'</textarea></label>'+cards+'<div id="abrief" hidden><p class="note">Copy was blocked here. The brief is selected below: press Ctrl+C.</p><textarea rows="12" readonly id="abrieft"></textarea></div></div></div>'}
+async function saveAttr(t){if(!st.db)return;try{const{id,...d}=t;await st.db.doc('attributes/'+id).set(JSON.parse(JSON.stringify(d)))}catch(e){$('sub').textContent='Could not save attribute: '+(e?.message||'error')}}
+async function delAttr(id){st.attrs.delete(id);render();if(st.db)try{await st.db.doc('attributes/'+id).delete()}catch(e){}}
+const PUB='https://claude.ai/artifact/QEZjqS5cq2ZHcyshb3XVRk';
+const BRANDS={wetility:'Wetility',versofy:'Versofy',contiva:'Contiva'};
+const brandL=x=>BRANDS[x.brand]||'Brand not set';
+const TIERS={1:{l:'Tier 1: major launch',prep:8,weeks:26,lw:13,gates:[['Go-live',0],['Early read',35],['Mid read',63],['Move to ongoing',91]],items:[C('copy','Key messages and claims check',-6),C('copy','Ad copy set',-4),C('copy','Landing page copy',-4),C('design','Key visual',-6),C('design','Social and ad creative',-3),C('design','Video and cut-downs',-2),C('inperson','Launch event or activation',0),C('trad','Print and outdoor plan',-3),M('Tracking: UTMs, GA4 and FreshSales pipeline',-4),M('Chatbot and WhatsApp flows',-3),M('KPI dashboard',-1)]},
+ 2:{l:'Tier 2: medium launch',prep:4,weeks:16,lw:8,gates:[['Go-live',0],['Early read',35],['Move to ongoing',56]],items:[C('copy','Key messages',-4),C('copy','Ad copy set',-3),C('copy','Landing page copy',-3),C('design','Social and ad creative',-2),M('Tracking: UTMs, GA4 and FreshSales',-3),M('KPI dashboard',-1)]},
+ 3:{l:'Tier 3: small launch',prep:2,weeks:8,lw:4,gates:[['Go-live',0],['Review',28]],items:[C('copy','Ad copy',-2),C('design','Social creative',-1),M('Tracked links',-1)]}};
+const isBase=x=>!x.scen||x.scen==='Base';
+const funOf=x=>({lsql:+x.fun?.lsql||0,ssig:+x.fun?.ssig||0,sinst:+x.fun?.sinst||0});
+const FBASIS={data:'Our own results',bench:'Industry benchmark',partner:'Agency or partner estimate',guess:'Working assumption'};
+const funDef=x=>{const f=x.fun||{};return[{id:'lead',n:'Lead',b:'',src:''},{id:'sql',n:'SQL',r:+f.lsql||0,b:'',src:''},{id:'sig',n:'Signed',r:+f.ssig||0,sale:true,b:'',src:''},{id:'inst',n:'Installed',r:+f.sinst||0,b:'',src:''}]};
+const stagesOf=x=>x.fstages&&x.fstages.length?x.fstages:funDef(x);
+const saleIx=FS=>{const i=FS.findIndex(s=>s.sale);return i<0?FS.length-1:i};
+const funReady=x=>{const FS=stagesOf(x),si=saleIx(FS);return si>0&&FS.slice(1,si+1).every(s=>+s.r>0)};
+function funnel(x,pl){const FS=stagesOf(x),si=saleIx(FS),out={};for(const k of pl.ms){const q=pl.sales[k],v=FS.map(()=>0);v[si]=q;for(let i=si-1;i>=0;i--){const r=+FS[i+1].r||0;v[i]=r&&v[i+1]?v[i+1]/(r/100):0}for(let i=si+1;i<FS.length;i++)v[i]=v[i-1]*(+FS[i].r||0)/100;const leads=si>0?v[0]:0;out[k]={q,v,leads,cpl:leads?pl.spend[k]/leads:0}}return out}
+function checks(x){const rv={...revDef(x),...(x.rev||{})};return[
+ ['Brand chosen',!!BRANDS[x.brand],'overview','e-brand'],
+ ['Proposition chosen',!!x.prop&&x.prop!=='tbc','overview','e-prop'],
+ ['Budget set',+x.budget>0,'overview','e-budget'],
+ ['Quantity target set',+x.target>0,'overview','e-target'],
+ ['ARPU or price set',+rv.price>0||!!(x.arpuShape&&Object.values(x.arpuShape).some(v=>+v>0)),'revenue','r-price'],
+ ['Gates and KPIs reviewed',!!x.gates&&x.gates.some(G=>(G.kpis||[]).some(k=>k.k&&k.t)),'gates','']]}
+function health(x){const c=checks(x),n=c.filter(z=>z[1]).length;if(x.status==='Agreed')return{l:'Agreed',c:'ok',n,t:c.length};if(n===c.length)return{l:'Ready for review',c:'ok',n,t:c.length};if(c.slice(0,4).every(z=>z[1]))return{l:'Topline done',c:'mid',n,t:c.length};return{l:'Setting up '+n+'/'+c.length,c:'low',n,t:c.length}}
+const badge=x=>{const h=health(x);return'<span class="badge '+h.c+'">'+esc(h.l)+'</span>'};
+const TABS=[['overview','Overview'],['audience','Target audience'],['plan','Budget'],['revenue','Acquisition funnel'],['gates','Gates'],['work','Content and martech'],['advanced','Advanced']];
+function capsHTML(){const base=[...st.inits.values()].filter(x=>!x.hidden&&isBase(x)),cp=compute(base,'quarter'),caps=st.caps||{};if(!cp.pers.length)return'';
+ const over=capOver();
+ return'<h3 style="margin-top:22px">Budget caps by fiscal quarter</h3><p class="note">Set a cap per brand. Planned spend comes from all shown base plans (not hidden, not Stretch or Cut). Spend with no brand is not counted.</p><div class="scroll"><table class="stack"><thead><tr><th>Quarter</th>'+Object.values(BRANDS).map(b=>'<th>'+b+' plan</th><th>'+b+' cap (R)</th>').join('')+'</tr></thead><tbody>'+
+ cp.pers.map(p=>'<tr><td style="white-space:nowrap">'+esc(p.l)+'</td>'+Object.keys(BRANDS).map(b=>{const v=cp.totB[b]?.[p.k]||0,c=+caps[b]?.[p.k]||0;return'<td style="white-space:nowrap"'+(c&&v>c?' class="warn"':'')+'>'+R(v)+(c&&v>c?' over':'')+'</td><td><input class="num" type="number" min="0" step="10000" id="cap-'+b+'-'+esc(p.k)+'" data-cap="'+b+'|'+esc(p.k)+'" value="'+(c||'')+'" placeholder="No cap" aria-label="'+BRANDS[b]+' cap '+esc(p.l)+'"></td>'}).join('')+'</tr>').join('')+'</tbody></table></div>'+(over.length?'<p class="note warn">Over cap: '+over.map(o=>esc(o)).join(', ')+'.</p>':'')}
+function capOver(){const caps=st.caps||{};if(!Object.values(caps).some(o=>Object.values(o||{}).some(v=>+v>0)))return[];const base=[...st.inits.values()].filter(x=>!x.hidden&&isBase(x)),cp=compute(base,'quarter'),out=[];
+ for(const p of cp.pers)for(const b of Object.keys(BRANDS)){const c=+caps[b]?.[p.k]||0,v=cp.totB[b]?.[p.k]||0;if(c&&v>c)out.push(BRANDS[b]+' '+p.l.split(' (')[0])}return out}
+async function saveCaps(){if(!st.db)return;try{await st.db.doc('settings/caps').set(JSON.parse(JSON.stringify({caps:st.caps||{}})))}catch(e){$('sub').textContent='Could not save caps: '+(e?.message||'error')}}
+function budgetsHTML(){const all=[...st.inits.values()].filter(x=>!x.hidden&&isBase(x)&&(!st.brand||(x.brand||'none')===st.brand)).sort((a,b)=>a.launch<b.launch?-1:1);
+ if(!all.length)return'<h2>Budgets</h2><p class="muted">No initiatives yet. Create one with New initiative, then set its budget in its details.</p>'+capsHTML();
+ const now=mk(today);let tB=0,tP=0,tA=0,tC=0;
+ const rows=all.map(x=>{const pl=planFor(x);let p=0,a=0,an=false;for(const k of pl.ms){if(k<=now)p+=pl.spend[k];const v=x.act?.[k]?.s;if(v!=null&&v!==''){a+=+v;an=true}}const b=+x.budget||0,left=b-a;tB+=b;tP+=p;tA+=a;tC+=pl.cs;return'<tr><td><button class="link" data-open="'+esc(x.id)+'">'+esc(x.name)+'</button><br><span class="muted">'+(isBAU(x)?'Business as usual · ':'')+esc(brandL(x))+' · '+esc(x.status||'Draft')+'</span></td><td>'+RF(b)+'</td><td>'+RF(pl.cs)+'</td><td>'+RF(p)+'</td><td>'+(an?RF(a):'–')+'</td><td'+(left<0?' class="warn"':'')+'>'+RF(left)+'</td><td>'+(tB0(all)?Math.round(b/tB0(all)*100)+'%':'')+'</td></tr>'}).join('');
+ const cp=compute(all,'quarter'),cats=CATS.map(c=>[c,Object.values(cp.spend[c.k]||{}).reduce((s,v)=>s+v,0)]).filter(z=>z[1]>0),cT=cats.reduce((s,z)=>s+z[1],0);
+ return'<h2>Budgets</h2><p class="note" style="margin:0 0 10px">All shown base plans'+(st.brand?' for '+esc(BRANDS[st.brand]||'brand not set'):'')+'. Hidden initiatives and Stretch or Cut scenarios are left out. Planned to date counts months up to '+mLabel(now)+'; actuals come from each initiative\'s Budget tab.</p>'+
+ '<div class="scroll"><table class="stack bud"><thead><tr><th>Initiative</th><th>Budget</th><th>Planned spend</th><th>Planned to date</th><th>Actual to date</th><th>Budget left</th><th>Share</th></tr></thead><tbody>'+rows+'<tr class="tot"><td>Total, '+all.length+' initiative'+(all.length>1?'s':'')+'</td><td>'+RF(tB)+'</td><td>'+RF(tC)+'</td><td>'+RF(tP)+'</td><td>'+(tA?RF(tA):'–')+'</td><td>'+RF(tB-tA)+'</td><td>'+(tB?'100%':'')+'</td></tr></tbody></table></div>'+
+ (cats.length?'<h3 style="margin-top:22px">Planned spend by category</h3><div class="scroll"><table class="stack bud"><thead><tr><th>Category</th><th>Planned spend</th><th>Share</th></tr></thead><tbody>'+cats.map(([c,v])=>'<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+c.c+';margin-right:6px"></i>'+esc(c.l)+'</td><td>'+RF(v)+'</td><td>'+Math.round(v/cT*100)+'%</td></tr>').join('')+'<tr class="tot"><td>Total</td><td>'+RF(cT)+'</td><td>100%</td></tr></tbody></table></div>':'')+capsHTML()}
+const tB0=xs=>xs.reduce((s,x)=>s+(+x.budget||0),0);
+function renderBudgets(){const p=$('budgets');if(!p)return;if(p.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;p.innerHTML=budgetsHTML()}
+function renderEditor(){renderPartners();renderBudgets();const el=$('editor');if(el.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
+ if(st.sel==='all'){const all=[...st.inits.values()].filter(x=>!st.brand||(x.brand||'none')===st.brand).sort((a,b)=>a.launch<b.launch?-1:1),hid=all.filter(x=>x.hidden),xs=all.filter(x=>!x.hidden||st.showHidden);
+  el.innerHTML='<div class="chead"><h2>Initiatives</h2>'+(hid.length?'<button class="ghost" data-act="showhid" aria-pressed="'+!!st.showHidden+'">'+(st.showHidden?'Hide hidden':'Show hidden ('+hid.length+')')+'</button>':'')+'</div>'+(xs.length?'<div class="inits" style="margin-top:12px">'+xs.map(x=>{const it=x.items||[];return'<div class="card'+(x.hidden?' ishid':'')+'"><h3>'+esc(x.name)+'</h3><span>'+badge(x)+'</span><span class="muted">'+(isBAU(x)?'<span class="tag">BAU</span> ':'')+esc(PRESETS[x.prop]?.l||x.prop)+(x.scen?' · '+esc(x.scen)+' scenario':'')+'</span><span>'+fmtD(P(x.launch))+(x.ongoing?', ongoing':' to '+fmtD(P(x.end)))+'</span><span><b>'+RF(x.budget)+'</b>'+(x.target?' · '+x.target.toLocaleString('en-ZA')+' '+esc(x.unit):'')+'</span><span class="muted">'+it.filter(i=>i.s==='Done').length+' of '+it.length+' items done</span><label class="cbrand">Brand <select id="cb-'+esc(x.id)+'" data-cbrand="'+esc(x.id)+'"><option value="">Not set</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'"'+(x.brand===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><div class="row" style="margin:0"><button data-open="'+esc(x.id)+'">Open and edit</button><button class="ghost" data-hide="'+esc(x.id)+'">'+(x.hidden?'Unhide':'Hide')+'</button></div></div>'}).join('')+'</div>':'<div class="card empty"><h3>No initiatives yet</h3><p class="muted">Create one with a name and a launch date. Set the rest in its details.</p><button class="primary" data-act="new">New initiative</button></div>')+
+  (hid.length&&!st.showHidden?'<p class="note">'+hid.length+' hidden initiative'+(hid.length>1?'s are':' is')+' left out of the totals, chart and calendar.</p>':'')+'<p class="note">Stretch and Cut scenarios are left out of the totals. Open their base plan to compare them. Budget caps are on the Budgets tab.</p>'+tplList();return}
+ const x=st.inits.get(st.sel);if(!x){el.innerHTML='';return}const pl=planFor(x),pr=PRESETS[x.prop],tab=TABS.some(t=>t[0]===st.tab)?st.tab:'overview';
+ const body={overview:overviewHTML,audience:audienceHTML,plan:planTabHTML,revenue:revenueHTML,gates:gatesHTML,work:workHTML,advanced:advancedHTML}[tab](x,pl);
+ el.innerHTML='<div class="card edit"><div class="chead"><h2>'+esc(x.name)+(x.hidden?' <span class="tag">Hidden</span>':'')+'</h2>'+badge(x)+'<span class="muted">'+(isBAU(x)?'Business as usual · ':'')+esc(brandL(x))+' · '+esc(pr?.l||x.prop)+(x.scen?' · '+esc(x.scen)+' scenario':'')+'</span><span style="flex:1"></span><label class="tog"><input type="checkbox" id="e-hidden" data-hidden'+(x.hidden?'':' checked')+'> Show in totals</label></div>'+(x.hidden?'<p class="note warn">Hidden: left out of All initiatives totals, chart, calendar and overlaps. Tick Show in totals to bring it back.</p>':'')+
+ '<div class="tabs" role="tablist" aria-label="Initiative sections">'+TABS.map(([k,l])=>'<button role="tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+l+(k==='audience'?' ('+(x.aud||[]).length+')':k==='gates'?' ('+gatesOf(x).length+')':k==='work'?' ('+(x.items||[]).length+')':'')+'</button>').join('')+'</div><div class="tabbody">'+body+'</div>'+
+ '<div class="row" style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px"><button data-act="summary">One-page summary</button><button data-act="csv">Download CSV</button><button data-act="dup">Clone</button><span id="tplwrap"><button data-act="tpl">Save as template</button></span><button data-scen="Stretch">Add Stretch scenario</button><button data-scen="Cut">Add Cut scenario</button><span style="flex:1"></span><span id="delwrap"><button class="danger" data-act="del">Delete initiative</button></span></div></div>';
+ if(tab==='plan')drawShape(x,pl);if(tab==='audience'&&st.aq)applyAQ()}
+function overviewHTML(x,pl){const c=checks(x),h=health(x),bau=isBAU(x),T=TIERS[x.tier];
+ const list='<div class="setup"><div class="chead"><h3>Setup checklist</h3><span class="muted">'+h.n+' of '+h.t+' done</span><div class="bar"><i style="width:'+Math.round(h.n/h.t*100)+'%"></i></div></div><ul class="checks">'+c.map(z=>'<li class="'+(z[1]?'done':'')+'"><span aria-hidden="true">'+(z[1]?'✓':'○')+'</span><span>'+esc(z[0])+'</span>'+(z[1]?'':'<button class="ghost" data-goto="'+z[2]+'|'+z[3]+'">Set it</button>')+'</li>').join('')+'</ul>'+(h.n===h.t&&x.status!=='Agreed'?'<p class="note">Ready for review. Set Status to For review and share the page.</p>':'')+'</div>';
+ const fig=[['Budget',RF(x.budget)],['Quantity',(+x.target||0).toLocaleString('en-ZA')+' '+esc(x.unit)],['Cost per sale',x.target?RF(x.budget/x.target):'–'],['Revenue in plan',R(pl.cr)],['Payback',pl.payback?mLabel(pl.payback):'Not in plan']];
+ return list+'<div class="mini">'+fig.map(f=>'<div><span>'+f[0]+'</span><b>'+f[1]+'</b></div>').join('')+'</div>'+
+ '<h3 style="margin-top:18px">Topline</h3><div class="form"><label>Name<input id="e-name" data-x="name" value="'+esc(x.name)+'"></label><label>Type<select id="e-type" data-x="type"><option value="launch">New launch</option><option value="bau"'+(bau?' selected':'')+'>Business as usual</option></select></label><label>Brand<select id="e-brand" data-x="brand"><option value="">Choose…</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'"'+(x.brand===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>'+(bau?'Segment (proposition)':'Proposition')+'<select id="e-prop" data-x="prop">'+Object.entries(PRESETS).filter(([k])=>k!=='tbc'||x.prop==='tbc').map(([k,p])=>'<option value="'+k+'"'+(k===x.prop?' selected':'')+'>'+esc(p.l)+'</option>').join('')+'</select></label>'+
+ (bau?'':'<label>Launch tier<select id="e-tier" data-x="tier"><option value="">Not set</option>'+Object.entries(TIERS).map(([k,t])=>'<option value="'+k+'"'+(+x.tier===+k?' selected':'')+'>'+esc(t.l)+'</option>').join('')+'</select></label>')+
+ '<label>'+(bau?'Start date':'Launch date')+'<input id="e-launch" type="date" data-x="launch" value="'+esc(x.launch)+'"></label><label>Timing<select id="e-dur" data-x="ongoing"><option value="fixed">Fixed dates</option><option value="ongoing"'+(x.ongoing?' selected':'')+'>Ongoing</option></select></label><label>'+(x.ongoing?'Plan to (ongoing, for planning only)':'End date')+'<input id="e-end" type="date" data-x="end" value="'+esc(x.end)+'"></label><label>Total budget (R, excl. VAT)<input id="e-budget" type="number" min="0" step="1000" data-x="budget" value="'+(+x.budget||0)+'"></label><label>Quantity target ('+esc(x.unit)+')<input id="e-target" type="number" min="0" data-x="target" value="'+(+x.target||0)+'"></label><label>Status<select id="e-status" data-x="status">'+STATUS.map(s=>'<option'+(s===(x.status||'Draft')?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+ '<div class="setup" style="margin-top:12px"><div class="chead"><b>Target audience</b><span class="muted">'+(x.aud||[]).length+' attributes</span><span style="flex:1"></span><button data-tab="audience">'+((x.aud||[]).length?'Edit audience':'Build audience')+'</button></div>'+(x.audience?'<p style="margin:6px 0 0">'+esc(x.audience)+'</p>':'')+((x.aud||[]).length?'<p class="muted" style="margin:6px 0 0">'+(x.aud||[]).filter(e=>(e.pri||'must')==='must').map(e=>{const t=attrOf(e.a);return t?esc(t.n)+': '+esc(audVal(t,e.v)||'any'):''}).filter(Boolean).join(' · ')+'</p>':'')+'</div>'+
+ partnersOn(x)+(x.status==='Agreed'&&x.agreedOn?'<p class="note">Agreed on '+fmtD(P(x.agreedOn))+'.</p>':'')+(T&&!bau?'<p class="note">'+esc(T.l)+': default gates follow this tier until you edit them.</p>':'')+scenHTML(x)}
+function scenHTML(x){if(!x.sgroup)return'';const g=[...st.inits.values()].filter(y=>y.sgroup===x.sgroup).sort((a,b)=>['Base','Stretch','Cut'].indexOf(a.scen||'Base')-['Base','Stretch','Cut'].indexOf(b.scen||'Base'));if(g.length<2)return'';
+ return'<h3 style="margin-top:18px">Scenarios</h3><div class="scroll"><table class="stack"><thead><tr><th>Scenario</th><th>Budget</th><th>Quantity</th><th>Cost per sale</th><th>Revenue in plan</th><th>Payback</th><th></th></tr></thead><tbody>'+g.map(y=>{const p=planFor(y),q=Object.values(p.sales).reduce((a,b)=>a+b,0);return'<tr'+(y.id===x.id?' class="me"':'')+'><td><b>'+esc(y.scen||'Base')+'</b></td><td>'+RF(y.budget)+'</td><td>'+Math.round(q).toLocaleString('en-ZA')+'</td><td>'+(q>=1?RF(p.cs/q):'')+'</td><td>'+RF(p.cr)+'</td><td>'+(p.payback?mLabel(p.payback):'–')+'</td><td>'+(y.id===x.id?'<span class="muted">Open</span>':'<button class="ghost" data-open="'+esc(y.id)+'">Open</button>')+(isBase(y)?'':' <button class="ghost" data-mkbase="'+esc(y.id)+'">Make base</button>')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">Only the base scenario counts in the totals.</p>'}
+function planTabHTML(x,pl){const rv=pl.rv,once=rv.model==='once',mode=st.mode||'spend',ph={},act=x.act||{};
+ for(const k of pl.ms){const p=ph[pl.phase[k]]??={n:0,s:0,q:0,r:0};p.n++;p.s+=pl.spend[k];p.q+=pl.sales[k];p.r+=pl.rev[k]}
+ let as=0,ps=0,aq=0,pq=0,n=0;for(const k of pl.ms){if(act[k]&&(act[k].s!=null||act[k].q!=null)){n++;if(act[k].s!=null){as+=+act[k].s;ps+=pl.spend[k]}if(act[k].q!=null){aq+=+act[k].q;pq+=pl.sales[k]}}}
+ let cs=0,cr=0;const rows=pl.ms.map(k=>{cs+=pl.spend[k];cr+=pl.rev[k];if(!inYr(k))return'';const a=act[k]||{};return'<tr><td style="white-space:nowrap">'+mLabel(k)+'</td><td>'+pl.phase[k]+'</td><td><input class="num" id="ms-'+k+'" type="number" min="0" step="1000" data-ms="'+k+'" value="'+Math.round(pl.spend[k])+'" aria-label="Spend plan '+mLabel(k)+'"></td><td><input class="num act" id="as-'+k+'" type="number" min="0" step="1000" data-act-s="'+k+'" value="'+(a.s??'')+'" placeholder="–" aria-label="Spend actual '+mLabel(k)+'"></td><td><input class="num" id="mq-'+k+'" type="number" min="0" step="1" data-mq="'+k+'" value="'+Math.round(pl.sales[k]*10)/10+'" aria-label="Quantity plan '+mLabel(k)+'"></td><td><input class="num act" id="aq-'+k+'" type="number" min="0" step="1" data-act-q="'+k+'" value="'+(a.q??'')+'" placeholder="–" aria-label="Quantity actual '+mLabel(k)+'"></td>'+(once?'':'<td>'+Math.round(pl.active[k]).toLocaleString('en-ZA')+'</td>')+'<td style="white-space:nowrap">'+(()=>{const d=once?pl.sales[k]:pl.active[k];return d>0&&pl.rev[k]>0?RF(pl.rev[k]/d):'–'})()+'</td><td style="white-space:nowrap">'+RF(pl.rev[k])+'</td><td style="white-space:nowrap">'+R(cs)+'</td><td style="white-space:nowrap">'+R(cr)+'</td></tr>'}).join('');
+ return'<div class="row"><div class="seg2" role="group" aria-label="Shape"><button data-mode="spend" aria-pressed="'+(mode==='spend')+'">Shape spend</button><button data-mode="sales" aria-pressed="'+(mode==='sales')+'">Shape quantity</button><button data-mode="rev" aria-pressed="'+(mode==='rev')+'">Shape revenue</button></div><span class="muted" id="shapeinfo">'+(mode==='rev'?'Drag bars up or down, or sweep across months. ARPU is worked out from the revenue you set. Months with no customers stay at zero.':'Drag bars up or down, or sweep across months. The dark line is revenue. Dots are actuals.')+'</span><span style="flex:1"></span><button data-act="reset-shape">Reset '+({spend:'spend',sales:'quantity',rev:'revenue'}[mode]||'spend')+' shape</button></div>'+adjustHTML(x,pl)+
+ '<div class="fig" style="min-height:260px;margin-top:8px"><svg id="shape" style="touch-action:none;cursor:ns-resize" role="img" aria-label="'+(mode==='rev'?'Monthly revenue':'Monthly '+(mode==='sales'?'quantity':'spend')+' with revenue line')+'"></svg></div>'+
+ (n?'<p class="note"><b>Actual to date</b> ('+n+' month'+(n>1?'s':'')+'): spend '+RF(as)+' vs plan '+RF(ps)+(ps?' ('+Math.round(as/ps*100)+'% of plan)':'')+'; quantity '+Math.round(aq).toLocaleString('en-ZA')+' vs plan '+Math.round(pq).toLocaleString('en-ZA')+(pq?' ('+Math.round(aq/pq*100)+'% of target)':'')+'.</p>':'<p class="note">Type actual spend and quantity in the month table below as months close.</p>')+
+ '<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Phase</th><th>Months</th><th>Spend</th><th>Quantity</th><th>Revenue</th><th>Cost per sale</th></tr></thead><tbody>'+['Prep','Launch','Ongoing'].filter(p=>ph[p]).map(p=>{const v=ph[p];return'<tr><td>'+p+'</td><td>'+v.n+'</td><td>'+RF(v.s)+'</td><td>'+Math.round(v.q).toLocaleString('en-ZA')+'</td><td>'+RF(v.r)+'</td><td>'+(v.q>=1?RF(v.s/v.q):'')+'</td></tr>'}).join('')+'<tr><td><b>Total</b></td><td>'+pl.ms.length+'</td><td><b>'+RF(pl.cs)+'</b></td><td><b>'+Math.round(Object.values(pl.sales).reduce((a,b)=>a+b,0)).toLocaleString('en-ZA')+'</b></td><td><b>'+RF(pl.cr)+'</b></td><td></td></tr></tbody></table></div>'+
+ '<details style="margin-top:8px"'+(st.mt?' open':'')+' id="mtab"><summary style="cursor:pointer;font-weight:600">Month by month: plan, actuals, revenue (type exact numbers)</summary><div class="scroll"><table class="stack"><thead><tr><th>Month</th><th>Phase</th><th>Spend plan</th><th>Spend actual</th><th>Quantity plan</th><th>Quantity actual</th>'+(once?'':'<th>Active customers</th>')+'<th>'+(once?'Revenue per sale (calculated)':'ARPU (calculated)')+'</th><th>Revenue</th><th>Cum. spend</th><th>Cum. revenue</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Changing a plan month sets the total budget or target to the sum of the months.'+(()=>{const h=pl.ms.filter(k=>!inYr(k)).length;return h?' Showing '+yrLabel()+': '+h+' month'+(h>1?'s':'')+' of this plan '+(h>1?'are':'is')+' outside it. Change the year at the top to see '+(h>1?'them':'it')+'.':''})()+'</p></details>'}
+function revenueHTML(x,pl){const rv=pl.rv,once=rv.model==='once',FS=stagesOf(x),si=saleIx(FS),fn=funnel(x,pl),ph={},top=esc(FS[0].n.toLowerCase());
+ for(const k of pl.ms){const p=ph[pl.phase[k]]??={s:0,r:0,v:FS.map(()=>0)};p.s+=pl.spend[k];p.r+=pl.rev[k];fn[k].v.forEach((n,i)=>p.v[i]+=n)}
+ const has=funReady(x),n0=v=>Math.round(v).toLocaleString('en-ZA');
+ return'<h3>Revenue</h3><div class="form"><label>Revenue model<select id="r-model" data-rev="model"><option value="recurring"'+(once?'':' selected')+'>Monthly fee per active customer</option><option value="once"'+(once?' selected':'')+'>Value per sale</option></select></label><label>'+(once?'Revenue per sale (R)':'ARPU, R per customer a month')+'<input id="r-price" type="number" min="0" step="1" data-rev="price" value="'+(+rv.price||0)+'"></label>'+(once?'':'<label>Monthly churn (%)<input id="r-churn" type="number" min="0" max="100" step="0.1" data-rev="churn" value="'+(+rv.churn||0)+'"></label>')+(once||!isBAU(x)?'':'<label>Customer base at start ('+mLabel(pl.ms[0])+')<input id="r-base0" type="number" min="0" step="1" data-rev="base0" value="'+(+rv.base0||0)+'"></label>')+'</div>'+(once?'':'<p class="note">'+(isBAU(x)?'Active customers start from this base, lose churn each month and add each month\'s new sales.':'A new launch starts with no customers: the base builds from each month\'s new sales, less churn.')+'</p>')+
+ '<p class="note">'+(rv.price||x.arpuShape?(once?'':'Active customers at end: '+n0(pl.base)+'. Monthly revenue at end: '+RF(pl.runRate)+'. '):'Set ARPU to see revenue. ')+(pl.payback?'Cumulative revenue covers marketing spend in '+mLabel(pl.payback)+'.':'Revenue does not cover marketing spend within the plan dates.')+' Revenue can differ by month in Budget; ARPU is worked out from it.</p>'+
+ '<h3 style="margin-top:18px">Funnel</h3><p class="note">Each rate is the share of the stage above that reaches this stage. The sales stage matches the quantity target: stages above it are worked back from it, stages below it forward. Record what backs each rate so others can check it.'+(FS.some(s=>s.n==='SQL')?' SQL means credit score 595 or more.':'')+'</p>'+
+ '<div class="scroll"><table class="stack fst"><thead><tr><th>Stage</th><th>Rate from stage above (%)</th><th>Sales stage</th><th>Basis</th><th>What backs it</th><th></th></tr></thead><tbody>'+FS.map((s,i)=>{const id=esc(s.id);return'<tr data-fst="'+id+'"><td data-l="Stage"><input id="fs-n-'+id+'" data-fs="n" value="'+esc(s.n)+'" aria-label="Stage name"></td><td data-l="Rate from stage above (%)">'+(i?'<input class="num" id="fs-r-'+id+'" type="number" min="0" max="100" step="0.1" data-fs="r" value="'+(+s.r||'')+'" placeholder="–" aria-label="'+esc(FS[i-1].n)+' to '+esc(s.n)+' rate">':'<span class="muted">Top of funnel</span>')+'</td><td data-l="Sales stage"><input type="radio" name="fsale" id="fs-s-'+id+'" data-fsale="'+id+'"'+(i===si?' checked':'')+' aria-label="'+esc(s.n)+' is the sales stage"></td><td data-l="Basis">'+(i?'<select id="fs-b-'+id+'" data-fs="b" aria-label="Basis for the '+esc(s.n)+' rate"><option value="">Not recorded</option>'+Object.entries(FBASIS).map(([k,l])=>'<option value="'+k+'"'+(s.b===k?' selected':'')+'>'+l+'</option>').join('')+'</select>':'')+'</td><td data-l="What backs it">'+(i?'<input id="fs-src-'+id+'" data-fs="src" value="'+esc(s.src||'')+'" placeholder="Source, period, sample size or link" aria-label="What backs the '+esc(s.n)+' rate">'+(s.d?'<span class="muted" style="font-size:12px">Changed '+fmtD(P(s.d))+'</span>':''):'')+'</td><td style="white-space:nowrap">'+(i?'<button class="ghost" data-fsup="'+id+'" aria-label="Move '+esc(s.n)+' up">Move up</button>':'')+(FS.length>2?'<button class="ghost" data-fsdel="'+id+'" aria-label="Remove '+esc(s.n)+'">Remove</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row"><button data-act="fsadd">Add stage</button>'+(()=>{const u=FS.slice(1).filter(s=>+s.r>0&&!(s.b&&s.src)).length;return u?'<span class="muted">'+u+' rate'+(u>1?'s are':' is')+' missing a basis or what backs it.</span>':''})()+'</div>'+
+ (has?'<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Phase</th><th>Spend</th>'+FS.map((s,i)=>'<th>'+esc(s.n)+(i<si?' needed':'')+'</th>').join('')+'<th>Cost per '+top+'</th><th>Cost per sale</th><th>Revenue</th></tr></thead><tbody>'+['Prep','Launch','Ongoing'].filter(p=>ph[p]).map(p=>{const v=ph[p];return'<tr><td>'+p+'</td><td>'+RF(v.s)+'</td>'+v.v.map((n,i)=>'<td>'+(i>si&&!(+FS[i].r)?'–':n0(n))+'</td>').join('')+'<td>'+(v.v[0]>=1?RF(v.s/v.v[0]):'')+'</td><td>'+(v.v[si]>=1?RF(v.s/v.v[si]):'')+'</td><td>'+RF(v.r)+'</td></tr>'}).join('')+'</tbody></table></div>'+
+ '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Funnel by month</summary><div class="scroll"><table class="stack"><thead><tr><th>Month</th>'+FS.map(s=>'<th>'+esc(s.n)+'</th>').join('')+'<th>Cost per '+top+'</th></tr></thead><tbody>'+pl.ms.map(k=>{const v=fn[k];return'<tr><td style="white-space:nowrap">'+mLabel(k)+'</td>'+v.v.map((n,i)=>'<td>'+(i>si&&!(+FS[i].r)?'–':n0(n))+'</td>').join('')+'<td>'+(v.cpl?RF(v.cpl):'')+'</td></tr>'}).join('')+'</tbody></table></div></details>':'<p class="muted" style="margin-top:8px">Set every rate from the top stage down to the sales stage to see how many are needed at each stage and the cost per '+top+'.</p>')}
+function workHTML(x){const soon=add(today,7),itemRows=kind=>(x.items||[]).filter(i=>i.kind===kind).map(i=>({i,d:add(P(x.launch),+i.off||0)})).sort((a,b)=>a.d-b.d).map(({i,d})=>{const late=d<today&&i.s!=='Done',near=!late&&d<=soon&&i.s!=='Done';return'<tr data-item="'+esc(i.id)+'"'+(late?' class="late"':near?' class="soon"':'')+'>'+(kind==='content'?'<td><select id="ic-'+esc(i.id)+'" data-f="cat" aria-label="Category">'+CONTENT_CATS.map(k=>'<option value="'+k+'"'+(k===i.cat?' selected':'')+'>'+esc(CAT[k].l)+'</option>').join('')+'</select></td>':'')+'<td><input id="it-'+esc(i.id)+'" data-f="t" value="'+esc(i.t)+'" aria-label="Item"></td><td>'+partnerSel(i)+'</td><td><input id="io-'+esc(i.id)+'" data-f="o" value="'+esc(i.o||'')+'" placeholder="Team or role" aria-label="Owner"></td><td><input id="id-'+esc(i.id)+'" type="date" data-f="due" value="'+S(d)+'" aria-label="Due"></td><td><select id="is-'+esc(i.id)+'" data-f="s" aria-label="Status">'+STAT.map(s=>'<option'+(s===i.s?' selected':'')+'>'+s+'</option>').join('')+'</select></td><td>'+(late?'<span class="tag lateT">Overdue</span>':near?'<span class="tag soonT">Due this week</span>':'')+'</td><td><button class="ghost" data-del="'+esc(i.id)+'" aria-label="Remove item">Remove</button></td></tr>'}).join('');
+ const open=(x.items||[]).filter(i=>i.s!=='Done'),late=open.filter(i=>add(P(x.launch),+i.off||0)<today).length,near=open.filter(i=>{const d=add(P(x.launch),+i.off||0);return d>=today&&d<=soon}).length,noOwner=open.filter(i=>!i.o).length;
+ return'<p class="note">'+late+' overdue · '+near+' due in the next 7 days · '+noOwner+' open without an owner. Due dates move with the launch date.</p>'+partnersOn(x)+(st.partners.size?'':'<p class="note">To give items to an agency, supplier or partner, add them first on the Suppliers and partners tab.</p>')+
+ '<h3 style="margin-top:12px">Content needs</h3><div class="scroll"><table class="stack"><thead><tr><th>Category</th><th>Item</th><th>Supplier or partner</th><th>Owner</th><th>Due</th><th>Status</th><th></th><th></th></tr></thead><tbody>'+itemRows('content')+'</tbody></table></div><div class="row"><button data-add="content">Add content item</button></div>'+
+ '<h3 style="margin-top:18px">Martech needs</h3><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Supplier or partner</th><th>Owner</th><th>Due</th><th>Status</th><th></th><th></th></tr></thead><tbody>'+itemRows('martech')+'</tbody></table></div><div class="row"><button data-add="martech">Add martech item</button></div>'}
+function advancedHTML(x,pl){const sum=CATS.reduce((s,c)=>s+(+x.split[c.k]||0),0),bau=isBAU(x);
+ return(bau?'':'<h3>Phases</h3><div class="form"><label>Prep weeks before launch<input id="e-prep" type="number" min="0" max="52" data-x="prep" value="'+(+x.prep||0)+'"></label><label>Launch phase (weeks from launch)<input id="e-lw" type="number" min="1" max="104" data-x="launchWeeks" value="'+(+(x.launchWeeks??13))+'"></label></div>')+
+ '<h3 style="margin-top:18px">Budget split and timing</h3><div class="scroll"><table class="stack"><thead><tr><th>Category</th><th>Share %</th><th>Amount</th><th>When it is spent</th></tr></thead><tbody>'+
+ CATS.map(c=>'<tr><td>'+esc(c.l)+'</td><td><input class="num" id="sp-'+c.k+'" type="number" min="0" max="100" step="0.5" data-split="'+c.k+'" value="'+(+x.split[c.k]||0)+'" aria-label="'+esc(c.l)+' share"></td><td style="white-space:nowrap">'+RF(x.budget*(+x.split[c.k]||0)/100)+'</td><td><select id="pf-'+c.k+'" data-prof="'+c.k+'" aria-label="'+esc(c.l)+' timing">'+Object.entries(PROFILES).map(([k,l])=>'<option value="'+k+'"'+(k===(x.prof?.[c.k]||c.p)?' selected':'')+'>'+l+'</option>').join('')+'</select></td></tr>').join('')+
+ '</tbody></table></div><p class="note">Total '+sum+'% '+(Math.abs(sum-100)>.01?'<span class="warn">: shares should add up to 100%</span>':'')+'</p>'+cannibHTML(x,pl)}
+function summaryHTML(x){const pl=planFor(x),q=Object.values(pl.sales).reduce((a,b)=>a+b,0),f=funOf(x),fn=funnel(x,pl),leads=Object.values(fn).reduce((a,b)=>a+b.leads,0),gs=gatesOf(x),it=x.items||[],ph={};
+ for(const k of pl.ms){const p=ph[pl.phase[k]]??={n:0,s:0,q:0,r:0};p.n++;p.s+=pl.spend[k];p.q+=pl.sales[k];p.r+=pl.rev[k]}
+ return'<div class="sumhead"><div><h2>'+esc(x.name)+'</h2><p>'+(isBAU(x)?'Business as usual':'New launch'+(TIERS[x.tier]?' · '+esc(TIERS[x.tier].l):''))+' · '+esc(brandL(x))+' · '+esc(PRESETS[x.prop]?.l||x.prop)+(x.scen?' · '+esc(x.scen)+' scenario':'')+'</p><p>'+fmtD(P(x.launch))+(x.ongoing?', ongoing (planned to '+fmtD(P(x.end))+')':' to '+fmtD(P(x.end)))+' · Status: '+esc(x.status||'Draft')+' · '+esc(health(x).l)+'</p></div><div class="noprint"><button class="primary" data-act="print">Print or save as PDF</button> <button data-act="sumhtml">Download summary</button> <button data-act="closesum">Close</button></div></div>'+
+ '<div class="mini">'+[['Budget',RF(x.budget)],['Quantity',Math.round(q).toLocaleString('en-ZA')+' '+esc(x.unit)],['Cost per sale',q>=1?RF(pl.cs/q):'–'],['ARPU',RF(pl.rv.price)],['Revenue in plan',RF(pl.cr)],['Payback',pl.payback?mLabel(pl.payback):'Not in plan']].concat(leads?[[esc(stagesOf(x)[0].n)+' needed',Math.round(leads).toLocaleString('en-ZA')],['Cost per '+esc(stagesOf(x)[0].n.toLowerCase()),RF(pl.cs/leads)]]:[]).map(z=>'<div><span>'+z[0]+'</span><b>'+z[1]+'</b></div>').join('')+'</div>'+
+ (x.audience||(x.aud||[]).length?'<h3>Target audience</h3>'+(x.audience?'<p>'+esc(x.audience)+'</p>':'')+((x.aud||[]).length?'<table class="stack"><tbody>'+(x.aud||[]).map(e=>{const t=attrOf(e.a);return t?'<tr><td>'+esc(PRI[e.pri||'must'])+'</td><td>'+esc(t.n)+'</td><td>'+esc(audVal(t,e.v)||'any')+(e.note?' ('+esc(e.note)+')':'')+'</td></tr>':''}).join('')+'</tbody></table>':''):'')+
+ '<table class="stack"><thead><tr><th>Phase</th><th>Months</th><th>Spend</th><th>Quantity</th><th>Revenue</th></tr></thead><tbody>'+['Prep','Launch','Ongoing'].filter(p=>ph[p]).map(p=>{const v=ph[p];return'<tr><td>'+p+'</td><td>'+v.n+'</td><td>'+RF(v.s)+'</td><td>'+Math.round(v.q).toLocaleString('en-ZA')+'</td><td>'+RF(v.r)+'</td></tr>'}).join('')+'</tbody></table>'+
+ (()=>{const FS=stagesOf(x);return FS.some((s,i)=>i&&+s.r>0)?'<h3>Funnel assumptions</h3><table class="stack"><thead><tr><th>Step</th><th>Rate</th><th>Basis</th><th>What backs it</th></tr></thead><tbody>'+FS.map((s,i)=>i&&+s.r>0?'<tr><td>'+esc(FS[i-1].n)+' to '+esc(s.n)+'</td><td>'+(+s.r)+'%</td><td>'+esc(FBASIS[s.b]||'Not recorded')+'</td><td>'+esc(s.src||'')+'</td></tr>':'').join('')+'</tbody></table>':''})()+
+ '<h3>'+(isBAU(x)?'Spending reviews':'Spending gates')+'</h3><table class="stack"><thead><tr><th>Gate</th><th>Date</th><th>Decision</th><th>KPIs (target)</th></tr></thead><tbody>'+gs.map(g=>'<tr><td>'+esc(g.name)+'</td><td style="white-space:nowrap">'+fmtD(add(P(x.launch),+g.off||0))+'</td><td>'+esc(g.s)+'</td><td>'+(g.kpis||[]).filter(k=>k.k).map(k=>esc(k.k)+(k.t?' ('+esc(k.t)+')':'')+(k.a?': '+esc(k.a):'')).join('; ')+'</td></tr>').join('')+'</tbody></table>'+
+ '<p class="note">Content items: '+it.filter(i=>i.kind==='content'&&i.s==='Done').length+' of '+it.filter(i=>i.kind==='content').length+' done. Martech items: '+it.filter(i=>i.kind==='martech'&&i.s==='Done').length+' of '+it.filter(i=>i.kind==='martech').length+' done. Printed '+fmtD(today)+'.</p>'}
+function csvFor(x){const pl=planFor(x),fn=funnel(x,pl),a=x.act||{},q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Initiative','Brand','Type','Month','Phase','Spend plan','Spend actual','Quantity plan','Quantity actual','Active customers','ARPU','Revenue',stagesOf(x)[0].n+' needed','Cost per '+stagesOf(x)[0].n.toLowerCase()]];
+ for(const k of pl.ms)rows.push([x.name,brandL(x),isBAU(x)?'Business as usual':'Launch',mLabel(k),pl.phase[k],Math.round(pl.spend[k]),a[k]?.s??'',Math.round(pl.sales[k]*10)/10,a[k]?.q??'',Math.round(pl.active[k]),Math.round(pl.arpu[k]*100)/100,Math.round(pl.rev[k]),Math.round(fn[k].leads)||'',fn[k].cpl?Math.round(fn[k].cpl):'']);
+ return rows.map(r=>r.map(q).join(',')).join('\r\n')}
+async function download(name,text,btn){const say=t=>{if(btn){const o=btn.dataset.l||(btn.dataset.l=btn.textContent);btn.textContent=t;setTimeout(()=>btn.textContent=o,3000)}};
+ if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads').catch(()=>null);if(!dl){say('Download not available here');return false}
+  try{await dl.save({filename:name,data:text});say('Saved');return true}catch(e){say(e?.code==='declined'?'Download cancelled':'Download not available here');return false}}
+ return blobDownload(name,text)}
+function blobDownload(name,text){try{const u=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
+function showSummary(x){const s=$('print');s.innerHTML=summaryHTML(x);s.hidden=false;s.scrollIntoView({block:'start'})}
+const GSTAT=['Pending','Passed','Failed','Waived'];
+function defaultGates(x){if(isBAU(x)){const L=P(x.launch),E=P(x.end),out=[];let d=new Date(L.getFullYear(),L.getMonth()-((L.getMonth()+9)%3)+3,1);
+  while(d<=E&&out.length<8){const q=pkey(d,'quarter').t,i=out.length+1;out.push({id:'q'+i,name:q+' review',off:diff(L,d),s:'Pending',kpis:[{id:'q'+i+'a',k:'Cost per sale',t:x.target&&x.budget?RF(x.budget/x.target)+' or less':'',a:''},{id:'q'+i+'b',k:'Sales vs plan',t:'90% or more',a:''},{id:'q'+i+'c',k:'Spend vs plan',t:'Within 10%',a:''}]});d=new Date(d.getFullYear(),d.getMonth()+3,1)}return out}
+ if(x.prop==='bau')return[];const lw=+(x.launchWeeks??13),T=TIERS[x.tier];
+ if(T)return T.gates.map(([n,o],i)=>({id:'t'+i,name:n,off:o,s:'Pending',kpis:i===0?[{id:'t'+i+'a',k:'Tracking tested from ad click to FreshSales lead',t:'Yes',a:''},{id:'t'+i+'b',k:'Launch content approved',t:'100%',a:''}]:[{id:'t'+i+'a',k:'Cost per sale',t:x.target&&x.budget?RF(x.budget/x.target)+' or less':'',a:''},{id:'t'+i+'b',k:'Sales vs plan',t:'80% or more',a:''}]}));
+ return[{id:'g1',name:'Go-live',off:0,s:'Pending',kpis:[{id:'g1a',k:'Tracking tested from ad click to FreshSales lead',t:'Yes',a:''},{id:'g1b',k:'Launch content approved',t:'100%',a:''}]},
+  {id:'g2',name:'Early read',off:35,s:'Pending',kpis:[{id:'g2a',k:'Cost per lead',t:'',a:''},{id:'g2b',k:'Qualified lead rate',t:'',a:''}]},
+  {id:'g3',name:'Move to ongoing',off:lw*7,s:'Pending',kpis:[{id:'g3a',k:'Cost per sale',t:x.target?RF(x.budget/x.target)+' or less':'',a:''},{id:'g3b',k:'Sales vs plan',t:'80% or more',a:''}]}]}
+const gatesOf=x=>(x.gates||defaultGates(x)).slice().sort((a,b)=>a.off-b.off);
+function ensureGates(x){if(!x.gates)x.gates=JSON.parse(JSON.stringify(defaultGates(x)))}
+function spendBetween(pl,a,b){let s=0;for(const k of pl.ms){const m0=mStart(k),m1=mStart(mAdd(k,1)),nd=diff(m0,m1),o=diff(a>m0?a:m0,b<m1?b:m1);if(o>0)s+=pl.spend[k]*o/nd}return s}
+function gatesHTML(x,pl){const gs=gatesOf(x),L=P(x.launch),E=add(P(x.end),1),first=gs.length?add(L,gs[0].off):E;
+ return'<h3 style="margin-top:18px">'+(isBAU(x)?'Spending reviews':'Spending gates')+'</h3>'+(x.gates?'':'<div class="setup" style="margin:8px 0"><b>These are suggested gates.</b> Change names, dates and KPI targets, or confirm them as they are. <button class="primary" data-act="okgates">Gates look right</button></div>')+'<p class="note">'+(isBAU(x)?'Quarterly by default. ':'')+'Each gate releases the spend up to the next gate. Spend before the first gate: '+RF(spendBetween(pl,mStart(pl.ms[0]),first))+'.</p>'+
+ gs.map((g,i)=>{const d=add(L,g.off),nx=gs[i+1]?add(L,gs[i+1].off):E,rel=spendBetween(pl,d,nx),id=esc(g.id);
+  return'<div class="card" data-gate="'+id+'" style="margin-top:10px;border-left:4px solid '+(g.s==='Passed'?'#1f9e74':g.s==='Failed'?'#c4123f':'var(--hot)')+'"><div class="form"><label>Gate<input id="gn-'+id+'" data-g="name" value="'+esc(g.name)+'"></label><label>Date<input id="gd-'+id+'" type="date" data-g="due" value="'+S(d)+'"></label><label>Decision<select id="gs-'+id+'" data-g="s">'+GSTAT.map(s=>'<option'+(s===g.s?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+  '<p class="note">Releases <b>'+RF(rel)+'</b>, from '+fmtD(d)+' to '+fmtD(add(nx,-1))+'.</p><div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th></th></tr></thead><tbody>'+
+  (g.kpis||[]).map(k=>'<tr data-kpi="'+esc(k.id)+'"><td><input id="kk-'+esc(k.id)+'" data-gk="k" value="'+esc(k.k)+'" placeholder="KPI" aria-label="KPI"></td><td><input id="kt-'+esc(k.id)+'" data-gk="t" value="'+esc(k.t)+'" placeholder="Target" aria-label="Target"></td><td><input id="ka-'+esc(k.id)+'" data-gk="a" value="'+esc(k.a)+'" placeholder="Actual" aria-label="Actual"></td><td><button class="ghost" data-delkpi="'+esc(k.id)+'">Remove</button></td></tr>').join('')+
+  '</tbody></table></div><div class="row"><button data-addkpi="'+id+'">Add KPI</button><span style="flex:1"></span><button class="ghost danger" data-delgate="'+id+'">Remove gate</button></div></div>'}).join('')+'<div class="row"><button data-act="addgate">Add gate</button></div>'}
+function lostMap(){const L={};for(const a of st.inits.values()){if(a.hidden||!isBase(a))continue;for(const c of a.cannib||[]){if(!c.on||!st.inits.has(c.on)||st.inits.get(c.on).hidden||!(+c.pct>0)||!a.launch||!a.end)continue;const pa=planFor(a,true);for(const k of pa.ms){const o=L[c.on]??={};o[k]=(o[k]||0)+pa.sales[k]*c.pct/100}}}return L}
+function cannibHTML(x,pl){const others=[...st.inits.values()].filter(o=>o.id!==x.id&&(!o.hidden||(x.cannib||[]).some(c=>c.on===o.id))),rows=x.cannib||[];
+ return'<h3 style="margin-top:12px">Cannibalisation</h3><p class="note">Share of this initiative\'s sales that would otherwise have been sales of another initiative. Those sales come off the other initiative\'s revenue, so portfolio revenue stays net.</p>'+
+ (rows.length?'<div class="scroll"><table class="stack"><thead><tr><th>Takes sales from</th><th>% of these sales</th><th>Sales taken</th><th></th></tr></thead><tbody>'+rows.map(c=>{const n=Object.values(planFor(x,true).sales).reduce((a,b)=>a+b,0)*(+c.pct||0)/100;return'<tr data-cn="'+esc(c.id)+'"><td><select id="cno-'+esc(c.id)+'" data-cnf="on" aria-label="Initiative"><option value="">Choose…</option>'+others.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===c.on?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></td><td><input class="num" id="cnp-'+esc(c.id)+'" type="number" min="0" max="100" step="1" data-cnf="pct" value="'+(+c.pct||0)+'" aria-label="Percent"></td><td>'+Math.round(n).toLocaleString('en-ZA')+'</td><td><button class="ghost" data-delcn="'+esc(c.id)+'">Remove</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No overlap set.</p>')+
+ '<div class="row"><button data-act="addcannib">Add overlap</button></div>'+(pl.lostSales>0?'<p class="note warn" style="font-weight:500">Other initiatives take about '+Math.round(pl.lostSales).toLocaleString('en-ZA')+' sales from this one, worth '+RF(pl.lostRev)+' in revenue over the plan.</p>':'')}
+function adjustHTML(x,pl){const a=st.adj?.[x.id]||{},ms=pl.ms,bau=isBAU(x),f=ms.includes(a.f)?a.f:ms[0],t=ms.includes(a.t)?a.t:ms.at(-1),opt=v=>ms.map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+mLabel(k)+'</option>').join('');
+ const md=st.mode||'spend';const lb={spend:'spend',sales:'quantity',rev:'revenue'}[md]||'spend',dn=a.d?a.d==='down':(+a.n<0);return'<div class="adj"><b>'+lb[0].toUpperCase()+lb.slice(1)+'</b><select id="aj-d" aria-label="Increase or decrease"><option value="up">Increase</option><option value="down"'+(dn?' selected':'')+'>Decrease</option></select><span>by</span><input id="aj-n" class="num" type="number" min="0" step="any" value="'+Math.abs(a.n??10)+'" aria-label="Amount"><select id="aj-u" aria-label="Unit"><option value="pct"'+(a.u!=='abs'?' selected':'')+'>%</option><option value="abs"'+(a.u==='abs'?' selected':'')+'>'+(md==='sales'?'units':'R')+'</option></select><span>for</span><select id="aj-r" aria-label="Months"><option value="all"'+((a.r||(bau?'all':'sel'))==='all'?' selected':'')+'>all months</option><option value="sel"'+((a.r||(bau?'all':'sel'))==='sel'?' selected':'')+'>selected months</option></select><span class="ajsel"'+((a.r||(bau?'all':'sel'))==='all'?' hidden':'')+'><select id="aj-f" aria-label="From month">'+opt(f)+'</select> to <select id="aj-t" aria-label="To month">'+opt(t)+'</select></span><button class="primary" data-act="adjust">Apply</button>'+'<button class="ghost" data-act="zero">Set '+lb+' to zero</button>'+(x.arpuShape&&Object.keys(x.arpuShape).length?'<button class="ghost" data-act="reset-arpu">Reset revenue to base</button>':'')+'<span class="muted" id="aj-msg"></span></div>'}
+function applyAdjust(x){const pl=planFor(x),m=st.mode||'spend',d=$('aj-d').value,n=Math.abs(+$('aj-n').value||0)*(d==='down'?-1:1),u=$('aj-u').value,rg=$('aj-r').value,f=$('aj-f').value,t=$('aj-t').value;
+ st.adj??={};st.adj[x.id]={m,n,u,d,r:rg,f,t};if(!n){$('aj-msg').textContent='Enter an amount.';return}
+ const lo=f<t?f:t,hi=f<t?t:f,ks=pl.ms.filter(k=>rg==='all'||(k>=lo&&k<=hi)),fx=v=>Math.max(0,u==='pct'?v*(1+n/100):v+n);
+ if(m==='spend'){x.spendShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.spend[k])]));for(const k of ks)x.spendShape[k]=Math.round(fx(+x.spendShape[k]||0));x.budget=Math.round(Object.values(x.spendShape).reduce((a,b)=>a+b,0))}
+ else if(m==='sales'){x.salesShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.sales[k]*10)/10]));for(const k of ks)x.salesShape[k]=Math.round(fx(+x.salesShape[k]||0)*10)/10;x.target=Math.round(Object.values(x.salesShape).reduce((a,b)=>a+b,0))}
+ else{x.arpuShape??={};for(const k of ks){const r=pl.rev[k],ac=pl.active[k];if(r>0)x.arpuShape[k]=Math.round(pl.arpu[k]*fx(r)/r*100)/100;else if(ac>0)x.arpuShape[k]=Math.round(fx(0)/ac*100)/100}}
+ save(x.id);render();const lab={spend:'Spend',sales:'Quantity',rev:'Revenue'}[m];setTimeout(()=>{const e=$('aj-msg');if(e)e.textContent=lab+' changed in '+ks.length+' month'+(ks.length>1?'s':'')+'.'},0)}
+function drawShape(x,pl){const s=$('shape');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const mode=st.mode||'spend',m={l:60,r:64,t:26,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b,ms=pl.ms,n=ms.length,bw=iw/n;
+ const vals=ms.map(k=>mode==='spend'?pl.spend[k]:mode==='rev'?pl.rev[k]:pl.sales[k]),mx=st.drag?st.drag.max:Math.max(mode==='sales'?5:10000,...vals)*1.2,rmx=Math.max(1,...ms.map(k=>pl.rev[k]));
+ st.geo={m,bw,ih,ms,mx};const y=v=>m.t+ih-v/mx*ih,ry=v=>m.t+ih-v/rmx*ih,col=mode==='spend'?'#0b6e99':mode==='rev'?'#7a5fb0':'#1f9e74',fv=v=>mode==='sales'?Math.round(v).toLocaleString('en-ZA'):R(v);let o='';
+ let i=0;while(i<n){const p=pl.phase[ms[i]];let j=i;while(j<n&&pl.phase[ms[j]]===p)j++;o+='<rect x="'+(m.l+i*bw)+'" y="'+m.t+'" width="'+((j-i)*bw)+'" height="'+ih+'" fill="'+(p==='Launch'?'var(--hotbg)':p==='Prep'?'color-mix(in srgb,var(--line) 35%,transparent)':'transparent')+'"/><text x="'+(m.l+i*bw+6)+'" y="16" style="font-weight:600;fill:var(--ink)">'+p+'</text>';i=j}
+ for(let t=0;t<=4;t++){const v=mx/1.2*t/4;o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fv(v)+'</text>'}
+ if(pl.cr&&mode!=='rev'){o+='<text x="'+(W-m.r+6)+'" y="'+(ry(rmx)+4)+'">'+R(rmx)+'</text><text x="'+(W-m.r+6)+'" y="'+(ry(0)+4)+'">R0</text>'}
+ const every=Math.ceil(n/Math.max(1,Math.floor(iw/52)));
+ ms.forEach((k,i)=>{const v=vals[i],x0=m.l+i*bw,g=Math.min(10,bw*.22);o+='<rect x="'+(x0+g/2)+'" y="'+y(v)+'" width="'+Math.max(1,bw-g)+'" height="'+Math.max(0,m.t+ih-y(v))+'" rx="3" fill="'+col+'"><title>'+mLabel(k)+': '+fv(v)+'</title></rect><rect x="'+(x0+g/2)+'" y="'+(y(v)-3)+'" width="'+Math.max(1,bw-g)+'" height="6" rx="3" fill="var(--ink)" opacity=".55"/>';
+  if(bw>40&&v)o+='<text x="'+(x0+bw/2)+'" y="'+(y(v)-8)+'" text-anchor="middle" style="fill:var(--ink)">'+fv(v)+'</text>';
+  if(i%every===0)o+='<text x="'+(x0+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+mLabel(k)+'</text>'});
+ if(pl.cr&&mode!=='rev')o+='<polyline points="'+ms.map((k,i)=>(m.l+i*bw+bw/2).toFixed(1)+','+ry(pl.rev[k]).toFixed(1)).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>';
+ const ac=x.act||{};if(mode!=='rev')ms.forEach((k,i)=>{const a=ac[k]?.[mode==='spend'?'s':'q'];if(a==null||a==='')return;o+='<circle cx="'+(m.l+i*bw+bw/2)+'" cy="'+y(+a)+'" r="5" fill="var(--hot)" stroke="var(--panel)" stroke-width="2"><title>Actual '+mLabel(k)+': '+(mode==='spend'?R(+a):a)+'</title></circle>'});
+ const L0=P(x.launch);for(const g of gatesOf(x)){const d=add(L0,+g.off||0),i=mDiff(ms[0],mk(d));if(i<0||i>=n)continue;const gx=m.l+(i+(d.getDate()-1)/diff(mStart(mk(d)),mStart(mAdd(mk(d),1))))*bw,c=g.s==='Passed'?'#1f9e74':g.s==='Failed'?'#c4123f':'var(--hot)';
+  o+='<line x1="'+gx+'" x2="'+gx+'" y1="'+(m.t+4)+'" y2="'+(m.t+ih)+'" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M'+gx+' '+(m.t-2)+'l6 6l-6 6l-6 -6z" fill="'+c+'"><title>Gate: '+esc(g.name)+' · '+fmtD(d)+' · '+esc(g.s)+'</title></path>'}
+ o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih)+'" stroke="var(--soft)"/>';s.innerHTML=o}
+function shapeAt(e){const x=st.inits.get(st.sel),g=st.geo,s=$('shape');if(!x||!g||!s)return;const r=s.getBoundingClientRect(),i=Math.floor((e.clientX-r.left-g.m.l)/g.bw);if(i<0||i>=g.ms.length)return;
+ const mode=st.mode||'spend',k=g.ms.at(i);let v=(g.m.t+g.ih-(e.clientY-r.top))/g.ih*g.mx;v=Math.max(0,mode==='spend'?Math.round(v/1000)*1000:mode==='rev'?Math.round(v/100)*100:Math.round(v));
+ const pl=planFor(x);if(mode==='spend'){x.spendShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.spend[k])]));x.spendShape[k]=v;x.budget=Math.round(Object.values(x.spendShape).reduce((a,b)=>a+b,0))}
+ else if(mode==='rev'){const r=pl.rev[k],d=pl.rv.model==='once'?pl.sales[k]:pl.active[k];x.arpuShape??={};if(r>0)x.arpuShape[k]=Math.round(pl.arpu[k]*v/r*100)/100;else if(d>0)x.arpuShape[k]=Math.round(v/d*100)/100}
+ else{x.salesShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.sales[k]*10)/10]));x.salesShape[k]=v;x.target=Math.round(Object.values(x.salesShape).reduce((a,b)=>a+b,0))}
+ const p2=planFor(x);drawShape(x,p2);$('shapeinfo').textContent=mLabel(k)+': '+(mode==='spend'?RF(v):mode==='rev'?RF(p2.rev[k])+' revenue':v+' sales')+'. Budget '+RF(x.budget)+', target '+(+x.target||0).toLocaleString('en-ZA')+', revenue in plan '+RF(p2.cr)+'.'}
+function tplList(){const tp=[...st.tpls.values()].sort((a,b)=>a.tname<b.tname?-1:1);if(!tp.length)return'';return'<h3 style="margin-top:18px">Saved templates</h3><ul class="list">'+tp.map(t=>'<li><span>'+esc(t.tname)+'<br><span class="muted">'+esc(PRESETS[t.prop]?.l||'')+' · '+(t.ongoing?'ongoing':Math.round(t.days/7)+' weeks')+' · '+RF(t.budget)+' · '+(t.items||[]).length+' items · '+(t.gates||[]).length+' gates</span></span><span></span><button class="ghost" data-deltpl="'+esc(t.id)+'">Delete</button></li>').join('')+'</ul><p class="note">Use a template from New initiative. Change a template by creating from it, editing, and saving it again.</p>'}
+function quickAdd(){return'<div class="qa"><span class="muted">Add an initiative from a template:</span>'+Object.entries(PRESETS).filter(([k])=>k!=='tbc').map(([k,p])=>'<button class="chip" data-quick="'+k+'">+ '+esc(p.l)+'</button>').join('')+'</div>'}
+function toTemplate(x,name){const y=JSON.parse(JSON.stringify(x)),L=mk(P(x.launch)),rel=o=>o&&Object.fromEntries(Object.entries(o).map(([k,v])=>[String(mDiff(L,k)),v]));
+ for(const k of['id','launch','end','status','agreedOn','hidden','cannib','created','updated','act','sgroup','scen'])delete y[k];
+ y.days=diff(P(x.launch),P(x.end));y.spendShape=rel(x.spendShape);y.salesShape=rel(x.salesShape);y.arpuShape=rel(x.arpuShape);(y.items||[]).forEach(i=>i.s='Not started');(y.gates||[]).forEach(g=>{g.s='Pending';(g.kpis||[]).forEach(k=>k.a='')});
+ return{...y,id:uid(),tname:name,name:'',created:S(today)}}
+function fromTemplate(t,o){const y=JSON.parse(JSON.stringify(t)),L=mk(P(o.launch)),abs=m=>m&&Object.fromEntries(Object.entries(m).map(([k,v])=>[mAdd(L,+k),v]));
+ for(const k of['id','tname','days','created'])delete y[k];y.spendShape=abs(t.spendShape);y.salesShape=abs(t.salesShape);y.arpuShape=abs(t.arpuShape);if(!y.arpuShape)delete y.arpuShape;if(!y.spendShape)delete y.spendShape;if(!y.salesShape)delete y.salesShape;
+ (y.items||[]).forEach(i=>i.id=uid());(y.gates||[]).forEach(g=>{g.id=uid();(g.kpis||[]).forEach(k=>k.id=uid())});
+ return{...y,name:o.name,launch:o.launch,end:o.end,ongoing:o.ongoing,status:'Draft',created:S(today)}}
+async function saveTpl(t){if(!st.db)return;try{const{id,...d}=t;await st.db.doc('templates/'+id).set(JSON.parse(JSON.stringify(d)))}catch(e){$('sub').textContent='Could not save template: '+(e?.message||'error')}}
+async function delTpl(id){st.tpls.delete(id);render();if(st.db)try{await st.db.doc('templates/'+id).delete()}catch(e){}}
+const HORIZON=18;
+const horizonEnd=l=>{const d=P(l);return S(add(new Date(d.getFullYear(),d.getMonth()+HORIZON,d.getDate()),-1))};
+function renderNew(){const f=$('newform');if(!st.showNew){f.hidden=true;return}f.hidden=false;const l=S(add(today,56)),pp='tbc',pr=PRESETS[pp];
+ const tp=[...st.tpls.values()].sort((a,b)=>a.tname<b.tname?-1:1);f.innerHTML='<h2>New initiative</h2><p class="muted">Name, launch date and timing now. Budget, proposition, revenue, target audience and KPIs are set in the details after you create it.</p><form id="nf" class="form" style="margin-top:12px"><label>Name<input id="n-name" required placeholder="e.g. Winter solar push"></label>'+(tp.length?'<label>Start from<select id="n-tpl"><option value="">Blank</option>'+tp.map(t=>'<option value="'+esc(t.id)+'">Template: '+esc(t.tname)+'</option>').join('')+'</select></label>':'')+'<label>Type<select id="n-type"><option value="launch">New launch</option><option value="bau">Business as usual (ongoing segment)</option></select></label><label>Brand<select id="n-brand"><option value="">Choose later</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label id="n-tierl">Launch tier (optional)<select id="n-tier"><option value="">Not set</option>'+Object.entries(TIERS).map(([k,t])=>'<option value="'+k+'">'+esc(t.l)+'</option>').join('')+'</select></label><label><span id="n-ll">Launch date</span><input id="n-launch" type="date" required value="'+l+'"></label><label>Timing<select id="n-dur"><option value="fixed">Fixed dates (start and end)</option><option value="ongoing">Ongoing (start date only)</option></select></label><label id="n-endl">End date<input id="n-end" type="date" value="'+S(add(P(l),7*pr.weeks))+'"></label></form><div class="row"><button class="primary" id="n-go">Create and open details</button><button class="ghost" id="n-cancel">Cancel</button><span id="n-err" class="warn"></span></div>';
+ const up=()=>{$('n-endl').hidden=$('n-dur').value==='ongoing'};$('n-dur').onchange=up;$('n-tier').onchange=()=>{const T=TIERS[$('n-tier').value];if(T&&$('n-launch').value)$('n-end').value=S(add(P($('n-launch').value),7*T.weeks))};$('n-type').onchange=()=>{const b=$('n-type').value==='bau';$('n-tierl').hidden=b;$('n-ll').textContent=b?'Start date':'Launch date';if(b){$('n-dur').value='ongoing';$('n-launch').value=S(new Date(today.getFullYear(),today.getMonth()+1,1))}up()};
+ const len=()=>{const t=st.tpls.get($('n-tpl')?.value||'');return t?.days||7*pr.weeks},sync=()=>{if($('n-launch').value)$('n-end').value=S(add(P($('n-launch').value),len()))};$('n-launch').onchange=sync;
+ if($('n-tpl'))$('n-tpl').onchange=()=>{const t=st.tpls.get($('n-tpl').value);if(t){$('n-dur').value=t.ongoing?'ongoing':'fixed';up()}sync()};up();$('n-name').focus();
+ $('nf').onsubmit=ev=>{ev.preventDefault();$('n-go').click()};
+ $('n-cancel').onclick=()=>{st.showNew=false;render(false)};
+ $('n-go').onclick=()=>{const ong=$('n-dur').value==='ongoing',o={name:$('n-name').value.trim(),prop:pp,launch:$('n-launch').value,ongoing:ong};o.end=ong?(o.launch?horizonEnd(o.launch):''):$('n-end').value;
+  if(!o.name||!o.launch){$('n-err').textContent='Add a name and a launch date.';return}if(!ong&&(!o.end||o.end<=o.launch)){$('n-err').textContent='The end date must be after the launch date.';return}
+  const t=st.tpls.get($('n-tpl')?.value||''),x=t?fromTemplate(t,o):fromPreset(o);if($('n-type').value==='bau'){x.type='bau';x.prep=0;x.launchWeeks=0;x.prof=Object.fromEntries(CATS.map(c=>[c.k,'even']))}else{if(!x.type)x.type='launch';const T=TIERS[$('n-tier').value];if(T){x.tier=+$('n-tier').value;x.prep=T.prep;x.launchWeeks=T.lw;if(!t&&!(x.items||[]).length)x.items=T.items.map(i=>({id:uid(),kind:i.kind,cat:i.cat,t:i.t,off:i.w*7,s:'Not started'}))}}if($('n-brand').value)x.brand=$('n-brand').value;st.tab='overview';st.vtab='initiatives';x.id=uid();st.inits.set(x.id,x);st.sel=x.id;st.showNew=false;st.per=pkey(P(x.launch),st.view).k;save(x.id);render(true);setTimeout(()=>{$('editor').scrollIntoView({block:'start'})},0)}}
+function render(full){st.lost=lostMap();renderTop();const list=visible(),cp=compute(list,st.view);
+ $('ctitle').textContent=st.sel==='all'?'Spend by '+st.view+', all initiatives':'Spend by '+st.view+': '+(list[0]?.name||'');
+ $('cnote').textContent=cp.pers.length?cp.pers[0].t+' to '+cp.pers.at(-1).t:'';
+ renderFigs(list,cp);renderChart(cp);renderLegend(cp);renderGrid(cp);renderDetail(cp);renderNext(list);renderNew();if(full!==false)renderEditor();
+ try{localStorage.setItem('mp-view',st.view);localStorage.setItem('mp-sel',st.sel);localStorage.setItem('mp-tab',st.vtab);localStorage.setItem('mp-yt',st.yt);localStorage.setItem('mp-yr',String(st.yr))}catch(e){}}
+st.cp=()=>compute(visible(),st.view);
+window.mpExport=()=>JSON.stringify([...st.inits.values()]);
+
+function save(id){const x=st.inits.get(id);if(!x)return;clearTimeout(st.saving.get(id)?.t);const rec=st.saving.get(id)||{};rec.pending=true;rec.t=setTimeout(()=>flush(id),500);st.saving.set(id,rec)}
+async function flush(id){const rec=st.saving.get(id);if(!st.db||!rec)return;if(rec.busy){rec.again=true;return}const x=st.inits.get(id);if(!x){st.saving.delete(id);return}rec.busy=true;rec.pending=false;
+ try{const{id:_,...data}=x;data.updated=new Date().toISOString();await st.db.doc('initiatives/'+id).set(JSON.parse(JSON.stringify(data)))}catch(e){rec.pending=true;$('sub').textContent='Could not save: '+(e?.message||'error')}
+ rec.busy=false;if(!st.inits.has(id)){st.saving.delete(id);try{await st.db.doc('initiatives/'+id).delete()}catch(e){}return}if(rec.again){rec.again=false;flush(id)}}
+async function remove(id){const x=st.inits.get(id),rec=st.saving.get(id);if(rec&&!rec.busy){clearTimeout(rec.t);st.saving.delete(id)}st.inits.delete(id);
+ if(x?.sgroup&&isBase(x)){const rest=[...st.inits.values()].filter(z=>z.sgroup===x.sgroup);if(rest.length&&!rest.some(isBase)){const nb=rest.find(z=>z.scen==='Stretch')||rest[0];nb.scen='Base';save(nb.id);$('sub').textContent=nb.name+' is now the base plan.'}}
+ st.sel='all';render();if(st.db)try{await st.db.doc('initiatives/'+id).delete()}catch(e){$('sub').textContent='Could not delete: '+(e?.message||'error')}}
+
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;st.per=null;render(false)};
+$('pick').onchange=e=>{st.sel=e.target.value;st.per=null;render()};
+$('views').onclick=e=>{const b=e.target.closest('button[data-view]');if(!b)return;st.vtab=b.dataset.view;render()};
+function applyAQ(){const q=(st.aq||'').trim().toLowerCase();for(const c of document.querySelectorAll('[data-an]'))c.hidden=!!q&&!c.dataset.an.includes(q);for(const g of document.querySelectorAll('.agrp'))g.hidden=![...g.querySelectorAll('[data-an]')].some(c=>!c.hidden)}
+$('editor').addEventListener('input',e=>{if(e.target.id!=='a-q')return;st.aq=e.target.value;applyAQ()});
+$('yt').onchange=e=>{st.yt=e.target.value;if(st.yr!=='all')st.yr=st.yt==='cy'?today.getFullYear():fq(today).fy;st.per=null;render()};
+$('yr').onchange=e=>{const v=e.target.value;st.yr=v==='all'?'all':+v;st.per=null;render()};
+$('brandf').onchange=e=>{st.brand=e.target.value;st.sel='all';st.per=null;render()};
+$('calcsv').onclick=()=>{const t=$('cal'),txt=[...t.rows].map(r=>[...r.cells].map(c=>'"'+c.textContent.trim().replace(/"/g,'""')+'"').join(',')).join('\r\n');download('marketing-calendar-'+st.view+'.csv',txt,$('calcsv'))};
+$('print').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='closesum'){$('print').hidden=true;document.body.classList.remove('printing');return}if(b.dataset.act==='sumhtml'){const x=st.inits.get(st.sel);if(!x)return;const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+esc(x.name)+'</title><style>'+css+' .noprint{display:none}</style></head><body><main class="band"><section class="card">'+summaryHTML(x)+'</section></main></body></html>';download((x.name||'plan').replace(/[^a-z0-9]+/gi,'-')+'-summary.html',html,b);return}
+ if(b.dataset.act==='print'){document.body.classList.add('printing');try{window.print()}catch(_){}setTimeout(()=>document.body.classList.remove('printing'),500)}});
+$('newbtn').onclick=()=>{st.newProp=null;st.showNew=true;render(false);$('newform').scrollIntoView({block:'nearest'})};
+$('svg').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.per=st.per===k?null:k;render(false)}};
+$('cal').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.per=st.per===k?null:k;render(false)}};
+$('copy').onclick=async()=>{const t=$('cal'),txt=[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim()).join('\t')).join('\n');try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy as table',1600)};
+[$('editor'),$('partners'),$('budgets')].forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ {const ae=document.activeElement;if(ae&&ae!==b&&ae.tagName!=='BUTTON'&&e.currentTarget.contains(ae))ae.blur()}
+ if(b.dataset.open){st.sel=b.dataset.open;st.vtab='initiatives';st.per=null;render();window.scrollTo({top:0});return}
+ if(b.dataset.act==='new'){$('newbtn').click();return}
+ if(b.dataset.padd){const n=$('p-name').value.trim();if(!n){$('p-msg').textContent='Add a name first.';$('p-name').focus();return}if([...st.partners.values()].some(p=>p.name.toLowerCase()===n.toLowerCase())){$('p-msg').textContent='That name is already in the list.';return}const p={id:uid(),name:n,type:$('p-type').value,does:$('p-does').value.trim(),brand:$('p-brand').value,created:S(today)};st.partners.set(p.id,p);savePartner(p);st.padd=true;document.activeElement?.blur();renderEditor();setTimeout(()=>{$('p-msg')&&($('p-msg').textContent='Added '+n+'.');$('p-name')?.focus()},0);return}
+ if(b.dataset.pshow){st.pfilter=st.pfilter===b.dataset.pshow?'':b.dataset.pshow;renderEditor();return}
+ if(b.dataset.pdel){if(st.pdel!==b.dataset.pdel){st.pdel=b.dataset.pdel;renderEditor();return}st.pdel=null;if(st.pfilter===b.dataset.pdel)st.pfilter='';delPartner(b.dataset.pdel);return}
+ if(b.dataset.deltpl){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to delete';return}delTpl(b.dataset.deltpl);return}
+ if(b.dataset.quick){st.newProp=b.dataset.quick;st.showNew=true;renderNew();$('newform').scrollIntoView({block:'nearest'});return}
+ if(b.dataset.act==='showhid'){st.showHidden=!st.showHidden;renderEditor();return}
+ if(b.dataset.hide){const h=st.inits.get(b.dataset.hide);if(h){h.hidden=!h.hidden;save(h.id);render()}return}
+ const x=st.inits.get(st.sel);if(!x)return;
+ if(b.dataset.tab){st.tab=b.dataset.tab;renderEditor();return}
+ if(b.dataset.goto){const[tb,f]=b.dataset.goto.split('|');st.tab=tb;renderEditor();setTimeout(()=>{const e=f&&$(f);if(e){e.focus();e.scrollIntoView({block:'center'})}else $('editor').scrollIntoView({block:'start'})},0);return}
+ if(b.dataset.aadd){x.aud??=[];if(!x.aud.some(e=>e.a===b.dataset.aadd))x.aud.push({a:b.dataset.aadd,pri:'must',v:{}});save(x.id);renderEditor();return}
+ if(b.dataset.adel!=null&&b.dataset.adel!==''){x.aud.splice(+b.dataset.adel,1);save(x.id);renderEditor();return}
+ if(b.dataset.adelattr){const id=b.dataset.adelattr;if(st.adel!==id){st.adel=id;renderEditor();return}st.adel=null;delAttr(id);return}
+ if(b.dataset.act==='anewattr'){st.anew=!st.anew;renderEditor();return}
+ if(b.dataset.act==='anewsave'){const n=$('na-n').value.trim(),k=$('na-k').value,o=$('na-o').value.split(',').map(v=>v.trim()).filter(Boolean);if(!n){$('na-msg').textContent='Add a name first.';return}if(allAttrs().some(t=>t.n.toLowerCase()===n.toLowerCase())){$('na-msg').textContent='That attribute already exists.';return}if(k==='multi'&&!o.length){$('na-msg').textContent='Add at least one value, split by commas.';return}const t={id:'c'+uid(),g:$('na-g').value,n,k,created:S(today)};if(k==='multi')t.o=o;if(k==='range')t.u=o.join(', ');st.attrs.set(t.id,t);saveAttr(t);x.aud??=[];x.aud.push({a:t.id,pri:'must',v:{}});st.anew=false;save(x.id);renderEditor();return}
+ if(b.dataset.act==='acopy'){const txt=audText(x);(async()=>{try{await navigator.clipboard.writeText(txt);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1800)}catch(_){const w=$('abrief');w.hidden=false;const ta=$('abrieft');ta.value=txt;ta.focus();ta.select()}})();return}
+ if(b.dataset.act==='adl'){download((x.name||'audience').replace(/[^a-z0-9]+/gi,'-')+'-target-audience.txt',audText(x),b);return}
+ if(b.dataset.act==='okgates'){ensureGates(x);save(x.id);render();return}
+ if(b.dataset.act==='summary'){showSummary(x);return}
+ if(b.dataset.act==='csv'){download((x.name||'plan').replace(/[^a-z0-9]+/gi,'-')+'.csv',csvFor(x),b);return}
+ if(b.dataset.scen){const g=x.sgroup||x.id;x.sgroup=g;x.scen??='Base';const y=JSON.parse(JSON.stringify(x));y.id=uid();y.scen=b.dataset.scen;y.name=x.name.replace(/ \((Base|Stretch|Cut)\)$/,'')+' ('+b.dataset.scen+')';y.status='Draft';delete y.agreedOn;y.hidden=false;y.created=S(today);(y.items||[]).forEach(i=>i.id=uid());st.inits.set(y.id,y);save(x.id);save(y.id);st.sel=y.id;st.tab='overview';render();return}
+ if(b.dataset.mkbase){const y=st.inits.get(b.dataset.mkbase);if(!y)return;for(const z of st.inits.values())if(z.sgroup===y.sgroup&&isBase(z)&&z.id!==y.id){z.scen=y.scen;save(z.id)}y.scen='Base';save(y.id);render();return}
+ if(b.dataset.mode){st.mode=b.dataset.mode;renderEditor();return}
+ if(b.dataset.act==='adjust'){applyAdjust(x);return}
+ if(b.dataset.act==='zero'){const pl=planFor(x),m=st.mode||'spend',rg=$('aj-r').value,f=$('aj-f').value,t=$('aj-t').value,lo=f<t?f:t,hi=f<t?t:f,ks=pl.ms.filter(k=>rg==='all'||(k>=lo&&k<=hi));st.adj??={};st.adj[x.id]={...(st.adj[x.id]||{}),r:rg,f,t};
+  if(m==='spend'){x.spendShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.spend[k])]));for(const k of ks)x.spendShape[k]=0;x.budget=Math.round(Object.values(x.spendShape).reduce((a,b)=>a+b,0))}
+  else if(m==='sales'){x.salesShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.sales[k]*10)/10]));for(const k of ks)x.salesShape[k]=0;x.target=Math.round(Object.values(x.salesShape).reduce((a,b)=>a+b,0))}
+  else{x.arpuShape??={};for(const k of ks)x.arpuShape[k]=0}
+  save(x.id);render();const lab={spend:'Spend',sales:'Quantity',rev:'Revenue'}[m];setTimeout(()=>{const e=$('aj-msg');if(e)e.textContent=lab+' set to zero in '+ks.length+' month'+(ks.length>1?'s':'')+'.'},0);return}
+ if(b.dataset.act==='reset-arpu'){delete x.arpuShape;save(x.id);render();return}
+ if(b.dataset.act==='reset-shape'){const md=st.mode||'spend';if(md==='spend')delete x.spendShape;else if(md==='rev')delete x.arpuShape;else delete x.salesShape;save(x.id);render();return}
+ if(b.dataset.act==='addgate'){ensureGates(x);const last=gatesOf(x).at(-1);x.gates.push({id:uid(),name:'New gate',off:(last?last.off:0)+28,s:'Pending',kpis:[{id:uid(),k:'',t:'',a:''}]});save(x.id);render();return}
+ if(b.dataset.addkpi){ensureGates(x);const g=x.gates.find(g=>g.id===b.dataset.addkpi);if(g){const k={id:uid(),k:'',t:'',a:''};(g.kpis??=[]).push(k);save(x.id);render();setTimeout(()=>$('kk-'+k.id)?.focus(),0)}return}
+ if(b.dataset.delkpi){ensureGates(x);for(const g of x.gates)g.kpis=(g.kpis||[]).filter(k=>k.id!==b.dataset.delkpi);save(x.id);render();return}
+ if(b.dataset.delgate){ensureGates(x);x.gates=x.gates.filter(g=>g.id!==b.dataset.delgate);save(x.id);render();return}
+ if(b.dataset.act==='addcannib'){(x.cannib??=[]).push({id:uid(),on:'',pct:10});save(x.id);render();return}
+ if(b.dataset.act==='fsadd'){const FS=x.fstages=JSON.parse(JSON.stringify(stagesOf(x))),s={id:uid(),n:'New stage',r:0,b:'',src:''};FS.push(s);save(x.id);render();setTimeout(()=>{const e=$('fs-n-'+s.id);e?.focus();e?.select()},0);return}
+ if(b.dataset.fsdel||b.dataset.fsup){const FS=JSON.parse(JSON.stringify(stagesOf(x))),i=FS.findIndex(s=>s.id===(b.dataset.fsdel||b.dataset.fsup));if(i<0)return;if(b.dataset.fsdel){if(FS.length<3)return;FS.splice(i,1)}else{if(i<1)return;[FS[i-1],FS[i]]=[FS[i],FS[i-1]]}x.fstages=FS;save(x.id);render();return}
+ if(b.dataset.delcn){x.cannib=(x.cannib||[]).filter(c=>c.id!==b.dataset.delcn);save(x.id);render();return}
+ if(b.dataset.add){x.items??=[];const it={id:uid(),kind:b.dataset.add,cat:b.dataset.add==='martech'?'martech':'copy',t:'',off:-14,s:'Not started'};x.items.push(it);save(x.id);render();setTimeout(()=>$('it-'+it.id)?.focus(),0);return}
+ if(b.dataset.del){x.items=(x.items||[]).filter(i=>i.id!==b.dataset.del);save(x.id);render();return}
+ if(b.dataset.act==='tpl'){$('tplwrap').innerHTML='<input id="tpl-name" aria-label="Template name" placeholder="Template name" value="'+esc(x.name)+'"> <button class="primary" data-act="tplsave">Save template</button> <button class="ghost" data-act="tplcancel">Cancel</button>';$('tpl-name').select();return}
+ if(b.dataset.act==='tplcancel'){$('tplwrap').innerHTML='<button data-act="tpl">Save as template</button>';return}
+ if(b.dataset.act==='tplsave'){const n=$('tpl-name').value.trim();if(!n){$('tpl-name').focus();return}const t=toTemplate(x,n);st.tpls.set(t.id,t);saveTpl(t);$('tplwrap').innerHTML='<span class="muted">Saved as template "'+esc(n)+'". Use it from New initiative.</span>';return}
+ if(b.dataset.act==='dup'){const y=JSON.parse(JSON.stringify(x));y.id=uid();y.name=x.name+' (copy)';delete y.sgroup;delete y.scen;delete y.act;delete y.cannib;(y.items||[]).forEach(i=>i.s='Not started');y.status='Draft';delete y.agreedOn;y.hidden=false;y.created=S(today);(y.items||[]).forEach(i=>i.id=uid());st.inits.set(y.id,y);st.sel=y.id;save(y.id);render();return}
+
+ if(b.dataset.act==='del'){$('delwrap').innerHTML='<span class="warn">Delete for everyone?</span> <button class="danger" data-act="del2">Yes, delete</button> <button data-act="keep">Keep it</button>';return}
+ if(b.dataset.act==='del2'){remove(x.id);return}
+ if(b.dataset.act==='keep'){render();return}}));
+$('editor').addEventListener('pointerdown',e=>{if(!e.target.closest('#shape'))return;const g=st.geo;if(!g)return;st.drag={max:g.mx};try{$('shape').setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();shapeAt(e)});
+$('editor').addEventListener('pointermove',e=>{if(st.drag)shapeAt(e)});
+const endDrag=()=>{if(!st.drag)return;st.drag=null;const x=st.inits.get(st.sel);if(x){save(x.id);render()}};
+$('editor').addEventListener('pointerup',endDrag);$('editor').addEventListener('pointercancel',endDrag);
+const shiftShape=(s,n)=>s&&Object.fromEntries(Object.entries(s).map(([k,v])=>[mAdd(k,n),v]));
+const scaleShape=(s,tot)=>{const sum=Object.values(s).reduce((a,b)=>a+b,0);return sum?Object.fromEntries(Object.entries(s).map(([k,v])=>[k,v*tot/sum])):s};
+$('partners').addEventListener('toggle',e=>{if(e.target.id==='padd')st.padd=e.target.open},true);
+$('editor').addEventListener('toggle',e=>{if(e.target.id==='adv')st.adv=e.target.open;if(e.target.id==='mtab')st.mt=e.target.open;if(e.target.id==='padd')st.padd=e.target.open},true);
+[$('editor'),$('partners'),$('budgets')].forEach(el=>el.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.cap){const[b,q]=t.dataset.cap.split('|');st.caps??={};st.caps[b]??={};const v=Math.max(0,+t.value||0);if(v)st.caps[b][q]=v;else delete st.caps[b][q];saveCaps();t.blur();render();return}
+ if(t.dataset.pf){const[id,f]=t.dataset.pf.split('|'),p=st.partners.get(id);if(!p)return;const v=t.value.trim();if(f==='name'&&!v){t.value=p.name;return}p[f]=v;savePartner(p);t.blur();render();return}
+ if(t.id&&t.id.startsWith('p-'))return;
+ if(t.dataset.cbrand){const y=st.inits.get(t.dataset.cbrand);if(!y)return;if(t.value)y.brand=t.value;else delete y.brand;save(y.id);t.blur();render();return}
+ const x=st.inits.get(st.sel);if(!x)return;const fid=document.activeElement?.id;
+ if(t.id&&/^na-/.test(t.id))return;
+ if(t.id==='a-from'){const y=st.inits.get(t.value);if(y){x.aud??=[];for(const e of y.aud||[])if(!x.aud.some(z=>z.a===e.a))x.aud.push(JSON.parse(JSON.stringify(e)));if(!x.audience&&y.audience)x.audience=y.audience;save(x.id)}t.blur();renderEditor();return}
+ {const ai=t.dataset.aopt??t.dataset.anew??t.dataset.amin??t.dataset.amax??t.dataset.at??t.dataset.apri??t.dataset.anote;if(ai!=null&&x.aud&&x.aud[+ai]){const e=x.aud[+ai];e.v??={};
+  if(t.dataset.aopt!=null){const s2=new Set(e.v.sel||[]);t.checked?s2.add(t.value):s2.delete(t.value);e.v.sel=[...s2]}
+  else if(t.dataset.anew!=null){const v=t.value.trim();if(v){e.extra??=[];const at=attrOf(e.a);if(!(at.o||[]).includes(v)&&!e.extra.includes(v))e.extra.push(v);e.v.sel=[...new Set([...(e.v.sel||[]),v])]}t.blur();save(x.id);renderEditor();setTimeout(()=>$('an-'+ai)?.focus(),0);return}
+  else if(t.dataset.amin!=null){if(t.value==='')delete e.v.min;else e.v.min=+t.value}
+  else if(t.dataset.amax!=null){if(t.value==='')delete e.v.max;else e.v.max=+t.value}
+  else if(t.dataset.at!=null)e.v.t=t.value;
+  else if(t.dataset.apri!=null){e.pri=t.value;t.closest('.acard').className='acard pri-'+t.value}
+  else if(t.dataset.anote!=null)e.note=t.value.trim();
+  save(x.id);return}}
+ if('hidden' in t.dataset){x.hidden=!t.checked;save(x.id);render();return}
+ if(t.id==='aj-r'){const sp=document.querySelector('.ajsel');if(sp)sp.hidden=t.value==='all';return}
+ if(t.id&&t.id.startsWith('aj-'))return;
+ if(t.dataset.fs||t.dataset.fsale){const FS=x.fstages=JSON.parse(JSON.stringify(stagesOf(x)));if(t.dataset.fsale)FS.forEach(s=>s.sale=s.id===t.dataset.fsale);else{const s=FS.find(s=>s.id===t.closest('tr')?.dataset.fst);if(!s)return;const f=t.dataset.fs;if(f==='n'){const v=t.value.trim();if(!v){t.value=s.n;return}s.n=v}else{s[f]=f==='r'?Math.min(100,Math.max(0,+t.value||0)):t.value.trim();s.d=S(today)}}}
+ else if(t.dataset.fun){x.fun??={};x.fun[t.dataset.fun]=Math.min(100,Math.max(0,+t.value||0))}
+ else if(t.dataset.actS||t.dataset.actQ){const k=t.dataset.actS||t.dataset.actQ,f=t.dataset.actS?'s':'q';x.act??={};x.act[k]??={};if(t.value==='')delete x.act[k][f];else x.act[k][f]=Math.max(0,+t.value||0);if(!Object.keys(x.act[k]).length)delete x.act[k]}
+ else if(t.dataset.ma){x.arpuShape??={};x.arpuShape[t.dataset.ma]=Math.max(0,+t.value||0)}
+ else if(t.dataset.cnf){const c=(x.cannib||[]).find(c=>c.id===t.closest('tr')?.dataset.cn);if(!c)return;c[t.dataset.cnf]=t.dataset.cnf==='pct'?Math.min(100,Math.max(0,+t.value||0)):t.value}
+ else if(t.dataset.g||t.dataset.gk){ensureGates(x);const g=x.gates.find(g=>g.id===t.closest('[data-gate]')?.dataset.gate);if(!g)return;g.kpis??=[];
+  if(t.dataset.g==='due'){if(!t.value)return;g.off=diff(P(x.launch),P(t.value))}else if(t.dataset.g)g[t.dataset.g]=t.value;
+  else{const kp=g.kpis.find(k=>k.id===t.closest('tr')?.dataset.kpi);if(kp)kp[t.dataset.gk]=t.value}}
+ else if(t.dataset.rev){x.rev={...revDef(x),...(x.rev||{})};x.rev[t.dataset.rev]=t.dataset.rev==='model'?t.value:Math.max(0,+t.value||0)}
+ else if(t.dataset.ms||t.dataset.mq){const pl=planFor(x);if(t.dataset.ms){x.spendShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.spend[k])]));x.spendShape[t.dataset.ms]=Math.max(0,+t.value||0);x.budget=Math.round(Object.values(x.spendShape).reduce((a,b)=>a+b,0))}
+  else{x.salesShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.sales[k]*10)/10]));x.salesShape[t.dataset.mq]=Math.max(0,+t.value||0);x.target=Math.round(Object.values(x.salesShape).reduce((a,b)=>a+b,0))}}
+ else if(t.dataset.x){const k=t.dataset.x;let v=t.value;if(['prep','budget','target','launchWeeks'].includes(k))v=Math.max(0,+v||0);if(k==='launch'||k==='end'){if(!v)return;if(k==='launch'&&x.ongoing&&x.end<horizonEnd(v))x.end=horizonEnd(v);if(k==='end'&&v<=x.launch||k==='launch'&&v>=x.end){t.style.borderColor='#c4123f';return}}
+  if(k==='launch'){const n=mDiff(mk(P(x.launch)),mk(P(v)));x.spendShape=shiftShape(x.spendShape,n);x.salesShape=shiftShape(x.salesShape,n);x.arpuShape=shiftShape(x.arpuShape,n)}
+  if(k==='budget'&&x.spendShape)x.spendShape=scaleShape(x.spendShape,v);if(k==='target'&&x.salesShape)x.salesShape=scaleShape(x.salesShape,v);
+  if(k==='status'&&v==='Agreed'&&x.status!=='Agreed')x.agreedOn=S(today);
+  if(k==='type'){x.type=v==='bau'?'bau':'launch';if(x.type==='bau'){x.prep=0;if(!x.gates)x.gates=JSON.parse(JSON.stringify(defaultGates(x)))}render();save(x.id);return}
+  if(k==='tier'){x.tier=+v||0;if(!x.tier)delete x.tier;const T=TIERS[x.tier];if(T&&!x.gates){x.launchWeeks=T.lw}}
+  else if(k==='brand'){if(v)x.brand=v;else delete x.brand}
+  else if(k==='ongoing'){x.ongoing=v==='ongoing';if(x.ongoing&&x.end<horizonEnd(x.launch))x.end=horizonEnd(x.launch)}
+  else if(k==='prop'){x.prop=v;if(!x.target)x.unit=PRESETS[v]?.unit||x.unit}
+  else x[k]=v}
+ else if(t.dataset.split){x.split[t.dataset.split]=Math.max(0,+t.value||0)}
+ else if(t.dataset.prof){x.prof??={};x.prof[t.dataset.prof]=t.value}
+ else if(t.dataset.f){const it=(x.items||[]).find(i=>i.id===t.closest('tr').dataset.item);if(!it)return;if(t.dataset.f==='due'){if(!t.value)return;it.off=diff(P(x.launch),P(t.value))}else it[t.dataset.f]=t.value}
+ save(x.id);const ae=document.activeElement;ae?.blur?.();render();if(fid&&fid!==t.id)$(fid)?.focus();}));
+const fig=$('fig'),ro=new ResizeObserver(()=>renderChart(st.cp()));ro.observe(fig);
+render();
+
+function loadSnapshot(msg){$('sub').textContent=msg;const bn=$('banner');bn.hidden=true;bn.innerHTML='<b>Saving is off here.</b> This is a copy for viewing. Edits are lost when you close it. <a href="'+PUB+'" target="_blank" rel="noopener">Open the online planner to save</a>';{const d=window.PLANNER_SNAPSHOT;if(!d||st.inits.size)return;for(const x of d.initiatives||[])st.inits.set(x.id,JSON.parse(JSON.stringify(x)));st.showNew=false;$('sub').textContent='Snapshot of '+st.inits.size+' initiatives from '+fmtD(P(d.taken))+'. Saving is off here: changes last until you close the page. Use the published planner to save.';render()}}
+function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
+ const colOf=p=>p.split('/')[0];
+ const colSnap=n=>({docs:[...cache].filter(([p])=>colOf(p)===n).map(([p,d])=>({id:p.slice(n.length+1),data:()=>d})),metadata:{fromCache:false}});
+ const docSnap=p=>({exists:cache.has(p),data:()=>cache.get(p)});
+ const fire=s=>{try{s.cb(s.col?colSnap(s.col):docSnap(s.doc))}catch(e){console.error(e)}};
+ const apply=ch=>{const hit=new Set();for(const c of ch){if(c.data==null)cache.delete(c.path);else cache.set(c.path,c.data);hit.add(c.path)}
+  for(const s of subs)if(s.col?[...hit].some(p=>colOf(p)===s.col):hit.has(s.doc))fire(s)};
+ const poll=async()=>{clearTimeout(timer);try{const r=await fetch('/api/changes?since='+rev,{credentials:'same-origin',cache:'no-store'});
+   if(r.status===401){$('sub').textContent='You are signed out. Reload the page to sign in again.';return}
+   if(r.ok){const j=await r.json();if(j.changes.length)apply(j.changes);rev=j.rev}}catch(e){}
+  timer=setTimeout(poll,document.hidden?15000:3000)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+ const write=async(p,method,data)=>{const r=await fetch('/api/doc/'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:method==='PUT'?JSON.stringify(data):undefined});
+  if(r.status===401)throw new Error('Signed out: reload the page to sign in');if(!r.ok)throw new Error('Save failed ('+r.status+')')};
+ const db={doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},
+   onSnapshot:(cb)=>{const s={doc:p,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}}),
+  collection:n=>({onSnapshot:(cb)=>{const s={col:n,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}})};
+ return fetch('/api/changes?since=0',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return null;for(const c of j.changes)if(c.data!=null)cache.set(c.path,c.data);rev=j.rev;timer=setTimeout(poll,3000);return db}).catch(()=>null)}
+(async()=>{const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);
+ const db=await serverDb();
+ if(!db){clearTimeout(timer);$('sub').textContent='Could not reach the planner server. Check your connection and reload.';return}
+ st.db=db;db.doc('settings/caps').onSnapshot(d=>{const v=d?.data?.();st.caps=v?.caps?JSON.parse(JSON.stringify(v.caps)):{};if(st.loaded)render()},()=>{});
+ db.collection('attributes').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.attrs=m;if(st.loaded)render()},()=>{});
+ db.collection('partners').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.partners=m;if(st.loaded)render()},()=>{});
+ db.collection('templates').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.tpls=m;if(st.loaded)render()},()=>{});
+ db.collection('initiatives').onSnapshot(snap=>{clearTimeout(timer);st.loaded=true;const next=new Map();
+  for(const d of snap.docs){const v=d.data();next.set(d.id,{...JSON.parse(JSON.stringify(v)),id:d.id})}
+  for(const[id,x]of st.inits){const rec=st.saving.get(id);if(rec&&(rec.pending||rec.busy))next.set(id,x)}
+  st.inits=next;if(!snap.docs.length&&!snap.metadata?.fromCache&&!st.showNew){st.showNew=true}
+  $('sub').textContent='Spend, content and martech by week, month and fiscal quarter. Saved for everyone with access.';render()},err=>{clearTimeout(timer);$('sub').textContent='Could not load saved initiatives: '+(err?.message||'error')})})();
+}
+</script>
+</body>
+</html>

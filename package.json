@@ -1,0 +1,14 @@
+{
+  "name": "marketing-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wetility marketing planner: initiatives, budgets, gates, audiences and partners, saved for the team.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build-page": "node tools/build-page.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

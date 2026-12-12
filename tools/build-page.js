@@ -1,0 +1,56 @@
+// Builds public/index.html (and optionally seed/initial-data.json) from the planner page
+// published on claude.ai, so both versions share one source.
+// Usage: node tools/build-page.js "<path to planner index.html>" [--seed]
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const src = process.argv[2];
+if (!src) { console.error('Give the path to the planner index.html'); process.exit(1); }
+let s = fs.readFileSync(src, 'utf8').replace(/\r\n/g, '\n');
+// split/join, not replace(): the new text contains $ signs that replace() would treat as patterns
+const must = (a, b) => { const parts = s.split(a); if (parts.length !== 2) throw new Error('Expected exactly one match for: ' + a.slice(0, 80)); s = parts.join(b); };
+
+// 1. Pull the embedded snapshot out (it becomes the seed; the server holds the live data).
+const i = s.indexOf('<script id="snapshot">'), j = s.indexOf('</script>', i) + 9;
+if (i < 0) throw new Error('No snapshot block found');
+const snapBlock = s.slice(i, j);
+s = s.slice(0, i) + s.slice(j);
+if (process.argv.includes('--seed')) {
+  const body = snapBlock.slice(snapBlock.indexOf('window.PLANNER_SNAPSHOT=') + 24, snapBlock.lastIndexOf(';'));
+  const snap = Function('"use strict";return (' + body + ')')();
+  const seed = {};
+  for (const x of snap.initiatives) { const { id, ...d } = x; seed['initiatives/' + id] = d; }
+  fs.writeFileSync(path.join(__dirname, '..', 'seed', 'initial-data.json'), JSON.stringify(seed, null, 1));
+  console.log('Seed written:', Object.keys(seed).length, 'documents');
+}
+
+// 2. Server database adapter, same calls the page makes on claude.ai.
+const shim = `function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
+ const colOf=p=>p.split('/')[0];
+ const colSnap=n=>({docs:[...cache].filter(([p])=>colOf(p)===n).map(([p,d])=>({id:p.slice(n.length+1),data:()=>d})),metadata:{fromCache:false}});
+ const docSnap=p=>({exists:cache.has(p),data:()=>cache.get(p)});
+ const fire=s=>{try{s.cb(s.col?colSnap(s.col):docSnap(s.doc))}catch(e){console.error(e)}};
+ const apply=ch=>{const hit=new Set();for(const c of ch){if(c.data==null)cache.delete(c.path);else cache.set(c.path,c.data);hit.add(c.path)}
+  for(const s of subs)if(s.col?[...hit].some(p=>colOf(p)===s.col):hit.has(s.doc))fire(s)};
+ const poll=async()=>{clearTimeout(timer);try{const r=await fetch('/api/changes?since='+rev,{credentials:'same-origin',cache:'no-store'});
+   if(r.status===401){$('sub').textContent='You are signed out. Reload the page to sign in again.';return}
+   if(r.ok){const j=await r.json();if(j.changes.length)apply(j.changes);rev=j.rev}}catch(e){}
+  timer=setTimeout(poll,document.hidden?15000:3000)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+ const write=async(p,method,data)=>{const r=await fetch('/api/doc/'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:method==='PUT'?JSON.stringify(data):undefined});
+  if(r.status===401)throw new Error('Signed out: reload the page to sign in');if(!r.ok)throw new Error('Save failed ('+r.status+')')};
+ const db={doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},
+   onSnapshot:(cb)=>{const s={doc:p,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}}),
+  collection:n=>({onSnapshot:(cb)=>{const s={col:n,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}})};
+ return fetch('/api/changes?since=0',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return null;for(const c of j.changes)if(c.data!=null)cache.set(c.path,c.data);rev=j.rev;timer=setTimeout(poll,3000);return db}).catch(()=>null)}
+`;
+must("(async()=>{const use=window.claude&&window.claude.use;if(!use){loadSnapshot('Saving is off in this view. Changes last until you close the page.');return}\n const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n let db=null;try{db=await window.claude.use('db')}catch(e){}\n if(!db){clearTimeout(timer);loadSnapshot('Saving is off in this view (sign in to save). Changes last until you close the page.');return}",
+  shim + "(async()=>{const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n const db=await serverDb();\n if(!db){clearTimeout(timer);$('sub').textContent='Could not reach the planner server. Check your connection and reload.';return}");
+
+// 3. No claude.ai banner on the server; add sign out and a data export link.
+must("const bn=$('banner');bn.hidden=false;bn.innerHTML=", "const bn=$('banner');bn.hidden=true;bn.innerHTML=");
+must('<button id="newbtn"', '<a href="/api/export" class="ghost" style="align-self:center;font-size:14px">Export data</a> <a href="/logout" class="ghost" style="align-self:center;font-size:14px">Sign out</a> <button id="newbtn"');
+
+fs.writeFileSync(path.join(__dirname, '..', 'public', 'index.html'), s);
+console.log('public/index.html written,', s.length, 'bytes');

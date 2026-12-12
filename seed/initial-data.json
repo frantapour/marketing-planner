@@ -1,0 +1,1641 @@
+{
+ "initiatives/3qy1tvu1p22zcgbw": {
+  "brand": "wetility",
+  "budget": 127500,
+  "created": "2026-12-11",
+  "end": "2027-03-31",
+  "items": [
+   {
+    "cat": "copy",
+    "id": "ne3zjp5rzfxik8qd",
+    "kind": "content",
+    "off": -20,
+    "s": "Not started",
+    "t": "Intro and entry-offer wording"
+   },
+   {
+    "cat": "copy",
+    "id": "94nv2l2mr9qqwycz",
+    "kind": "content",
+    "off": -20,
+    "s": "Not started",
+    "t": "Quote template text"
+   },
+   {
+    "cat": "copy",
+    "id": "s9xlimwblh5nkkhx",
+    "kind": "content",
+    "off": -20,
+    "s": "Not started",
+    "t": "Claim rules card"
+   },
+   {
+    "cat": "design",
+    "id": "os82j54egqx8ypho",
+    "kind": "content",
+    "off": -20,
+    "s": "Not started",
+    "t": "Package and price sheet"
+   },
+   {
+    "cat": "design",
+    "id": "xw20i78r8whhjspt",
+    "kind": "content",
+    "off": -20,
+    "s": "Not started",
+    "t": "Quote template layout"
+   },
+   {
+    "cat": "copy",
+    "id": "q3tp702gji2c64ep",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "FAQs and objection answers"
+   },
+   {
+    "cat": "copy",
+    "id": "xzuzosnjl16gglpe",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "Follow-up email and WhatsApp messages"
+   },
+   {
+    "cat": "design",
+    "id": "ty3mgdfalmfrx7qw",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "Partner brand pack and co-brand line"
+   },
+   {
+    "cat": "design",
+    "id": "5t3j03rtcinm689t",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "Training deck for agents"
+   },
+   {
+    "cat": "design",
+    "id": "3g4giuvbjz6okrdr",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "Door leave-behind (A5)"
+   },
+   {
+    "cat": "trad",
+    "id": "vbgdxyhaxeq79kfl",
+    "kind": "content",
+    "off": 11,
+    "s": "Not started",
+    "t": "Printed leave-behinds, 5,000 A5"
+   },
+   {
+    "cat": "copy",
+    "id": "mxyoc45rnwpp6kvn",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Business lead one-pager"
+   },
+   {
+    "cat": "design",
+    "id": "xohjmfkx4wpmhit7",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Social and ad templates for co-branded test"
+   },
+   {
+    "cat": "inperson",
+    "id": "owyrofx0hxaa3ny5",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Stand kit: gazebo, banners, table cloth"
+   },
+   {
+    "cat": "inperson",
+    "id": "06cw28br60v5x7d8",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Promoter brief and lead form"
+   },
+   {
+    "cat": "inperson",
+    "id": "0bv6w25r7ca4wcq7",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Branded clothing and badges"
+   },
+   {
+    "cat": "digital",
+    "id": "xses8h2cnocip7e7",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Co-branded Meta ads (optional test)"
+   },
+   {
+    "cat": "digital",
+    "id": "afuxxebvmwn8x61n",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Landing page variant for the test"
+   },
+   {
+    "cat": "trad",
+    "id": "yis0apk5d6kf0hm5",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Estate newsletter ad (optional)"
+   },
+   {
+    "cat": "trad",
+    "id": "xqql122my0o4bu37",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Printed business one-pager"
+   },
+   {
+    "cat": "martech",
+    "id": "tnu41o11wpu69wrl",
+    "kind": "martech",
+    "off": -20,
+    "s": "Not started",
+    "t": "Application and landing page review"
+   },
+   {
+    "cat": "martech",
+    "id": "84pli9j4dbe1hx7q",
+    "kind": "martech",
+    "off": 11,
+    "s": "Not started",
+    "t": "Tracked links and QR codes per partner code"
+   },
+   {
+    "cat": "martech",
+    "id": "f8amv1yzq1gkf5jw",
+    "kind": "martech",
+    "off": 11,
+    "s": "Not started",
+    "t": "Pilot dashboard by partner and category"
+   },
+   {
+    "cat": "martech",
+    "id": "cqe6pfin5y8jezlf",
+    "kind": "martech",
+    "off": 28,
+    "s": "Not started",
+    "t": "WhatsApp templates for quote follow-up"
+   }
+  ],
+  "launch": "2027-01-04",
+  "name": "Channel Dynamix pilot",
+  "prep": 3,
+  "prof": {},
+  "prop": "sub",
+  "split": {
+   "agency": 0,
+   "cont": 9,
+   "copy": 12.5,
+   "design": 31.5,
+   "digital": 0,
+   "inperson": 34.5,
+   "martech": 4,
+   "rewards": 0,
+   "trad": 8.5
+  },
+  "target": 0,
+  "unit": "installs"
+ },
+ "initiatives/mxipfkv09td8ire2": {
+  "brand": "wetility",
+  "budget": 786000,
+  "created": "2026-12-11",
+  "end": "2027-12-31",
+  "items": [
+   {
+    "cat": "copy",
+    "id": "mxipfkv0pp6v2rn8",
+    "kind": "content",
+    "off": -49,
+    "s": "Not started",
+    "t": "Google search ads across 5 ad groups (4Us)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0p2yagajm",
+    "kind": "content",
+    "off": -49,
+    "s": "Not started",
+    "t": "Cash-customer email and WhatsApp campaign"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0h7cct82t",
+    "kind": "content",
+    "off": -42,
+    "s": "Not started",
+    "t": "Co-branded installer letter with 2 follow-ups"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0oqselunr",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Website: home, plan pages, Health Check and problem pages"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0phpa1o77",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Meta and PMax ad copy (PAS)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0h0i3phpj",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Video scripts, 6 (BAB)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkv0oszy9v7r",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Sales and WhatsApp script with FAQs (FAB)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0v58xfihi",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Meta creative: statics, carousels, stories"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0fsxpspnq",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Plan comparison and \"what's covered\" infographic"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0ytvlsf66",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Branded visit report template"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0drht53l0",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Hero photo shoot, 40+ images"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0d2pnj76s",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Videos: 6, plus 12 cut-downs"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkv0ezhiu7dw",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Print: flyer, leave-behind card, door-drop flyer"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipfkv0gr7ottz6",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Installer partner breakfasts"
+   },
+   {
+    "cat": "trad",
+    "id": "mxipfkv0p765aq0z",
+    "kind": "content",
+    "off": 70,
+    "s": "Not started",
+    "t": "Estate and community magazine ads"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipfkv0p9hv5awt",
+    "kind": "content",
+    "off": 84,
+    "s": "Not started",
+    "t": "Estate solar care days"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv066saqgd8",
+    "kind": "martech",
+    "off": -49,
+    "s": "Not started",
+    "t": "GA4, Tag Manager and Clarity on the site"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv00dmsa7t2",
+    "kind": "martech",
+    "off": -49,
+    "s": "Not started",
+    "t": "Google and Meta offline conversions from FreshSales"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv0dr37nm28",
+    "kind": "martech",
+    "off": -49,
+    "s": "Not started",
+    "t": "UTM naming rules"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv0372dpfvf",
+    "kind": "martech",
+    "off": -49,
+    "s": "Not started",
+    "t": "FreshSales pipeline: lead, Health Check, signed, 4th debit order"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv02ba5yd2k",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "Click-to-WhatsApp booking chatbot"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv0jpinbx8t",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "Zuper triggers: booking, visit, review request"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv0n895t4dt",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "Referral codes and partner sign-up form"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkv00kee96rm",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "Weekly KPI dashboard by channel"
+   }
+  ],
+  "launch": "2027-02-01",
+  "name": "Contiva launch",
+  "prep": 8,
+  "prof": {},
+  "prop": "maint",
+  "split": {
+   "agency": 13,
+   "cont": 0,
+   "copy": 1,
+   "design": 14,
+   "digital": 32,
+   "inperson": 6,
+   "martech": 5,
+   "rewards": 23,
+   "trad": 6
+  },
+  "target": 1000,
+  "unit": "subscribers"
+ },
+ "initiatives/mxipfkycy9uad60l": {
+  "brand": "wetility",
+  "budget": 18000000,
+  "created": "2026-12-11",
+  "end": "2028-01-31",
+  "items": [
+   {
+    "cat": "design",
+    "id": "mxipfkycnmuvbknr",
+    "kind": "content",
+    "off": -42,
+    "s": "Not started",
+    "t": "Key visual and design system"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkyc88ccudzx",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Headline bank, 20 per cohort (4Us)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkyck87kxta7",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Paid ad copy: 3 angles x 3 variants per language (PAS)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkycqfer5o8y",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Landing page per municipality (4Ps)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkycpfobi8yy",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "App store listing and product page (FAB)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkyc8atojagc",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Radio scripts, 3 x 30 s per language (BAB)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkycu0p2wgaf",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Brand video, 60 s with 15 s and 6 s cuts"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkycww45citg",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Social statics, carousels and short videos"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkyco3ztst8e",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "OOH artwork: billboards, taxi ranks, street poles"
+   },
+   {
+    "cat": "trad",
+    "id": "mxipfkyc7y1by6o4",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Community radio buy plan"
+   },
+   {
+    "cat": "trad",
+    "id": "mxipfkycf3oty7za",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "OOH site plan"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkyc5jaem0va",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Email and WhatsApp nurture, 6 messages"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkycva6shlkb",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Field, stand and call-centre scripts (FAB)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipfkyc8faxf1r9",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Press release and co-branded municipal letter"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkycw3xj6s32",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Field kit: gazebo, banners, flyers, QR leave-behinds, uniforms"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipfkyc4wcxphyw",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Field site plan and rosters"
+   },
+   {
+    "cat": "trad",
+    "id": "mxipfkycw9xsqexu",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Local print and municipal newsletter inserts"
+   },
+   {
+    "cat": "digital",
+    "id": "mxipfkyc88k3ypqp",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Geo-targeted campaign set-up: Meta, TikTok, Search, PMax"
+   },
+   {
+    "cat": "digital",
+    "id": "mxipfkyc1n48d8tu",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Brand reach flighting: YouTube, Meta, TikTok"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipfkycgtdn9h3w",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Municipal launch event"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipfkyc7m58rlyo",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Community events and pop-up calendar"
+   },
+   {
+    "cat": "design",
+    "id": "mxipfkyc280s6s0d",
+    "kind": "content",
+    "off": 56,
+    "s": "Not started",
+    "t": "Customer story videos, 3 per cohort"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkycrr7eq9fc",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "Chatbot flows: lead capture, meter-link help, qualification"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkycrdxme456",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "Prepaid meter compatibility check"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkycs4p3pw6h",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "FreshSales routing and journeys by cohort"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkycc34fhtsz",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "Tracking: UTMs, GA4, app funnel, Clarity, QR per field team"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkyco3qu02cj",
+    "kind": "martech",
+    "off": 35,
+    "s": "Not started",
+    "t": "Gate dashboard: downloads, qualified, signed"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipfkycnfy4dk4r",
+    "kind": "martech",
+    "off": 91,
+    "s": "Not started",
+    "t": "In-app referral rewards"
+   }
+  ],
+  "launch": "2027-03-01",
+  "name": "One Bill FY27 launch",
+  "prep": 8,
+  "prof": {},
+  "prop": "onebill",
+  "split": {
+   "agency": 4,
+   "cont": 0,
+   "copy": 4,
+   "design": 10,
+   "digital": 31,
+   "inperson": 26,
+   "martech": 4,
+   "rewards": 2,
+   "trad": 19
+  },
+  "target": 0,
+  "unit": "signed"
+ },
+ "initiatives/mxipzcwi692g3kf3": {
+  "brand": "wetility",
+  "budget": 1850000,
+  "created": "2026-12-11",
+  "end": "2027-08-31",
+  "items": [
+   {
+    "cat": "copy",
+    "id": "mxipzcwilf8piifm",
+    "kind": "content",
+    "off": -70,
+    "s": "Not started",
+    "t": "Message house: promise, 3 proof points, glossary"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwi9cam70n3",
+    "kind": "content",
+    "off": -70,
+    "s": "Not started",
+    "t": "One-page offer explainer, read aloud in 2 minutes (FAB)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwidmlik0va",
+    "kind": "content",
+    "off": -56,
+    "s": "Not started",
+    "t": "Field agent script and objection answers (FAB)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcwi89quowt5",
+    "kind": "content",
+    "off": -42,
+    "s": "Not started",
+    "t": "Name and visual identity"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwi52mej773",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Short ad copy sets, 5 per segment (PAS)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwi98yj3fw7",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Landing page and WhatsApp welcome flow (4Ps)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcwi64v5qcta",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Display and token guide icons"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwiwwhijzs6",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Translations: isiZulu, Sesotho, Setswana"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcwi264qtj46",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Radio live-read scripts, 30 s (PAS)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcwihcki58d4",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Leaflet, A-frame, posters, shop stickers"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcwicq7udnyj",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Demo unit wrap and stand"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcwi5jqb6cxi",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Social ad templates: static, carousel, 9:16"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcwih33uqpru",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Activation playbook"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcwi6l19i6ul",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Demo kit, gazebo, agent clothing"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcwiup9wuaav",
+    "kind": "content",
+    "off": 84,
+    "s": "Not started",
+    "t": "Launch event at a pilot shop with local radio"
+   },
+   {
+    "cat": "digital",
+    "id": "mxipzcwijkfxb0ae",
+    "kind": "content",
+    "off": 84,
+    "s": "Not started",
+    "t": "Merchant story videos"
+   },
+   {
+    "cat": "trad",
+    "id": "mxipzcwil2nh99y4",
+    "kind": "content",
+    "off": 84,
+    "s": "Not started",
+    "t": "Taxi rank and spaza posters"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcwi3c6j82mm",
+    "kind": "martech",
+    "off": -42,
+    "s": "Not started",
+    "t": "WhatsApp flows: lead capture, FAQ, voice notes, referral codes"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcwi4atggsws",
+    "kind": "martech",
+    "off": -42,
+    "s": "Not started",
+    "t": "FreshSales lead tracking with UTM and referral source"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcwis8y6nx2k",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "Geo-fenced campaign audiences"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcwiemg3ketj",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "App token and prepayment tracking"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcwibilx9rb3",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "KPI dashboard: leads, installs, 90-day top-ups"
+   }
+  ],
+  "launch": "2027-03-01",
+  "name": "LUXE V3 pilot (dates follow pilot gates)",
+  "prep": 12,
+  "prof": {},
+  "prop": "mass",
+  "split": {
+   "agency": 0,
+   "cont": 0,
+   "copy": 5,
+   "design": 15,
+   "digital": 38,
+   "inperson": 18,
+   "martech": 3,
+   "rewards": 4,
+   "trad": 17
+  },
+  "target": 240,
+  "unit": "installs"
+ },
+ "initiatives/mxipzcy3mh96wim8": {
+  "brand": "wetility",
+  "budget": 165330,
+  "created": "2026-12-11",
+  "end": "2027-04-23",
+  "items": [
+   {
+    "cat": "copy",
+    "id": "mxipzcy38veqk2rn",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Launch email and WhatsApp for the partner to send (4Ps)"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcy3imsv1dcc",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Intranet article and Teams post"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcy3x3uv5wps",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Sales call script and objection sheet (FAB)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy32wfho414",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Intranet banner, Teams card, email headers"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy378mceq8b",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Poster and desk card with QR code"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy3r918yhnc",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Pull-up banner for info sessions"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy3sx1yuchk",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Staff story video, 30 s and 15 s"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy3bknm04dk",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Info session slides"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcy3zenww9wf",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Demo kit: panel, battery, app on a tablet"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcy3v5ovcoiq",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Reminder emails and WhatsApp nudges"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcy38ffa78sn",
+    "kind": "content",
+    "off": 7,
+    "s": "Not started",
+    "t": "Office info sessions with a consultant"
+   },
+   {
+    "cat": "inperson",
+    "id": "mxipzcy32zsd3odw",
+    "kind": "content",
+    "off": 21,
+    "s": "Not started",
+    "t": "Stand at a staff wellness day"
+   },
+   {
+    "cat": "copy",
+    "id": "mxipzcy38fikoyfn",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "\"Share with family\" WhatsApp message (BAB)"
+   },
+   {
+    "cat": "design",
+    "id": "mxipzcy3ijyvj6wy",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Share card for WhatsApp status"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcy34th1mfv5",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "src and QR tracking on every link"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcy3e8m5o7v3",
+    "kind": "martech",
+    "off": -14,
+    "s": "Not started",
+    "t": "FreshSales tag, owner and 2-day call-back alert"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcy31zioli54",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "WhatsApp follow-up for call-back leads"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcy3xdy7p0ji",
+    "kind": "martech",
+    "off": 7,
+    "s": "Not started",
+    "t": "Weekly pilot dashboard, anonymous totals for the partner"
+   },
+   {
+    "cat": "martech",
+    "id": "mxipzcy32wxymkon",
+    "kind": "martech",
+    "off": 21,
+    "s": "Not started",
+    "t": "Referral link or code per staff member"
+   }
+  ],
+  "launch": "2027-01-25",
+  "name": "Santam referral pilot (launch date TBC)",
+  "prep": 4,
+  "prof": {},
+  "prop": "affiliate",
+  "split": {
+   "agency": 0,
+   "cont": 9,
+   "copy": 3,
+   "design": 33,
+   "digital": 0,
+   "inperson": 21,
+   "martech": 0,
+   "rewards": 17,
+   "trad": 17
+  },
+  "target": 40,
+  "unit": "installs"
+ },
+ "initiatives/qjet7srbrqfiyycf": {
+  "brand": "wetility",
+  "budget": 931500,
+  "created": "2026-12-11",
+  "end": "2027-05-24",
+  "items": [
+   {
+    "cat": "design",
+    "id": "3iq9q8qlil5g7emc",
+    "kind": "content",
+    "off": -28,
+    "s": "Not started",
+    "t": "Key visual and campaign lock-up"
+   },
+   {
+    "cat": "copy",
+    "id": "yqudgaej0d52y922",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Episode scripts, 5"
+   },
+   {
+    "cat": "copy",
+    "id": "l6l0ilfeai79fdul",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Landing page copy"
+   },
+   {
+    "cat": "copy",
+    "id": "c1n75vks1o4w05vo",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Op-ed and 3 press releases"
+   },
+   {
+    "cat": "design",
+    "id": "4dllxljeivigiyc5",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Episode 1 filmed: roof install"
+   },
+   {
+    "cat": "design",
+    "id": "q30tpujne2qxkt1d",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "Social templates, 10, and cover frames, 9"
+   },
+   {
+    "cat": "digital",
+    "id": "9zou8gpt50w1o4i8",
+    "kind": "content",
+    "off": -21,
+    "s": "Not started",
+    "t": "LinkedIn Thought Leader Ads live"
+   },
+   {
+    "cat": "inperson",
+    "id": "kei29v689gi5rapd",
+    "kind": "content",
+    "off": -14,
+    "s": "Not started",
+    "t": "Media drive day"
+   },
+   {
+    "cat": "design",
+    "id": "1k8nhf3jkzsj8tio",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Car livery and QR tailgate"
+   },
+   {
+    "cat": "design",
+    "id": "x2ckrijyzq9k446u",
+    "kind": "content",
+    "off": -7,
+    "s": "Not started",
+    "t": "Trailer and B-roll"
+   },
+   {
+    "cat": "copy",
+    "id": "37fvzy7lbdlq8edw",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Nurture emails, 4"
+   },
+   {
+    "cat": "copy",
+    "id": "gbbannafnban7xmn",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Sales script and myths FAQ"
+   },
+   {
+    "cat": "copy",
+    "id": "0ljpzh14cdbq8uot",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Benefit pack and product pages"
+   },
+   {
+    "cat": "design",
+    "id": "rdmg03y9xdtlnvyw",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Event and showroom display kit"
+   },
+   {
+    "cat": "digital",
+    "id": "uku7y4aojuai2x7p",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Meta and Google Search campaigns live"
+   },
+   {
+    "cat": "trad",
+    "id": "jrknabxe4y80vpj8",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Talk radio spots, about 8"
+   },
+   {
+    "cat": "trad",
+    "id": "tjrrdn3kghhhs3km",
+    "kind": "content",
+    "off": 0,
+    "s": "Not started",
+    "t": "Dealer screen loops and showroom POS"
+   },
+   {
+    "cat": "inperson",
+    "id": "gqcddkxulyourddn",
+    "kind": "content",
+    "off": 14,
+    "s": "Not started",
+    "t": "HR briefings, 3"
+   },
+   {
+    "cat": "design",
+    "id": "7u0nu27lodatmvhq",
+    "kind": "content",
+    "off": 14,
+    "s": "Not started",
+    "t": "Social cuts, about 30"
+   },
+   {
+    "cat": "inperson",
+    "id": "h8zb2j86cyvfmxsf",
+    "kind": "content",
+    "off": 28,
+    "s": "Not started",
+    "t": "Showroom days, 2"
+   },
+   {
+    "cat": "inperson",
+    "id": "7mk0me3ytv39rou5",
+    "kind": "content",
+    "off": 70,
+    "s": "Not started",
+    "t": "Open day and prize handover"
+   },
+   {
+    "cat": "digital",
+    "id": "2qx5wlwc52hnm2u2",
+    "kind": "content",
+    "off": 70,
+    "s": "Not started",
+    "t": "Creator ride-along"
+   },
+   {
+    "cat": "martech",
+    "id": "hfk7slwn04gkrnzi",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "Baseline fuel and cost data log"
+   },
+   {
+    "cat": "martech",
+    "id": "vds0w9xqdek3z9v1",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "UTM matrix"
+   },
+   {
+    "cat": "martech",
+    "id": "60kb6qzawotm5ved",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "GA4 events"
+   },
+   {
+    "cat": "martech",
+    "id": "u7wkwgawz3abfq85",
+    "kind": "martech",
+    "off": -21,
+    "s": "Not started",
+    "t": "Landing page and savings calculator"
+   },
+   {
+    "cat": "martech",
+    "id": "s7bbfd9231eis6lm",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "Challenge entry forms"
+   },
+   {
+    "cat": "martech",
+    "id": "tat2tsly134ebh5i",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "FreshSales tags per episode"
+   },
+   {
+    "cat": "martech",
+    "id": "68askg9fshfhrdd5",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "Chatbot keyword flow"
+   },
+   {
+    "cat": "martech",
+    "id": "4vlab2lojaiz4rmh",
+    "kind": "martech",
+    "off": -7,
+    "s": "Not started",
+    "t": "Pixels and retargeting audiences"
+   }
+  ],
+  "launch": "2027-02-15",
+  "name": "Electric Shift (handover date TBC)",
+  "prep": 3,
+  "prof": {},
+  "prop": "affiliate",
+  "split": {
+   "agency": 7,
+   "cont": 9,
+   "copy": 3,
+   "design": 29,
+   "digital": 30,
+   "inperson": 13,
+   "martech": 4,
+   "rewards": 0,
+   "trad": 5
+  },
+  "target": 20,
+  "unit": "bundles"
+ },
+ "initiatives/720a56b1b71c492e": {
+  "arpuShape": {
+   "2027-01": 133333.33,
+   "2027-02": 66666.67,
+   "2027-03": 44444.44,
+   "2027-04": 33333.33,
+   "2027-05": 26666.67,
+   "2027-06": 22222.22,
+   "2027-07": 19047.62,
+   "2027-08": 16666.67,
+   "2027-09": 14814.81,
+   "2027-10": 13333.33,
+   "2027-11": 12121.21,
+   "2027-12": 11111.11,
+   "2028-01": 10256.41,
+   "2028-02": 9523.81,
+   "2028-03": 8888.89,
+   "2028-04": 8333.33,
+   "2028-05": 7843.14,
+   "2028-06": 7407.41
+  },
+  "aud": [
+   {
+    "a": "age",
+    "pri": "must",
+    "v": {
+     "max": 55,
+     "min": 30
+    }
+   },
+   {
+    "a": "gender",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Any"
+     ]
+    }
+   },
+   {
+    "a": "hinc",
+    "pri": "must",
+    "v": {
+     "min": 40000
+    }
+   },
+   {
+    "a": "sem",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "SEM 9–10",
+      "SEM 7–8"
+     ]
+    }
+   },
+   {
+    "a": "life",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Family with young children",
+      "Family with teens"
+     ]
+    }
+   },
+   {
+    "a": "emp",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Self-employed",
+      "Business owner",
+      "Employed full-time"
+     ]
+    }
+   },
+   {
+    "a": "hsize",
+    "pri": "must",
+    "v": {
+     "max": 4,
+     "min": 2
+    }
+   },
+   {
+    "a": "area",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Metro suburb",
+      "Estate or complex",
+      "Small town"
+     ]
+    }
+   },
+   {
+    "a": "ptype",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "Freestanding house",
+      "Townhouse or cluster"
+     ]
+    }
+   },
+   {
+    "a": "roof",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Tile",
+      "Flat concrete",
+      "Slate"
+     ]
+    }
+   },
+   {
+    "a": "supply",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Eskom direct"
+     ]
+    }
+   },
+   {
+    "a": "meter",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "Prepaid",
+      "Postpaid (conventional)"
+     ]
+    }
+   },
+   {
+    "a": "bill",
+    "pri": "must",
+    "v": {
+     "min": 1500
+    }
+   },
+   {
+    "a": "kwh",
+    "pri": "must",
+    "v": {
+     "min": 300
+    }
+   },
+   {
+    "a": "backup",
+    "pri": "excl",
+    "v": {
+     "sel": [
+      "Inverter and battery"
+     ]
+    }
+   },
+   {
+    "a": "ls",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "High",
+      "Medium"
+     ]
+    }
+   },
+   {
+    "a": "sstat",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "No solar"
+     ]
+    }
+   },
+   {
+    "a": "sint",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "Hybrid solar and battery"
+     ]
+    }
+   },
+   {
+    "a": "pay",
+    "pri": "nice",
+    "v": {
+     "sel": [
+      "Subscription"
+     ]
+    }
+   },
+   {
+    "a": "cseg",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "SQL (595–619)",
+      "SuperSQL (620+)"
+     ]
+    }
+   },
+   {
+    "a": "vals",
+    "pri": "must",
+    "v": {
+     "sel": [
+      "Saving money",
+      "Security and independence",
+      "Convenience",
+      "Family wellbeing",
+      "Sustainability",
+      "Status"
+     ]
+    }
+   }
+  ],
+  "audience": "",
+  "brand": "wetility",
+  "budget": 20700000,
+  "created": "2026-12-11",
+  "end": "2028-06-30",
+  "hidden": false,
+  "items": [],
+  "launch": "2027-01-01",
+  "launchWeeks": 0,
+  "name": "Residential Solar Subscription",
+  "ongoing": true,
+  "prep": 0,
+  "prof": {
+   "agency": "even",
+   "cont": "even",
+   "copy": "even",
+   "design": "even",
+   "digital": "even",
+   "inperson": "even",
+   "martech": "even",
+   "rewards": "even",
+   "trad": "even"
+  },
+  "prop": "sub",
+  "rev": {
+   "churn": 0,
+   "model": "recurring",
+   "price": 0
+  },
+  "salesShape": {
+   "2027-01": 90,
+   "2027-02": 90,
+   "2027-03": 90,
+   "2027-04": 90,
+   "2027-05": 90,
+   "2027-06": 90,
+   "2027-07": 90,
+   "2027-08": 90,
+   "2027-09": 90,
+   "2027-10": 90,
+   "2027-11": 90,
+   "2027-12": 90,
+   "2028-01": 90,
+   "2028-02": 90,
+   "2028-03": 90,
+   "2028-04": 90,
+   "2028-05": 90,
+   "2028-06": 90
+  },
+  "spendShape": {
+   "2027-01": 1150000,
+   "2027-02": 1150000,
+   "2027-03": 1150000,
+   "2027-04": 1150000,
+   "2027-05": 1150000,
+   "2027-06": 1150000,
+   "2027-07": 1150000,
+   "2027-08": 1150000,
+   "2027-09": 1150000,
+   "2027-10": 1150000,
+   "2027-11": 1150000,
+   "2027-12": 1150000,
+   "2028-01": 1150000,
+   "2028-02": 1150000,
+   "2028-03": 1150000,
+   "2028-04": 1150000,
+   "2028-05": 1150000,
+   "2028-06": 1150000
+  },
+  "split": {
+   "agency": 13,
+   "cont": 10,
+   "copy": 4,
+   "design": 9,
+   "digital": 38,
+   "inperson": 10,
+   "martech": 5,
+   "rewards": 4,
+   "trad": 7
+  },
+  "status": "Draft",
+  "target": 1620,
+  "type": "bau",
+  "unit": "sales",
+  "updated": "2026-12-11T13:23:34.566Z"
+ }
+}
