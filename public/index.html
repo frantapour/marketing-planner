@@ -90,6 +90,8 @@ th{font-weight:600;font-size:13px;color:var(--soft)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
 .muted{color:var(--soft);font-size:13px}
 .list{margin:0;padding:0;list-style:none}
+.dcats li.dcat{grid-template-columns:auto minmax(0,1fr) auto}.dcb{all:unset;cursor:pointer;font-weight:500}.dcb:hover{text-decoration:underline}.dcb:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:3px}
+.dsub{grid-column:1/-1;overflow-x:auto}.dsub table{width:100%;font-size:13px}.dsub td,.dsub th{padding:4px 6px;white-space:nowrap}.dsub td+td,.dsub th+th{text-align:right;font-variant-numeric:tabular-nums}.linkb{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .list li:last-child{border-bottom:0}
 .date{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
@@ -285,19 +287,19 @@ function planFor(x,gross){const lost=gross?null:st.lost?.[x.id],L=P(x.launch),E=
   if(rv.model==='once'){rev[k]=net*pk;gr+=sales[k]*pk;active[k]=net}else{base=base*ch+net;gb=gb*ch+sales[k];rev[k]=base*pk;gr+=gb*pk;active[k]=base}
   phase[k]=k<kL?'Prep':mStart(k)<LE?'Launch':'Ongoing';cs+=spend[k];cr+=rev[k];if(payback===null&&cr>0&&cr>=cs)payback=k}
  return{ms,D,defs,spend,sales,rev,phase,arpu,active,rv,base,payback,cs,cr,lostSales:ls,lostRev:gr-cr,runRate:rev[ms.at(-1)]||0}}
-function compute(list,v){const W=yrWin(),inW=d=>d>=W.a&&d<W.b,spend={},tot={},byInit={},due={},rev={},sales={},totB={},actS={};let lo=null,hi=null;
- const touch=d=>{if(!lo||d<lo)lo=d;if(!hi||d>hi)hi=d},ad=(o,k,a)=>{o[k]=(o[k]||0)+a},put=(c,k,a,id)=>{ad(spend[c]??={},k,a);ad(tot,k,a);ad(byInit[id]??={},k,a);ad(totB[st.inits.get(id)?.brand||'none']??={},k,a)};
+function compute(list,v){const W=yrWin(),inW=d=>d>=W.a&&d<W.b,spend={},tot={},byInit={},byIC={},actI={},due={},rev={},sales={},totB={},actS={};let lo=null,hi=null;
+ const touch=d=>{if(!lo||d<lo)lo=d;if(!hi||d>hi)hi=d},ad=(o,k,a)=>{o[k]=(o[k]||0)+a},put=(c,k,a,id)=>{ad(spend[c]??={},k,a);ad(tot,k,a);ad(byInit[id]??={},k,a);ad((byIC[c]??={})[id]??={},k,a);ad(totB[st.inits.get(id)?.brand||'none']??={},k,a)};
  for(const x of list){if(!x.launch||!x.end)continue;const pl=planFor(x);if(!pl.ms.length)continue;touch(mStart(pl.ms[0]));touch(add(mStart(mAdd(pl.ms.at(-1),1)),-1));
   for(const[c,d,a]of pl.defs){const m=mk(d),D=pl.D[m];if(!D)continue;const amt=a*pl.spend[m]/D;if(amt&&inW(d))put(c,pkey(d,v).k,amt,x.id)}
   const sh=CATS.filter(c=>+x.split?.[c.k]>0),ss=sh.reduce((s,c)=>s+(+x.split[c.k]),0);
   for(const m of pl.ms){const s=mStart(m),nd=diff(s,mStart(mAdd(m,1))),extra=!pl.D[m]&&pl.spend[m]>0?pl.spend[m]:0;
    for(let i=0;i<nd;i++){const dd=add(s,i);if(!inW(dd))continue;const k=pkey(dd,v).k;
     if(extra){if(ss)for(const c of sh)put(c.k,k,extra*(+x.split[c.k])/ss/nd,x.id);else put('cont',k,extra/nd,x.id)}
-    if(pl.rev[m])ad(rev,k,pl.rev[m]/nd);if(pl.sales[m])ad(sales,k,pl.sales[m]/nd);const as=x.act?.[m]?.s;if(as!=null&&as!=='')ad(actS,k,+as/nd)}}
+    if(pl.rev[m])ad(rev,k,pl.rev[m]/nd);if(pl.sales[m])ad(sales,k,pl.sales[m]/nd);const as=x.act?.[m]?.s;if(as!=null&&as!==''){ad(actS,k,+as/nd);ad(actI[x.id]??={},k,+as/nd)}}}
   for(const it of x.items||[]){const d=add(P(x.launch),+it.off||0);if(!inW(d))continue;touch(d);(due[pkey(d,v).k]??=[]).push({x,it,d})}
   for(const g of gatesOf(x)){const d=add(P(x.launch),+g.off||0);if(!inW(d))continue;touch(d);(due[pkey(d,v).k]??=[]).push({x,d,it:{kind:'gate',cat:'gate',t:'Gate: '+g.name,s:g.s==='Passed'||g.s==='Waived'?'Done':'Not started',label:g.s}})}}
  const pers=[];if(lo||!W.all){if(!lo||lo<W.a)lo=W.a;if(!W.all){lo=W.a;hi=add(W.b,-1)}if(hi>add(W.b,-1))hi=add(W.b,-1);for(let d=new Date(lo);d<=hi;d=add(d,1)){const p=pkey(d,v);if(!pers.length||pers.at(-1).k!==p.k)pers.push(p)}}
- return{pers,spend,tot,byInit,due,rev,sales,totB,actS}}
+ return{pers,spend,tot,byInit,byIC,actI,due,rev,sales,totB,actS}}
 const visible=()=>st.sel==='all'?[...st.inits.values()].filter(x=>!x.hidden&&inView(x)&&(!st.brand||(x.brand||'none')===st.brand)).sort((a,b)=>a.launch<b.launch?-1:1):(st.inits.has(st.sel)?[st.inits.get(st.sel)]:[]);
 
 function renderPick(ids){const p=$('pickp');if(!p)return;const fa=p.contains(document.activeElement)?document.activeElement:null,fk=fa?(fa.dataset.phide?'phide':fa.dataset.psel?'psel':fa.dataset.pshowall?'pshowall':''):'',fv=fk?fa.dataset[fk]:'';const nh=ids.filter(x=>x.hidden).length,cur=st.sel==='all'?null:st.inits.get(st.sel);
@@ -374,7 +376,9 @@ function renderGrid(cp){const cur=pkey(today,st.view).k,cls=k=>(k===cur?'cur ':'
 function renderDetail(cp){const p=cp.pers.find(p=>p.k===st.per);if(!p){$('detail').innerHTML='<h2>Pick a period</h2><p class="muted">Click a bar or a column in the calendar to see its spend and everything due.</p>';return}
  const d=cp.due[p.k]||[],sp=CATS.filter(c=>cp.spend[c.k]?.[p.k]);const multi=st.sel==='all';
  $('detail').innerHTML='<h2>'+esc(p.t)+'</h2><p class="muted">Spend '+RF(cp.tot[p.k]||0)+(multi?' across '+visible().filter(x=>cp.byInit[x.id]?.[p.k]).length+' initiatives':'')+'</p>'+
- (sp.length?'<ul class="list">'+sp.map(c=>'<li><i style="width:10px;height:10px;border-radius:2px;background:'+c.c+'"></i><span>'+esc(c.l)+'</span><span class="date">'+RF(cp.spend[c.k][p.k])+'</span></li>').join('')+'</ul>':'')+
+ (sp.length?'<ul class="list dcats">'+sp.map(c=>{const open=st.dcat===c.k,v=cp.spend[c.k][p.k],rows=Object.entries(cp.byIC[c.k]||{}).map(([id,o])=>[st.inits.get(id),o[p.k]||0]).filter(a=>a[0]&&a[1]>=0.5).sort((a,b)=>b[1]-a[1]);
+   return'<li class="dcat"><i style="width:10px;height:10px;border-radius:2px;background:'+c.c+'"></i><button type="button" class="dcb" data-dcat="'+c.k+'" aria-expanded="'+open+'">'+(open?'▾ ':'▸ ')+esc(c.l)+' <span class="muted">('+Math.round(v/(cp.tot[p.k]||1)*100)+'%)</span></button><span class="date">'+RF(v)+'</span>'+
+   (open?'<div class="dsub"><table><thead><tr><th>Plan</th><th>Planned</th><th>Share</th><th>Plan actual, all types</th></tr></thead><tbody>'+rows.map(([x,a])=>{const ac=cp.actI[x.id]?.[p.k];return'<tr><td><button type="button" class="linkb" data-dopen="'+esc(x.id)+'">'+esc(x.name)+'</button>'+(x.scen&&x.scen!=='Base'?' <span class="muted">· '+esc(btL(x.scen))+'</span>':'')+'</td><td>'+RF(a)+'</td><td>'+Math.round(a/v*100)+'%</td><td>'+(ac!=null?RF(ac)+' <span class="muted">of '+RF(cp.byInit[x.id]?.[p.k]||0)+'</span>':'–')+'</td></tr>'}).join('')+'</tbody></table><p class="note" style="margin:6px 0 0">Planned spend for each plan is split by its category shares. Actuals are entered per month, not per type, so the last column is the plan\'s whole actual for this period against its whole plan.</p></div>':'')+'</li>'}).join('')+'</ul>':'')+
  '<h3 style="margin-top:14px">Due in this period ('+d.length+')</h3>'+(d.length?'<ul class="list">'+d.sort((a,b)=>a.d-b.d).map(o=>'<li><span class="date">'+o.d.getDate()+' '+MON[o.d.getMonth()]+'</span><span>'+esc(o.it.t)+'<br><span class="muted">'+esc(kindL(o.it))+(multi?' · '+esc(o.x.name):'')+'</span></span><span class="tag '+esc(o.it.s.split(' ')[0])+'">'+esc(o.it.label||o.it.s)+'</span></li>').join('')+'</ul>':'<p class="muted">Nothing due.</p>')}
 const kindL=it=>it.kind==='martech'?'Martech':it.kind==='gate'?'Spending gate':CAT[it.cat]?.l||'';
 function renderNext(list){const all=list.flatMap(x=>[...(x.items||[]).filter(i=>i.s!=='Done').map(it=>({x,it,d:add(P(x.launch),+it.off||0)})),...gatesOf(x).filter(g=>g.s==='Pending').map(g=>({x,d:add(P(x.launch),+g.off||0),it:{kind:'gate',t:'Gate: '+g.name,s:'Pending'}}))]).sort((a,b)=>a.d-b.d).slice(0,8);
@@ -690,6 +694,8 @@ async function remove(id){const x=st.inits.get(id),rec=st.saving.get(id);if(rec&
 
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;st.per=null;render(false)};
 $('pick').onchange=e=>{st.sel=e.target.value;st.per=null;render()};
+$('detail').onclick=e=>{const b=e.target.closest('[data-dcat]');if(b){st.dcat=st.dcat===b.dataset.dcat?null:b.dataset.dcat;renderDetail(st.cpNow||compute(visible(),st.view));$('detail').querySelector('[data-dcat="'+b.dataset.dcat+'"]')?.focus();return}
+ const o=e.target.closest('[data-dopen]');if(o&&st.inits.has(o.dataset.dopen)){st.sel=o.dataset.dopen;st.vtab='initiatives';st.dcat=null;render();setTimeout(()=>$('editor')?.scrollIntoView({block:'start'}),0)}};
 $('cmodes').onclick=e=>{const b=e.target.closest('button[data-cm]');if(!b)return;st.cm=b.dataset.cm;render(false)};
 try{st.cm=localStorage.getItem('mp-cm')||'spend'}catch(e){st.cm='spend'}
 $('pickb').onclick=()=>pickOpen($('pickp').hidden);
