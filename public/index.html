@@ -983,11 +983,16 @@ $('print').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('newbtn').onclick=()=>{st.newProp=null;st.showNew=true;render(false);$('newform').scrollIntoView({block:'nearest'})};
 function tipHTML(cp,k){const p=cp.pers.find(p=>p.k===k);if(!p)return'';const sp=cp.tot[k]||0,q=cp.sales[k]||0,rv=cp.rev[k]||0;
  const cats=CATS.map(c=>[c,cp.spend[c.k]?.[k]||0]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
+ const cm=CM[st.cm]?st.cm:'spend',SR=cm==='spend'?(st.cs==='init'?barSeries(cp,'spend'):null):barSeries(cp,cm);
+ if(SR){const fm=cm==='sales'?nQ:RF,rows=SR.map(z=>[z,z.v[k]||0]).filter(a=>a[1]).map(([z,v])=>'<tr><td><i style="background:'+z.c+'"></i>'+esc(z.n)+'</td><td>'+fm(v)+'</td></tr>').join('');
+  return'<b>'+esc(p.t)+'</b><table>'+(cm!=='rev'?'<tr><td>Revenue</td><td>'+RF(rv)+'</td></tr>':'')+(cm!=='sales'?'<tr><td>Quantity</td><td>'+nQ(q)+'</td></tr>':'')+rows+
+   '<tr class="t"><td>'+(cm==='spend'?'Marketing spend':CM[cm].l)+'</td><td>'+(cm==='spend'?RF(sp):cm==='rev'?RF(rv):nQ(q))+'</td></tr>'+(cm!=='spend'?'<tr><td>Marketing spend</td><td>'+RF(sp)+'</td></tr>':'')+
+   '<tr class="m"><td>Spend % of revenue</td><td>'+(rv>0?(Math.round(sp/rv*1000)/10).toLocaleString('en-ZA')+'%':'–')+'</td></tr><tr class="m"><td>CAC</td><td>'+(q>=1?RF(sp/q):'–')+'</td></tr></table>'}
  return'<b>'+esc(p.t)+'</b><table><tr><td>Revenue</td><td>'+RF(rv)+'</td></tr><tr><td>Quantity</td><td>'+nQ(q)+'</td></tr>'+cats.map(([c,v])=>'<tr><td><i style="background:'+c.c+'"></i>'+esc(c.l)+'</td><td>'+RF(v)+'</td></tr>').join('')+
   '<tr class="t"><td>Marketing spend</td><td>'+RF(sp)+'</td></tr>'+
   '<tr class="m"><td>Spend % of revenue</td><td>'+(rv>0?(Math.round(sp/rv*1000)/10).toLocaleString('en-ZA')+'%':'–')+'</td></tr><tr class="m"><td>CAC</td><td>'+(q>=1?RF(sp/q):'–')+'</td></tr></table>'}
 $('svg').onmousemove=e=>{const k=e.target.closest('[data-k]')?.dataset.k,t=$('ctip');if(!k||!st.cpNow){t.hidden=true;return}
- if(t.dataset.k!==k){t.innerHTML=tipHTML(st.cpNow,k);t.dataset.k=k}t.hidden=false;const f=$('fig').getBoundingClientRect(),x=e.clientX-f.left,y=e.clientY-f.top,w=t.offsetWidth,h=t.offsetHeight;
+ const tk=k+'|'+st.cm+'|'+st.cs;if(t.dataset.k!==tk){t.innerHTML=tipHTML(st.cpNow,k);t.dataset.k=tk}t.hidden=false;const f=$('fig').getBoundingClientRect(),x=e.clientX-f.left,y=e.clientY-f.top,w=t.offsetWidth,h=t.offsetHeight;
  t.style.left=Math.max(4,x+16+w>f.width?x-16-w:x+16)+'px';t.style.top=Math.max(4,Math.min(y-h/2,f.height-h-4))+'px'};
 $('svg').onmouseleave=()=>{$('ctip').hidden=true;$('ctip').dataset.k=''};
 $('svg').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.per=st.per===k?null:k;render(false)}};
