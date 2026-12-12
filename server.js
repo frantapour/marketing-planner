@@ -391,9 +391,12 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
     if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE));
     if (p === '/media-data.json') {
+      // Browsers keep a copy but check it each time (ETag), so a rebuilt data file shows straight after a deploy
+      const tag = '"' + fs.statSync(MEDIA_DATA).mtimeMs.toString(36) + '"', cc = { 'Cache-Control': 'private, no-cache', ETag: tag };
+      if (req.headers['if-none-match'] === tag) { res.writeHead(304, cc); return res.end(); }
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-      if (gz) { mediaGz = mediaGz || zlib.gzipSync(fs.readFileSync(MEDIA_DATA)); return send(res, 200, mediaGz, 'application/json; charset=utf-8', { 'Content-Encoding': 'gzip', 'Cache-Control': 'private, max-age=3600', Vary: 'Accept-Encoding' }); }
-      return send(res, 200, fs.readFileSync(MEDIA_DATA), 'application/json; charset=utf-8', { 'Cache-Control': 'private, max-age=3600' });
+      if (gz) { mediaGz = mediaGz || zlib.gzipSync(fs.readFileSync(MEDIA_DATA)); return send(res, 200, mediaGz, 'application/json; charset=utf-8', { ...cc, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); }
+      return send(res, 200, fs.readFileSync(MEDIA_DATA), 'application/json; charset=utf-8', cc);
     }
 
     if (p === '/api/changes' && m === 'GET') {

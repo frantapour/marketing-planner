@@ -1,7 +1,8 @@
 """Build public/media-data.json for the Media planner tab.
 
 Usage: python tools/build-media-data.py <folder with GeoTerra_*.csv and SA_media_planning_database.xlsx> <One Bill GTM folder> <BrandMapp pack .pptx files...>
-Sources: GeoTerra_by_{province,municipality,main_place,suburb}.csv and GeoTerra_EA_dataset.csv (sub places),
+Sources: GeoTerra_by_{province,municipality,main_place}.csv, GeoTerra_EA_dataset.csv (sub places and suburbs),
+ZA_Suburbs_Postcodes_*.csv (suburb names, towns and postcodes),
 SA_media_planning_database.xlsx, SA_Census2022_Solar_Municipal_Data.xlsx (built from the Stats SA SuperWEB2 raw CSVs),
 One_Bill_TAM_Validated_v7.xlsx, and BrandMapp 2023 chart packs (raw pack = top-end, Packs A, B, C = mid market).
 Only aggregates are kept (no person-level data).
@@ -30,12 +31,12 @@ def geo(r, name, parent=None):
 prov = [geo(r, 'Province') for r in rows_csv('GeoTerra_by_province.csv')]
 muni = [dict(geo(r, 'Municipality'), d=r['District']) for r in rows_csv('GeoTerra_by_municipality.csv')]
 mp = [geo(r, 'Main place', 'Municipality') for r in rows_csv('GeoTerra_by_main_place.csv')]
-sub = [dict(geo(r, 'Suburb', 'Postal town'), pc=r['Street postcode']) for r in rows_csv('GeoTerra_by_suburb.csv')]
 # Sub places: aggregated from the EA dataset the same way as the other levels (sums; plain means of scored EAs)
 import collections
 fl = lambda x: float(x) if x not in ('', None) else None
 grp = collections.defaultdict(list)
-for r in rows_csv('GeoTerra_EA_dataset.csv'): grp[(r['Province'], r['Municipality'], r['Sub place'])].append(r)
+EA = rows_csv('GeoTerra_EA_dataset.csv')
+for r in EA: grp[(r['Province'], r['Municipality'], r['Sub place'])].append(r)
 natopp = sum(m_['opp'] or 0 for m_ in prov)
 sp = []
 for (pr, mu, n), rs in grp.items():
@@ -48,6 +49,37 @@ for (pr, mu, n), rs in grp.items():
                'up': round(sum(up)/len(up), 2) if up else None, 'idx': round(sum(ix)/len(ix), 1) if ix else None, 'cr': round(sum(cr)/len(cr)) if cr else None,
                'opp': round(opp), 't1': sum(1 for r in rs if r['Priority tier'] == 'Tier 1'), 'sh': round(opp/natopp*100, 2) if natopp else None})
 sp.sort(key=lambda x: -(x['opp'] or 0))
+# Suburbs: each EA's Census sub place matched to the suburb and postcode list (ZA_Suburbs_Postcodes_*.csv);
+# where there is no match, the sub place name itself (suffixes like SP2 or Ext 3 removed). GeoTerra's own suburb file
+# puts unmatched EAs under the postal town, which made towns like Centurion look like one suburb.
+import glob
+_sl = sorted(glob.glob(os.path.join(src, 'ZA_Suburbs_Postcodes_*.csv')))[-1]
+with open(_sl, encoding='utf-8-sig', newline='') as f: SL = list(csv.DictReader(f))
+_n = lambda t: re.sub(r'[^a-z0-9]', '', t.lower())
+_strip = lambda t: re.sub(r'\s+(SP\d*|Ext(ension)?\.?\s*\d+.*|\d+)$', '', t.strip(), flags=re.I)
+ref = {}
+for r in sorted(SL, key=lambda r: r['postcode_type'] != 'street'): ref.setdefault((r['province'], _n(r['suburb_name'])), r)
+sgrp = collections.defaultdict(list); matched = 0
+for r in EA:
+    m_ = ref.get((r['Province'], _n(r['Sub place']))) or ref.get((r['Province'], _n(_strip(r['Sub place']))))
+    if m_: key, town, pc = m_['suburb_name'], m_['town'] or r['Postal town'], m_['postcode']; matched += fl(r['Households 2022']) or 0
+    else: key, town, pc = _strip(r['Sub place']) or r['Sub place'], r['Postal town'], r['Street postcode']
+    sgrp[(r['Province'], r['Municipality'], key)].append((r, town, pc))
+sub = []
+for (pr, mu, n), v in sgrp.items():
+    rs = [r for r, _, _ in v]
+    up = [fl(r['Solar uptake potential (1-10)']) for r in rs if fl(r['Solar uptake potential (1-10)']) is not None]
+    ix = [fl(r['Solar uptake index (nat avg = 100)']) for r in rs if fl(r['Solar uptake index (nat avg = 100)']) is not None]
+    cr = [fl(r['Avg credit risk score']) for r in rs if fl(r['Avg credit risk score'])]
+    hh = sum(fl(r['Households 2022']) or 0 for r in rs); opp = sum(fl(r['Solar opportunity score']) or 0 for r in rs)
+    if not up and not hh: continue
+    town = collections.Counter(t for _, t, _ in v if t).most_common(1); pc = collections.Counter(c for _, _, c in v if c).most_common(1)
+    sub.append({'n': n, 'p': PROV.get(pr, pr), 'mu': mu, 'up_': (town[0][0] if town else mu), 'pc': pc[0][0] if pc else '', 'hh': round(hh),
+                'nli': round(sum(fl(r['HH NLI 7-10']) or 0 for r in rs)), 'up': round(sum(up)/len(up), 2) if up else None,
+                'idx': round(sum(ix)/len(ix), 1) if ix else None, 'cr': round(sum(cr)/len(cr)) if cr else None,
+                'opp': round(opp), 't1': sum(1 for r in rs if r['Priority tier'] == 'Tier 1'), 'sh': round(opp/natopp*100, 2) if natopp else None})
+sub.sort(key=lambda x: -(x['opp'] or 0))
+print('suburbs', len(sub), 'households matched to the suburb list %.0f%%' % (matched / max(1, sum(fl(r['Households 2022']) or 0 for r in EA)) * 100))
 print('sub places', len(sp))
 
 # Census 2022 per municipality, joined to GeoTerra names via GeoTerra_Muni
@@ -189,7 +221,7 @@ try:
 except Exception as e: print('NLI bands not loaded:', e)
 def cols(rows, keys): return {'k': keys, 'r': [[x.get(k) for k in keys] for x in rows]}
 GK = ['n', 'p', 'up_', 'hh', 'nli', 'up', 'idx', 'cr', 'opp', 't1', 'sh']
-data = {'built': '2026-12-12', 'prov': prov, 'muni': muni, 'mp': cols(mp, GK), 'sub': cols(sub, GK + ['pc']), 'sp': cols(sp, GK), 'bseg': BSEG, 'bmq': bmq, 'nliBands': nli,
+data = {'built': '2026-12-12', 'prov': prov, 'muni': muni, 'mp': cols(mp, GK), 'sub': cols(sub, GK + ['pc', 'mu']), 'sp': cols(sp, GK), 'bseg': BSEG, 'bmq': bmq, 'nliBands': nli,
         'veh': veh, 'seg': SEG, 'bm': bm, 'srcs': srcs,
         'notes': {'geo': 'GeoTerra 2022 (scored EAs only), Census 2022 via Stats SA SuperWEB2, One Bill TAM v7.', 'bm': 'BrandMapp 2023, % of each segment.'}}
 with open(out, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, separators=(',', ':'))

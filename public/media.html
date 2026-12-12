@@ -179,7 +179,7 @@ function renderAreas(){const l=st.lvl,p=plan(),sel=new Set(p.areas.map(a=>a.key)
 function areaObj(a){const [l,n,up]=a.key.split('|');return rowsOf(l).find(x=>x.n===n&&(x.up_||x.p)===up)}
 function renderAreaSum(){const p=plan(),objs=p.areas.map(a=>({a,o:areaObj(a)})).filter(x=>x.o),sum=k=>objs.reduce((s,x)=>s+(+x.o[k]||0),0);
  const pv=[...new Set(objs.map(x=>x.o.p))];
- const munis=new Map();for(const {a,o}of objs){const [l]=a.key.split('|');const m=l==='muni'?o:l==='prov'?null:D.muniBy.get((o.up_||'').toLowerCase());if(m&&m.c)munis.set(m.cg,m)}
+ const munis=new Map();for(const {a,o}of objs){const [l]=a.key.split('|');const m=l==='muni'?o:l==='prov'?null:D.muniBy.get((o.mu||o.up_||'').toLowerCase());if(m&&m.c)munis.set(m.cg,m)}
  const tam=[...new Map([...munis.values()].filter(m=>m.tam).map(m=>[m.tam.name,m.tam])).values()].reduce((s,t)=>s+(t.final||0),0);
  $('akpi').innerHTML=[[objs.length,'areas'],[N(sum('hh')),'households (scored areas)'],[N(sum('nli')),'households NLI 7-10'],[P(sum('sh')),'of national solar opportunity'],[pv.join(', ')||'–','provinces'],[tam?N(tam):'–','One Bill TAM (TAM municipalities)']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
  $('alist').innerHTML=objs.map(({a,o})=>'<span class="tag">'+esc(o.n)+(canEdit()?' <button class="sm" data-rm="'+esc(a.key)+'" aria-label="Remove '+esc(o.n)+'" style="min-height:22px;padding:0 6px;border:0">×</button>':'')+'</span>').join('')||'<span class="soft small">Tick areas in the table to target them.</span>';
