@@ -55,6 +55,11 @@ tr.diff td{background:var(--hi)}
  <p>Load a prepared import file (.json), for example budgets and actuals from a finance workbook. You see what will change before anything is saved. The import is saved as changes you can undo below.</p>
  <form id="impf"><label>Import file<input type="file" id="impfile" accept=".json,application/json" required></label><button class="primary">Check file</button></form>
  <p class="msg" id="imsg" role="status"></p>
+ <div id="impask" hidden>
+  <p><strong>Some plans in the file don't match a plan by name.</strong> Pick the plan each one belongs to (plans keep the names you gave them), then check again.</p>
+  <div class="table"><table><thead><tr><th>In the file</th><th>Use this plan</th></tr></thead><tbody id="askrows"></tbody></table></div>
+  <div class="bar" style="margin-top:12px"><button id="askgo" class="primary">Check again</button></div>
+ </div>
  <div id="impres" hidden>
   <div class="table"><table><thead><tr><th>Action</th><th>Now</th><th>After import</th></tr></thead><tbody id="improws"></tbody></table></div>
   <div class="bar" style="margin-top:12px"><button id="impgo" class="primary">Import these changes</button><button id="impno">Cancel</button></div>
@@ -108,15 +113,23 @@ $('crows').onclick=async e=>{const b=e.target.closest('button[data-undo]');if(!b
  try{const r=await api('/api/history/restore','POST',{rev:+b.dataset.undo});say('cmsg',r.restored?'Undone: '+r.label+' is back as it was.':'Nothing to undo: it already matches.',true);oldest=null;loadChanges(true);refreshAt()}catch(err){say('cmsg',err.message)}};
 (()=>{const n=new Date(Date.now()-3600e3),p=v=>String(v).padStart(2,'0');$('d').value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());$('t').value=p(n.getHours())+':'+p(n.getMinutes());$('d').max=new Date().toISOString().slice(0,10)})();
 let imp=null;
-$('impf').onsubmit=async e=>{e.preventDefault();const f=$('impfile').files[0];if(!f)return;$('impres').hidden=true;imp=null;
+$('impf').onsubmit=async e=>{e.preventDefault();const f=$('impfile').files[0];if(!f)return;
  let d;try{d=JSON.parse(await f.text())}catch{say('imsg','That file is not valid JSON.');return}
- const items=Array.isArray(d)?d:d.items;
- try{const r=await api('/api/history/import','POST',{items});imp={items,name:d.name||f.name};
+ checkImport(Array.isArray(d)?d:d.items,d.name||f.name)};
+$('askrows').onchange=e=>{const s=e.target.closest('select');if(!s||!s.value)return;const nm=s.closest('tr').dataset.name;for(const o of document.querySelectorAll('#askrows tr'))if(o.dataset.name===nm){const t=o.querySelector('select');if(!t.value&&[...t.options].some(x=>x.value===s.value))t.value=s.value}};
+$('askgo').onclick=()=>{if(!imp)return;for(const s of document.querySelectorAll('#askrows select')){const it=imp.items[+s.dataset.item];if(!s.value){say('imsg','Pick a plan for every row.');s.focus();return}
+  if(s.dataset.field==='from')it.from={path:s.value};else if(s.value==='__new')it.create=true;else it.match={path:s.value,name:it.match?.name}}
+ checkImport(imp.items,imp.name)};
+async function checkImport(items,name){$('impres').hidden=true;$('impask').hidden=true;
+ try{const r=await api('/api/history/import','POST',{items});imp={items,name};
+  if(r.asks&&r.asks.length){const opt=(a)=>'<option value="">Pick…</option>'+(a.canCreate?'<option value="__new">Create it as a new plan</option>':'')+r.plans.map(p=>'<option value="'+esc(p.path)+'">'+esc(p.name)+(p.scen!=='Base'?' · '+esc(p.scen):'')+'</option>').join('');
+   $('askrows').innerHTML=r.asks.map(a=>'<tr data-name="'+esc(a.name.toLowerCase()+'|'+a.scen)+'"><td><strong>'+esc(a.name)+'</strong>'+(a.scen!=='Base'?' · '+esc(a.scen):'')+(a.field==='from'?'<br><span style="color:var(--mute);font-size:14px">plan to copy new budget versions from</span>':'')+'</td><td><select data-item="'+a.item+'" data-field="'+a.field+'" aria-label="Plan for '+esc(a.name)+'">'+opt(a)+'</select></td></tr>').join('');
+   $('impask').hidden=false;say('imsg',r.asks.length+' item'+(r.asks.length>1?'s need':' needs')+' a plan picked.',false);return}
   const ch=r.preview.filter(x=>!x.same);
   $('improws').innerHTML=r.preview.map(x=>'<tr'+(x.same?'':' class="diff"')+'><td><span class="tag">'+(x.same?'no change':x.action==='create'?'new':'update')+'</span></td><td>'+desc(x.before)+'</td><td>'+desc(x.after)+'</td></tr>').join('');
   $('impres').hidden=false;$('impgo').hidden=!ch.length;say('imsg',ch.length?ch.length+' item'+(ch.length>1?'s':'')+' will change. Check them, then import.':'Nothing to change: the planner already matches this file.',true)}
- catch(err){say('imsg',err.message)}};
-$('impno').onclick=()=>{imp=null;$('impres').hidden=true;$('impfile').value='';say('imsg','',true)};
+ catch(err){say('imsg',err.message)}}
+$('impno').onclick=()=>{imp=null;$('impres').hidden=true;$('impask').hidden=true;$('impfile').value='';say('imsg','',true)};
 $('impgo').onclick=async()=>{if(!imp)return;if(!confirm('Import '+imp.name+' into the planner now?'))return;
  try{const r=await api('/api/history/import','POST',{items:imp.items,name:imp.name,apply:true});say('imsg',r.imported+' item'+(r.imported===1?'':'s')+' imported. You can undo each one under Recent changes.',true);$('impres').hidden=true;imp=null;$('impfile').value='';oldest=null;loadChanges(true)}
  catch(err){say('imsg',err.message)}};
