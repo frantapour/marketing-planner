@@ -333,7 +333,7 @@ const CM={spend:{l:'Spend',c:''},sales:{l:'Quantity',c:'#1f9e74'},rev:{l:'Revenu
 const nQ=v=>Math.round(v||0).toLocaleString('en-ZA');
 function renderChart(cp){const cm=CM[st.cm]?st.cm:'spend';if(cm!=='spend')return renderBars(cp,cm);const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:24,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
  if(!n){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">No initiatives to show yet</text>';return}
- const mx=Math.max(1,...cp.pers.map(p=>Math.max(cp.tot[p.k]||0,cp.rev[p.k]||0))),e=10**Math.floor(Math.log10(mx)),step=[1,2,2.5,5,10].map(k=>k*e).find(t=>mx/t<=4)||e*10,top=Math.ceil(mx/step)*step;
+ const mx=Math.max(1,...cp.pers.map(p=>cp.tot[p.k]||0)),e=10**Math.floor(Math.log10(mx)),step=[1,2,2.5,5,10].map(k=>k*e).find(t=>mx/t<=4)||e*10,top=Math.ceil(mx/step)*step;
  const bw=iw/n,y=v=>m.t+ih-v/top*ih,cur=pkey(today,st.view).k;let o='';
  for(let v=0;v<=top+1e-6;v+=step)o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+R(v)+'</text>';
  const every=Math.ceil(n/Math.max(1,Math.floor(iw/(W<520?56:72))));
@@ -345,7 +345,6 @@ function renderChart(cp){const cm=CM[st.cm]?st.cm:'spend';if(cm!=='spend')return
   if(p.k===cur)o+='<line x1="'+(x+bw/2)+'" x2="'+(x+bw/2)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih+6)+'" stroke="var(--hot)" stroke-width="2"/>';
   if(i%every===0&&x+bw/2<W-m.r-34)o+='<text x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="'+(i===0&&bw<60?'start':'middle')+'"'+(p.k===cur?' style="fill:var(--hot);font-weight:600"':'')+'>'+esc(W<520?p.l.split(' · ')[0]:p.l)+'</text>'});
  o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih)+'" stroke="var(--soft)"/>';
- if(Object.keys(cp.rev).length){const pts=cp.pers.map((p,i)=>(m.l+i*bw+bw/2).toFixed(1)+','+y(cp.rev[p.k]||0).toFixed(1));o+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"><title>Revenue</title></polyline>'}
  s.innerHTML=o}
 function renderBars(cp,cm){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:24,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
  if(!n){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">No initiatives to show yet</text>';return}
@@ -370,7 +369,7 @@ function renderKpi(cp){const el=$('ckpi');if(!el)return;if(!cp.pers.length){el.i
  el.innerHTML='<table class="kpit" style="margin-top:4px"><thead><tr><th>'+esc((VL[st.view]||st.view).replace(/^./,c=>c.toUpperCase()))+'</th>'+cp.pers.map(p=>'<th'+(p.k===cur?' class="cur"':'')+'>'+esc(p.l.split(' · ')[0])+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+
   row('Revenue',k=>R(cp.rev[k]||0),R(V))+row('Quantity',k=>nQ(cp.sales[k]),nQ(Q))+row('Marketing spend',k=>R(cp.tot[k]||0),R(S))+
   row('Marketing spend % of revenue',k=>pct(cp.tot[k]||0,cp.rev[k]||0),pct(S,V),'k2')+row('CAC (spend ÷ quantity)',k=>cac(cp.tot[k]||0,cp.sales[k]||0),cac(S,Q),'k2')+'</tbody></table>'}
-function renderLegend(cp){if(CM[st.cm]&&st.cm!=='spend'){const src=st.cm==='sales'?cp.sales:cp.rev,t=Object.values(src).reduce((a,b)=>a+b,0);$('legend').innerHTML='<span><i style="background:'+CM[st.cm].c+'"></i>'+CM[st.cm].l+' '+(st.cm==='sales'?nQ(t):R(t))+'</span>';return}const r=Object.values(cp.rev).reduce((a,b)=>a+b,0);$('legend').innerHTML=CATS.filter(c=>cp.spend[c.k]).map(c=>'<span><i style="background:'+c.c+'"></i>'+esc(c.l)+' '+R(Object.values(cp.spend[c.k]).reduce((a,b)=>a+b,0))+'</span>').join('')+(r?'<span><i style="background:var(--ink);height:3px;vertical-align:3px;width:16px"></i>Revenue '+R(r)+'</span>':'')}
+function renderLegend(cp){if(CM[st.cm]&&st.cm!=='spend'){const src=st.cm==='sales'?cp.sales:cp.rev,t=Object.values(src).reduce((a,b)=>a+b,0);$('legend').innerHTML='<span><i style="background:'+CM[st.cm].c+'"></i>'+CM[st.cm].l+' '+(st.cm==='sales'?nQ(t):R(t))+'</span>';return}const r=Object.values(cp.rev).reduce((a,b)=>a+b,0);$('legend').innerHTML=CATS.filter(c=>cp.spend[c.k]).map(c=>'<span><i style="background:'+c.c+'"></i>'+esc(c.l)+' '+R(Object.values(cp.spend[c.k]).reduce((a,b)=>a+b,0))+'</span>').join('')}
 function renderGrid(cp){const cur=pkey(today,st.view).k,cls=k=>(k===cur?'cur ':'')+(k===st.per?'sel':''),cnt=(k,kind)=>(cp.due[k]||[]).filter(d=>d.it.kind===kind);
  let h='<thead><tr><th>Category</th>'+cp.pers.map(p=>'<th class="col '+cls(p.k)+'" data-k="'+esc(p.k)+'" title="'+esc(p.t)+'">'+esc(p.l)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
  for(const c of CATS){if(!cp.spend[c.k])continue;const row=cp.spend[c.k];h+='<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+c.c+';margin-right:6px"></i>'+esc(c.l)+'</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(row[p.k]?R(row[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(row).reduce((a,b)=>a+b,0))+'</td></tr>'}
