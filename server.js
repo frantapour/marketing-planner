@@ -131,31 +131,54 @@ const sumVals = o => Math.round(Object.values(o || {}).reduce((s, v) => s + (+v 
 function planImport(items) {
   if (!Array.isArray(items) || !items.length) return { error: 'The file has no items to import.' };
   if (items.length > 200) return { error: 'Too many items in one import (200 at most).' };
-  const rows = [], seen = new Set();
+  const rows = [], byPath = new Map();
+  // the planner as it will be after the items so far (later items see earlier ones)
+  const cur = p => byPath.has(p) ? byPath.get(p).after : (store.docs[p] && store.docs[p].data) || null;
+  const stage = (p, after) => { if (byPath.has(p)) byPath.get(p).after = after; else { const r = { path: p, before: (store.docs[p] && store.docs[p].data) || null, after }; r.action = r.before ? 'update' : 'create'; rows.push(r); byPath.set(p, r); } };
+  const findPlan = m => {
+    const paths = new Set([...Object.keys(store.docs), ...byPath.keys()]);
+    return [...paths].filter(k => { const d = cur(k); return k.startsWith('initiatives/') && d && d.name === m.name && (d.scen || 'Base') === (m.scen || 'Base'); });
+  };
   for (const [i, it] of items.entries()) {
     const n = 'Item ' + (i + 1);
     if (!it || typeof it !== 'object') return { error: n + ' is not an object.' };
     let p = it.path;
     if (!p && it.match && it.match.name) {
-      const hits = Object.entries(store.docs).filter(([k, d]) => k.startsWith('initiatives/') && d.data && d.data.name === it.match.name && (d.data.scen || 'Base') === (it.match.scen || 'Base'));
+      const hits = findPlan(it.match);
       if (hits.length > 1) return { error: n + ': more than one plan is called "' + it.match.name + '".' };
-      if (hits.length) p = hits[0][0];
-      else if (it.set) p = 'initiatives/' + crypto.randomBytes(8).toString('hex');
+      if (hits.length) p = hits[0];
+      else if (it.set || it.from) p = 'initiatives/' + crypto.randomBytes(8).toString('hex');
       else return { error: n + ': no plan called "' + it.match.name + '".' };
     }
     if (!p || !PATH_RE.test(p)) return { error: n + ' has a bad path.' };
-    if (seen.has(p)) return { error: n + ' repeats ' + p + '.' }; seen.add(p);
-    const before = store.docs[p] && store.docs[p].data ? store.docs[p].data : null;
-    let after;
-    if (it.set && typeof it.set === 'object') after = before && it.match ? deepMerge(before, it.set) : it.set;
-    else if (it.merge && typeof it.merge === 'object') { if (!before) return { error: n + ': ' + p + ' does not exist, so it cannot be merged.' }; after = deepMerge(before, it.merge); for (const k of Array.isArray(it.replace) ? it.replace : []) if (k in it.merge) after[k] = it.merge[k]; }
-    else return { error: n + ' needs set or merge.' };
+    let before = cur(p), after;
+    // from: start a new budget version as a copy of another plan, linked to it
+    if (!before && it.from) {
+      const src = findPlan(it.from);
+      if (src.length !== 1) return { error: n + ': ' + (src.length ? 'more than one plan' : 'no plan') + ' called "' + it.from.name + '" to copy from.' };
+      const sp = src[0], sd = JSON.parse(JSON.stringify(cur(sp)));
+      if (!sd.sgroup || !sd.scen) { sd.sgroup = sd.sgroup || sp.split('/')[1]; sd.scen = sd.scen || 'Base'; stage(sp, sd); }
+      before = JSON.parse(JSON.stringify(sd));
+      before.status = 'Draft'; delete before.agreedOn; before.hidden = false; before.created = new Date().toISOString().slice(0, 10);
+      for (const x of before.items || []) x.id = crypto.randomBytes(8).toString('hex');
+    }
+    const ch = it.merge || it.set;
+    if (!ch || typeof ch !== 'object') return { error: n + ' needs set or merge.' };
+    if (it.merge && !before) return { error: n + ': ' + p + ' does not exist, so it cannot be merged.' };
+    after = before && (it.merge || it.match || it.from) ? deepMerge(before, ch) : JSON.parse(JSON.stringify(ch));
+    for (const k of Array.isArray(it.replace) ? it.replace : []) if (k in ch) after[k] = ch[k];
+    // union: add list entries by key to what is there, e.g. budget types by k
+    for (const [k, key] of Object.entries(it.union || {})) {
+      const old = before && Array.isArray(before[k]) ? before[k] : null, add = Array.isArray(ch[k]) ? ch[k] : [];
+      if (old) after[k] = [...old.map(o => add.find(a => a[key] === o[key]) ? { ...o, ...add.find(a => a[key] === o[key]) } : o), ...add.filter(a => !old.some(o => o[key] === a[key]))];
+    }
     if (p.startsWith('initiatives/')) {
       if (!after.name) return { error: n + ' has no name.' };
       if (after.spendShape) after.budget = sumVals(after.spendShape);
       if (after.salesShape) after.target = sumVals(after.salesShape);
     }
-    rows.push({ path: p, before, after, action: before ? 'update' : 'create' });
+    if (byPath.has(p) && !it.from) return { error: n + ' repeats ' + p + '.' };
+    stage(p, after);
   }
   return { rows };
 }
