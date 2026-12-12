@@ -51,6 +51,16 @@ tr.diff td{background:var(--hi)}
  </div>
 </section>
 <section>
+ <h2>Import plan data</h2>
+ <p>Load a prepared import file (.json), for example budgets and actuals from a finance workbook. You see what will change before anything is saved. The import is saved as changes you can undo below.</p>
+ <form id="impf"><label>Import file<input type="file" id="impfile" accept=".json,application/json" required></label><button class="primary">Check file</button></form>
+ <p class="msg" id="imsg" role="status"></p>
+ <div id="impres" hidden>
+  <div class="table"><table><thead><tr><th>Action</th><th>Now</th><th>After import</th></tr></thead><tbody id="improws"></tbody></table></div>
+  <div class="bar" style="margin-top:12px"><button id="impgo" class="primary">Import these changes</button><button id="impno">Cancel</button></div>
+ </div>
+</section>
+<section>
  <h2>Recent changes</h2>
  <p>Every saved change, newest first. Undo puts that one item back as it was just before the change.</p>
  <p class="msg" id="cmsg" role="status"></p>
@@ -97,6 +107,19 @@ $('more').onclick=()=>loadChanges(false);
 $('crows').onclick=async e=>{const b=e.target.closest('button[data-undo]');if(!b)return;if(!confirm('Undo this change? The item goes back to how it was just before it.'))return;
  try{const r=await api('/api/history/restore','POST',{rev:+b.dataset.undo});say('cmsg',r.restored?'Undone: '+r.label+' is back as it was.':'Nothing to undo: it already matches.',true);oldest=null;loadChanges(true);refreshAt()}catch(err){say('cmsg',err.message)}};
 (()=>{const n=new Date(Date.now()-3600e3),p=v=>String(v).padStart(2,'0');$('d').value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());$('t').value=p(n.getHours())+':'+p(n.getMinutes());$('d').max=new Date().toISOString().slice(0,10)})();
+let imp=null;
+$('impf').onsubmit=async e=>{e.preventDefault();const f=$('impfile').files[0];if(!f)return;$('impres').hidden=true;imp=null;
+ let d;try{d=JSON.parse(await f.text())}catch{say('imsg','That file is not valid JSON.');return}
+ const items=Array.isArray(d)?d:d.items;
+ try{const r=await api('/api/history/import','POST',{items});imp={items,name:d.name||f.name};
+  const ch=r.preview.filter(x=>!x.same);
+  $('improws').innerHTML=r.preview.map(x=>'<tr'+(x.same?'':' class="diff"')+'><td><span class="tag">'+(x.same?'no change':x.action==='create'?'new':'update')+'</span></td><td>'+desc(x.before)+'</td><td>'+desc(x.after)+'</td></tr>').join('');
+  $('impres').hidden=false;$('impgo').hidden=!ch.length;say('imsg',ch.length?ch.length+' item'+(ch.length>1?'s':'')+' will change. Check them, then import.':'Nothing to change: the planner already matches this file.',true)}
+ catch(err){say('imsg',err.message)}};
+$('impno').onclick=()=>{imp=null;$('impres').hidden=true;$('impfile').value='';say('imsg','',true)};
+$('impgo').onclick=async()=>{if(!imp)return;if(!confirm('Import '+imp.name+' into the planner now?'))return;
+ try{const r=await api('/api/history/import','POST',{items:imp.items,name:imp.name,apply:true});say('imsg',r.imported+' item'+(r.imported===1?'':'s')+' imported. You can undo each one under Recent changes.',true);$('impres').hidden=true;imp=null;$('impfile').value='';oldest=null;loadChanges(true)}
+ catch(err){say('imsg',err.message)}};
 loadChanges(true);
 </script>
 </body>

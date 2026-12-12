@@ -116,6 +116,50 @@ function restoreTo(target, paths, by, note) {
   return n;
 }
 
+// ---------- import ----------
+// items: [{ path?, match?: { name }, set?: {...} | merge?: {...} }]
+// set replaces (or creates) a document; merge deep-merges into an existing one (null deletes a key).
+// replace: keys of merge that are put in whole instead of merged.
+// After a merge into an initiative, budget and target follow the month shapes if those are there.
+function deepMerge(a, b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return b;
+  const o = a && typeof a === 'object' && !Array.isArray(a) ? { ...a } : {};
+  for (const [k, v] of Object.entries(b)) { if (v === null) delete o[k]; else o[k] = deepMerge(o[k], v); }
+  return o;
+}
+const sumVals = o => Math.round(Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0));
+function planImport(items) {
+  if (!Array.isArray(items) || !items.length) return { error: 'The file has no items to import.' };
+  if (items.length > 200) return { error: 'Too many items in one import (200 at most).' };
+  const rows = [], seen = new Set();
+  for (const [i, it] of items.entries()) {
+    const n = 'Item ' + (i + 1);
+    if (!it || typeof it !== 'object') return { error: n + ' is not an object.' };
+    let p = it.path;
+    if (!p && it.match && it.match.name) {
+      const hits = Object.entries(store.docs).filter(([k, d]) => k.startsWith('initiatives/') && d.data && d.data.name === it.match.name && (d.data.scen || 'Base') === (it.match.scen || 'Base'));
+      if (hits.length > 1) return { error: n + ': more than one plan is called "' + it.match.name + '".' };
+      if (hits.length) p = hits[0][0];
+      else if (it.set) p = 'initiatives/' + crypto.randomBytes(8).toString('hex');
+      else return { error: n + ': no plan called "' + it.match.name + '".' };
+    }
+    if (!p || !PATH_RE.test(p)) return { error: n + ' has a bad path.' };
+    if (seen.has(p)) return { error: n + ' repeats ' + p + '.' }; seen.add(p);
+    const before = store.docs[p] && store.docs[p].data ? store.docs[p].data : null;
+    let after;
+    if (it.set && typeof it.set === 'object') after = before && it.match ? deepMerge(before, it.set) : it.set;
+    else if (it.merge && typeof it.merge === 'object') { if (!before) return { error: n + ': ' + p + ' does not exist, so it cannot be merged.' }; after = deepMerge(before, it.merge); for (const k of Array.isArray(it.replace) ? it.replace : []) if (k in it.merge) after[k] = it.merge[k]; }
+    else return { error: n + ' needs set or merge.' };
+    if (p.startsWith('initiatives/')) {
+      if (!after.name) return { error: n + ' has no name.' };
+      if (after.spendShape) after.budget = sumVals(after.spendShape);
+      if (after.salesShape) after.target = sumVals(after.salesShape);
+    }
+    rows.push({ path: p, before, after, action: before ? 'update' : 'create' });
+  }
+  return { rows };
+}
+
 // ---------- people ----------
 // users: email -> { name, role, hash, salt, sv, created, lastLogin, link:{hash,exp}, disabled }
 let users = readJson(USERS_FILE) || {};
@@ -339,6 +383,17 @@ const server = http.createServer(async (req, res) => {
         if (paths.some(x => !PATH_RE.test(x))) return json(res, 400, { error: 'Bad path.' });
         const n = restoreTo(then, paths, me, 'restored to ' + t);
         return json(res, 200, { restored: n });
+      }
+      if (p === '/api/history/import' && m === 'POST') {
+        const d = await body(req) || {};
+        const plan = planImport(d.items);
+        if (plan.error) return json(res, 400, { error: plan.error });
+        const out = plan.rows.map(r => ({ action: r.action, path: r.path, before: r.before ? summary(r.path, r.before) : null, after: summary(r.path, r.after), same: JSON.stringify(r.before) === JSON.stringify(r.after) }));
+        if (!d.apply) return json(res, 200, { preview: out });
+        fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'before-restore-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'));
+        const note = 'import' + (d.name ? ': ' + String(d.name).slice(0, 80) : '');
+        let n = 0; for (const r of plan.rows) if (JSON.stringify(r.before) !== JSON.stringify(r.after)) { put(r.path, r.after, me, note); n++; }
+        return json(res, 200, { imported: n, preview: out });
       }
       return json(res, 405, { error: 'Method not allowed.' });
     }
