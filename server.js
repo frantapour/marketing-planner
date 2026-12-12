@@ -83,6 +83,32 @@ function put(p, data, by, note) {
   return store.rev;
 }
 
+// ---------- budget options ----------
+// An initiative holds its budget options itself: the chosen option's figures on the initiative, the rest in bopts.
+// Plans saved before this kept each budget version as its own initiative linked by sgroup; merge those once.
+const VF = ['spendShape', 'salesShape', 'arpuShape', 'rev', 'split', 'prof', 'budget', 'target'];
+const pickVF = d => { const o = {}; for (const f of VF) if (d[f] !== undefined) o[f] = JSON.parse(JSON.stringify(d[f])); return o; };
+const stripLabel = n => String(n || '').replace(/\s*\([^)]*\)\s*$/, '');
+function mergeVersions() {
+  const groups = new Map();
+  for (const [k, d] of Object.entries(store.docs)) if (k.startsWith('initiatives/') && d.data && d.data.sgroup) {
+    const g = groups.get(d.data.sgroup) || []; g.push([k, d.data]); groups.set(d.data.sgroup, g);
+  }
+  if (!groups.size) return;
+  fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'before-options-' + Date.now() + '.json'));
+  let n = 0;
+  for (const g of groups.values()) {
+    const [bp, bd] = g.find(([, d]) => !d.scen || d.scen === 'Base') || g[0];
+    const nb = JSON.parse(JSON.stringify(bd)), bv = bd.scen || 'Base';
+    if (bv !== 'Base') nb.bv = bv;
+    for (const [k, d] of g) if (k !== bp) { const o = d.scen || 'Base'; if (o !== bv) { nb.bopts = nb.bopts || {}; nb.bopts[o] = pickVF(d); } }
+    delete nb.sgroup; delete nb.scen;
+    put(bp, nb, 'system', 'budget versions joined into one initiative');
+    for (const [k, d] of g) if (k !== bp) { put(k, null, 'system', 'now a budget option of ' + nb.name); n++; }
+  }
+  console.log('Joined', n, 'budget versions into their initiatives');
+}
+
 // ---------- history ----------
 // history.jsonl: one line per saved change, { rev, at, by, path, data, note? }, oldest first.
 // The first time it is created, the current state is written as a starting point.
@@ -106,7 +132,7 @@ const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps
 const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
-  if (d && p.startsWith('initiatives/')) Object.assign(o, { budget: +d.budget || 0, status: d.status || 'Draft', type: d.type === 'bau' ? 'BAU' : 'Launch', version: d.scen || 'Base', launch: d.launch || '', hidden: !!d.hidden });
+  if (d && p.startsWith('initiatives/')) Object.assign(o, { budget: +d.budget || 0, status: d.status || 'Draft', type: d.type === 'bau' ? 'BAU' : 'Launch', version: d.bv || d.scen || 'Base', options: d.bopts ? Object.keys(d.bopts).length + 1 : 1, launch: d.launch || '', hidden: !!d.hidden });
   return o;
 }
 function restoreTo(target, paths, by, note) {
@@ -142,7 +168,8 @@ function planImport(items) {
   const allPlans = () => [...new Set([...Object.keys(store.docs), ...byPath.keys()])].filter(k => k.startsWith('initiatives/') && cur(k));
   const norm = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
   // a plan is found by path, or by name and budget type
-  const findPlan = m => m.path ? (cur(m.path) ? [m.path] : []) : allPlans().filter(k => { const d = cur(k); return norm(d.name) === norm(m.name) && (d.scen || 'Base') === (m.scen || 'Base'); });
+  // a plan is found by path, or by name (with or without the budget option shown after it)
+  const findPlan = m => m.path ? (cur(m.path) ? [m.path] : []) : allPlans().filter(k => { const d = cur(k); return norm(d.name) === norm(m.name) || norm(stripLabel(d.name)) === norm(m.name) || norm(d.name) === norm(stripLabel(m.name)); }).slice(0, 2);
   for (const [i, it] of items.entries()) {
     const n = 'Item ' + (i + 1);
     if (!it || typeof it !== 'object') return { error: n + ' is not an object.' };
@@ -150,13 +177,27 @@ function planImport(items) {
     if (it.from) {
       const s = findPlan(it.from);
       if (s.length > 1) return { error: n + ': more than one plan is called "' + it.from.name + '".' };
-      if (!s.length) { asks.push({ item: i, field: 'from', name: it.from.name || '', scen: 'Base', note: 'copy this budget version from' }); continue; }
+      if (!s.length) { asks.push({ item: i, field: 'from', name: it.from.name || '', note: 'plan these budget figures belong to' }); continue; }
       src = s[0];
+    }
+    // option: put the figures into a budget option of the plan (older files: from + a budget type = an option of the from plan)
+    const opt = it.option || (src && ((it.merge || it.set || {}).scen || (it.match || {}).scen)) || null;
+    if (opt) {
+      let tp = src;
+      if (!tp) {
+        const hits = it.path ? findPlan({ path: it.path }) : findPlan(it.match || {});
+        if (hits.length > 1) return { error: n + ': more than one plan is called "' + (it.match || {}).name + '".' };
+        if (!hits.length) { asks.push({ item: i, field: it.path ? 'path' : 'match', name: (it.match || {}).name || it.path || '', note: 'add this budget option to' }); continue; }
+        tp = hits[0];
+      }
+      const d = JSON.parse(JSON.stringify(cur(tp))), ch = pickVF(it.merge || it.set || {}), bv = d.bv || 'Base';
+      const fill = o => { let a = it.set ? ch : deepMerge(o, ch); for (const k of Array.isArray(it.replace) ? it.replace : []) if (k in ch) a[k] = ch[k]; if (a.spendShape) a.budget = sumVals(a.spendShape); if (a.salesShape) a.target = sumVals(a.salesShape); return a; };
+      if (opt === bv) Object.assign(d, fill(pickVF(d)));
+      else { d.bopts = d.bopts || {}; d.bopts[opt] = fill(d.bopts[opt] || pickVF(d)); }
+      stage(tp, d); continue;
     }
     if (!p && it.match) {
       let hits = findPlan(it.match);
-      // a budget version of the plan it copies from, even if renamed
-      if (!hits.length && src) { const g = cur(src).sgroup; if (g) hits = allPlans().filter(k => cur(k).sgroup === g && (cur(k).scen || 'Base') === (it.match.scen || 'Base')); }
       if (hits.length > 1) return { error: n + ': more than one plan is called "' + (it.match.name || it.match.path) + '".' };
       if (hits.length) p = hits[0];
       else if ((it.set || it.from) && (it.create || src)) p = 'initiatives/' + crypto.randomBytes(8).toString('hex');
@@ -164,11 +205,10 @@ function planImport(items) {
     }
     if (!p || !PATH_RE.test(p)) return { error: n + ' has a bad path.' };
     let before = cur(p), after;
-    // from: start a new budget version as a copy of another plan, linked to it
+    // from (no option): a new plan that starts as a copy of another
     if (!before && src) {
       const sd = JSON.parse(JSON.stringify(cur(src)));
-      if (!sd.sgroup || !sd.scen) { sd.sgroup = sd.sgroup || src.split('/')[1]; sd.scen = sd.scen || 'Base'; stage(src, sd); }
-      before = JSON.parse(JSON.stringify(sd));
+      before = JSON.parse(JSON.stringify(sd)); delete before.bopts; delete before.bv;
       before.status = 'Draft'; delete before.agreedOn; before.hidden = false; before.created = new Date().toISOString().slice(0, 10);
       for (const x of before.items || []) x.id = crypto.randomBytes(8).toString('hex');
       const lab = /\(([^)]+)\)\s*$/.exec((it.merge || it.set || {}).name || '');
@@ -196,7 +236,7 @@ function planImport(items) {
     if (byPath.has(p) && !src) return { error: n + ' repeats a plan another item already changes.' };
     stage(p, after);
   }
-  const plans = Object.entries(store.docs).filter(([k, d]) => k.startsWith('initiatives/') && d.data).map(([k, d]) => ({ path: k, name: d.data.name, scen: d.data.scen || 'Base' })).sort((a, b) => a.name.localeCompare(b.name));
+  const plans = Object.entries(store.docs).filter(([k, d]) => k.startsWith('initiatives/') && d.data).map(([k, d]) => ({ path: k, name: d.data.name, scen: d.data.bv || 'Base' })).sort((a, b) => a.name.localeCompare(b.name));
   return { rows, asks, plans };
 }
 
@@ -490,6 +530,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+mergeVersions();
 server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);
