@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Marketing planner</title>
+<title>Wetility Group Marketing Planner</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A marketing planning tool for launch initiatives. Create an initiative from a proposition preset with a launch date, end date, budget and target, then fine-tune the budget split, spend timing, content needs and martech needs. A stacked spend chart and a calendar grid show spend, content due and martech due per week, month or fiscal quarter, for one initiative or all of them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -163,7 +163,7 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
 </head>
 <body>
 <header class="band top">
-  <div><h1>Marketing planner</h1><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
+  <div><h1>Wetility Group Marketing Planner</h1><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
   <div class="ctrls">
     <select id="pick" aria-label="Initiative" hidden tabindex="-1"></select>
     <div class="pickw"><button id="pickb" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickp"><span id="pickl">All initiatives</span><span aria-hidden="true">▾</span></button><div id="pickp" class="pickp" hidden role="dialog" aria-label="Choose an initiative, or hide and show initiatives"></div></div>
@@ -1090,6 +1090,7 @@ function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
   $('sub').textContent='Spend, content and martech by week, month and fiscal quarter. Saved for everyone with access.';render()},err=>{clearTimeout(timer);$('sub').textContent='Could not load saved initiatives: '+(err?.message||'error')})})();
 }
 </script>
+<style>#who a,#who a:visited{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}#who a:hover{color:var(--hot);text-decoration-color:currentColor}#who a:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:2px}<</style>
 <script>
 fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(me=>{if(!me)return;
  const w=document.getElementById('who'),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');

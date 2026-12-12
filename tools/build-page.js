@@ -56,7 +56,8 @@ must('<button id="newbtn"', '<span id="who" style="align-self:center;font-size:1
 // Who is signed in, links to account and people, and a note for view-only people.
 // '</body>' also appears inside the print template, so insert before the last one.
 const lastBody = s.lastIndexOf('</body>');
-s = s.slice(0, lastBody) + `<script>
+s = s.slice(0, lastBody) + `<style>#who a,#who a:visited{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}#who a:hover{color:var(--hot);text-decoration-color:currentColor}#who a:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:2px}<</style>
+<script>
 fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(me=>{if(!me)return;
  const w=document.getElementById('who'),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  w.innerHTML=e(me.name||me.email)+' · '+(me.role==='admin'?'<a href="/people">People</a> · <a href="/history">History</a>':'<a href="/people">Password</a>')+' · <a href="/api/export">Export</a> · <a href="/logout">Sign out</a>';

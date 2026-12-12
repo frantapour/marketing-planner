@@ -19,6 +19,7 @@ const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
 const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
 const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
+const FAVICON = fs.readFileSync(path.join(__dirname, 'public', 'favicon.svg'));
 let mediaGz = null; // gzipped once, on first request
 const zlib = require('zlib');
 // Admins named here are always admins. Each sets a password once at /setup with the setup code.
@@ -340,6 +341,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname, m = req.method;
   try {
     if (p === '/healthz') return send(res, 200, 'ok');
+    if (p === '/favicon.svg' || p === '/favicon.ico') return send(res, 200, FAVICON, 'image/svg+xml', { 'Cache-Control': 'public, max-age=86400' });
     if (m !== 'GET' && m !== 'HEAD' && !sameOrigin(req)) return json(res, 403, { error: 'Wrong origin.' });
 
     // --- sign in ---
