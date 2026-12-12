@@ -67,6 +67,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:12px Inter,sans-serif;fill:var(--soft)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;padding:8px 0}
+.kpit td,.kpit th{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kpit td:first-child,.kpit th:first-child{text-align:left}.kpit tr.k2 td{color:var(--soft)}.kpit .cur{color:var(--hot);font-weight:600}
+.ctip{position:absolute;z-index:5;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.14);padding:8px 10px;font-size:12.5px;min-width:210px}.ctip b{display:block;margin-bottom:4px;font-size:13px}.ctip table{border-collapse:collapse;width:100%}.ctip td{padding:1px 0;white-space:nowrap}.ctip td+td{text-align:right;padding-left:14px;font-variant-numeric:tabular-nums}.ctip tr.t td{border-top:1px solid var(--line);padding-top:3px;font-weight:600}.ctip tr.m td{color:var(--soft)}.ctip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
@@ -177,9 +179,10 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
   <div class="tabs" id="views" role="tablist" aria-label="Views"><button role="tab" data-view="overview">Overview</button><button role="tab" data-view="calendar">Calendar</button><button role="tab" data-view="initiatives" id="vt-ini">Initiatives</button><button role="tab" data-view="budgets">Budgets</button><button role="tab" data-view="partners">Suppliers and partners</button></div>
   <div id="figs" class="figs" data-in="overview"></div>
   <section class="chartbox" data-in="overview">
-    <div class="chead"><h2 id="ctitle">Spend by period</h2><span class="muted" id="cnote"></span></div>
-    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Spend by period, stacked by category"></svg></div>
+    <div class="chead"><h2 id="ctitle">Spend by period</h2><div class="seg2" id="cmodes" role="group" aria-label="Chart shows"><button type="button" data-cm="spend">Spend</button><button type="button" data-cm="sales">Quantity</button><button type="button" data-cm="rev">Revenue</button></div><span style="flex:1"></span><span class="muted" id="cnote"></span></div>
+    <div class="fig" id="fig"><div id="ctip" class="ctip" hidden></div><svg id="svg" role="img" aria-label="Spend by period, stacked by category"></svg></div>
     <div class="legend" id="legend"></div>
+    <div class="scroll" id="ckpi"></div>
   </section>
   <section class="grid" data-in="calendar" style="margin-top:0">
     <div class="chead" style="padding:12px 14px 0"><h2>Calendar</h2><span><button id="copy" class="ghost">Copy as table</button> <button id="calcsv" class="ghost">Download CSV</button></span></div>
@@ -315,7 +318,9 @@ function renderFigs(list,cp){const bud=list.reduce((s,x)=>s+(+x.budget||0),0),it
  const cur=pkey(today,st.view),now=cp.tot[cur.k]||0,rt=Object.values(cp.rev).reduce((a,b)=>a+b,0),agreed=list.filter(x=>x.status==='Agreed').length;
  $('figs').innerHTML=[['Budget',RF(bud),one?(isBAU(one)?'Business as usual · ':'')+esc(one.status||'Draft'):(st.brand?esc(BRANDS[st.brand]||'Brand not set')+' only':Object.entries({...BRANDS,none:'not set'}).map(([b,l])=>[l,list.filter(x=>(x.brand||'none')===b).reduce((s,x)=>s+(+x.budget||0),0)]).filter(z=>z[1]).map(z=>z[0]+' '+R(z[1])).join(' · ')||'no budget yet')],one?['Cost per '+(one.unit||'target').replace(/s$/,''),cpt||'Set a target',one.target?one.target.toLocaleString('en-ZA')+' '+esc(one.unit):'No target yet']:['Spend this '+st.view,R(now),cur.t],
   ['Revenue in plan',rt?R(rt):'R0',one?(pl.rv.price?(pl.rv.model==='once'?'':'run-rate '+R(pl.runRate)+' a month at end'):'set a price per customer'):'initiatives with a price'],one?['Payback',pl.payback?mLabel(pl.payback):'Not in plan','cumulative revenue covers spend']:null,(one?null:['Business as usual',R(list.filter(isBAU).reduce((s,x)=>s+(+x.budget||0),0)),'launches '+R(list.filter(x=>!isBAU(x)).reduce((s,x)=>s+(+x.budget||0),0))+' · '+agreed+' of '+list.length+' agreed']),['Content needs',done(ct)+' / '+ct.length,'done'],['Martech needs',done(mt)+' / '+mt.length,'done'],['Overdue',String(late),late?'items past their due date':'nothing overdue'],['Due in 7 days',String(soon),'open content and martech'],(aS?['Actual spend',R(aS),'vs plan '+R(pS)+' in the same months']:null),(!one&&over.length?['Over budget cap',String(over.length),over.slice(0,2).join(', ')+(over.length>2?'…':'')]:null)].filter(Boolean).map(f=>'<div><span>'+f[0]+'</span><b>'+f[1]+'</b><span>'+f[2]+'</span></div>').join('')}
-function renderChart(cp){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:12,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
+const CM={spend:{l:'Spend',c:''},sales:{l:'Quantity',c:'#1f9e74'},rev:{l:'Revenue',c:'#7a5fb0'}};
+const nQ=v=>Math.round(v||0).toLocaleString('en-ZA');
+function renderChart(cp){const cm=CM[st.cm]?st.cm:'spend';if(cm!=='spend')return renderBars(cp,cm);const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:12,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
  if(!n){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">No initiatives to show yet</text>';return}
  const mx=Math.max(1,...cp.pers.map(p=>Math.max(cp.tot[p.k]||0,cp.rev[p.k]||0))),e=10**Math.floor(Math.log10(mx)),step=[1,2,2.5,5,10].map(k=>k*e).find(t=>mx/t<=4)||e*10,top=Math.ceil(mx/step)*step;
  const bw=iw/n,y=v=>m.t+ih-v/top*ih,cur=pkey(today,st.view).k;let o='';
@@ -330,7 +335,29 @@ function renderChart(cp){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W
  o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih)+'" stroke="var(--soft)"/>';
  if(Object.keys(cp.rev).length){const pts=cp.pers.map((p,i)=>(m.l+i*bw+bw/2).toFixed(1)+','+y(cp.rev[p.k]||0).toFixed(1));o+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"><title>Revenue</title></polyline>'}
  s.innerHTML=o}
-function renderLegend(cp){const r=Object.values(cp.rev).reduce((a,b)=>a+b,0);$('legend').innerHTML=CATS.filter(c=>cp.spend[c.k]).map(c=>'<span><i style="background:'+c.c+'"></i>'+esc(c.l)+' '+R(Object.values(cp.spend[c.k]).reduce((a,b)=>a+b,0))+'</span>').join('')+(r?'<span><i style="background:var(--ink);height:3px;vertical-align:3px;width:16px"></i>Revenue '+R(r)+'</span>':'')}
+function renderBars(cp,cm){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:52,r:8,t:12,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b,n=cp.pers.length;
+ if(!n){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">No initiatives to show yet</text>';return}
+ const src=cm==='sales'?cp.sales:cp.rev,f=cm==='sales'?nQ:R,ff=cm==='sales'?nQ:RF,col=CM[cm].c;
+ const mx=Math.max(cm==='sales'?5:1,...cp.pers.map(p=>src[p.k]||0)),e=10**Math.floor(Math.log10(mx)),step=[1,2,2.5,5,10].map(k=>k*e).find(t=>mx/t<=4)||e*10,top=Math.ceil(mx/step)*step;
+ const bw=iw/n,y=v=>m.t+ih-v/top*ih,cur=pkey(today,st.view).k;let o='';
+ for(let v=0;v<=top+1e-6;v+=step)o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+f(v)+'</text>';
+ const every=Math.ceil(n/Math.max(1,Math.floor(iw/(W<520?56:72))));
+ cp.pers.forEach((p,i)=>{const x=m.l+i*bw,g=Math.max(1,Math.min(6,bw*.18)),v=src[p.k]||0;
+  if(p.k===st.per)o+='<rect x="'+x+'" y="'+m.t+'" width="'+bw+'" height="'+ih+'" fill="var(--hotbg)"/>';
+  if(v)o+='<rect class="b" data-k="'+esc(p.k)+'" x="'+(x+g/2)+'" y="'+y(v)+'" width="'+Math.max(1,bw-g)+'" height="'+Math.max(0,y(0)-y(v))+'" fill="'+col+'"><title>'+esc(p.t)+' · '+CM[cm].l+': '+ff(v)+'</title></rect>';
+  o+='<rect data-k="'+esc(p.k)+'" x="'+x+'" y="'+m.t+'" width="'+bw+'" height="'+ih+'" fill="transparent" style="cursor:pointer"/>';
+  if(p.k===cur)o+='<line x1="'+(x+bw/2)+'" x2="'+(x+bw/2)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih+6)+'" stroke="var(--hot)" stroke-width="2"/>';
+  if(i%every===0&&x+bw/2<W-m.r-34)o+='<text x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="'+(i===0&&bw<60?'start':'middle')+'"'+(p.k===cur?' style="fill:var(--hot);font-weight:600"':'')+'>'+esc(W<520?p.l.split(' · ')[0]:p.l)+'</text>'});
+ o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(m.t+ih)+'" y2="'+(m.t+ih)+'" stroke="var(--soft)"/>';s.innerHTML=o}
+// Per period: spend, quantity, revenue, spend as % of revenue, CAC (spend / quantity)
+function renderKpi(cp){const el=$('ckpi');if(!el)return;if(!cp.pers.length){el.innerHTML='';return}
+ const cur=pkey(today,st.view).k,sum=o=>cp.pers.reduce((a,p)=>a+(o[p.k]||0),0),S=sum(cp.tot),Q=sum(cp.sales),V=sum(cp.rev);
+ const pct=(sp,rv)=>rv>0?(Math.round(sp/rv*1000)/10).toLocaleString('en-ZA')+'%':'–',cac=(sp,q)=>q>=1?RF(sp/q):'–';
+ const row=(l,fn,tot,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+l+'</td>'+cp.pers.map(p=>'<td'+(p.k===cur?' class="cur"':'')+'>'+fn(p.k)+'</td>').join('')+'<td><b>'+tot+'</b></td></tr>';
+ el.innerHTML='<table class="kpit" style="margin-top:4px"><thead><tr><th>'+esc(st.view[0].toUpperCase()+st.view.slice(1))+'</th>'+cp.pers.map(p=>'<th'+(p.k===cur?' class="cur"':'')+'>'+esc(p.l.split(' · ')[0])+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+
+  row('Marketing spend',k=>R(cp.tot[k]||0),R(S))+row('Quantity',k=>nQ(cp.sales[k]),nQ(Q))+row('Revenue',k=>R(cp.rev[k]||0),R(V))+
+  row('Marketing spend % of revenue',k=>pct(cp.tot[k]||0,cp.rev[k]||0),pct(S,V),'k2')+row('CAC (spend ÷ quantity)',k=>cac(cp.tot[k]||0,cp.sales[k]||0),cac(S,Q),'k2')+'</tbody></table>'}
+function renderLegend(cp){if(CM[st.cm]&&st.cm!=='spend'){const src=st.cm==='sales'?cp.sales:cp.rev,t=Object.values(src).reduce((a,b)=>a+b,0);$('legend').innerHTML='<span><i style="background:'+CM[st.cm].c+'"></i>'+CM[st.cm].l+' '+(st.cm==='sales'?nQ(t):R(t))+'</span>';return}const r=Object.values(cp.rev).reduce((a,b)=>a+b,0);$('legend').innerHTML=CATS.filter(c=>cp.spend[c.k]).map(c=>'<span><i style="background:'+c.c+'"></i>'+esc(c.l)+' '+R(Object.values(cp.spend[c.k]).reduce((a,b)=>a+b,0))+'</span>').join('')+(r?'<span><i style="background:var(--ink);height:3px;vertical-align:3px;width:16px"></i>Revenue '+R(r)+'</span>':'')}
 function renderGrid(cp){const cur=pkey(today,st.view).k,cls=k=>(k===cur?'cur ':'')+(k===st.per?'sel':''),cnt=(k,kind)=>(cp.due[k]||[]).filter(d=>d.it.kind===kind);
  let h='<thead><tr><th>Category</th>'+cp.pers.map(p=>'<th class="col '+cls(p.k)+'" data-k="'+esc(p.k)+'" title="'+esc(p.t)+'">'+esc(p.l)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
  for(const c of CATS){if(!cp.spend[c.k])continue;const row=cp.spend[c.k];h+='<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+c.c+';margin-right:6px"></i>'+esc(c.l)+'</td>'+cp.pers.map(p=>'<td class="'+cls(p.k)+'">'+(row[p.k]?R(row[p.k]):'')+'</td>').join('')+'<td>'+R(Object.values(row).reduce((a,b)=>a+b,0))+'</td></tr>'}
@@ -644,10 +671,10 @@ function renderNew(){const f=$('newform');if(!st.showNew){f.hidden=true;return}f
   if(!o.name||!o.launch){$('n-err').textContent='Add a name and a launch date.';return}if(!ong&&(!o.end||o.end<=o.launch)){$('n-err').textContent='The end date must be after the launch date.';return}
   const t=st.tpls.get($('n-tpl')?.value||''),x=t?fromTemplate(t,o):fromPreset(o);if($('n-type').value==='bau'){x.type='bau';x.prep=0;x.launchWeeks=0;x.prof=Object.fromEntries(CATS.map(c=>[c.k,'even']))}else{if(!x.type)x.type='launch';const T=TIERS[$('n-tier').value];if(T){x.tier=+$('n-tier').value;x.prep=T.prep;x.launchWeeks=T.lw;if(!t&&!(x.items||[]).length)x.items=T.items.map(i=>({id:uid(),kind:i.kind,cat:i.cat,t:i.t,off:i.w*7,s:'Not started'}))}}if($('n-brand').value)x.brand=$('n-brand').value;st.tab='overview';st.vtab='initiatives';x.id=uid();st.inits.set(x.id,x);st.sel=x.id;st.showNew=false;st.per=pkey(P(x.launch),st.view).k;save(x.id);render(true);setTimeout(()=>{$('editor').scrollIntoView({block:'start'})},0)}}
 function render(full){st.lost=lostMap();renderTop();const list=visible(),cp=compute(list,st.view);
- $('ctitle').textContent=st.sel==='all'?'Spend by '+st.view+', all initiatives':'Spend by '+st.view+': '+(list[0]?.name||'');
+ const cml=(CM[st.cm]||CM.spend).l;$('ctitle').textContent=st.sel==='all'?cml+' by '+st.view+', all initiatives':cml+' by '+st.view+': '+(list[0]?.name||'');for(const b of document.querySelectorAll('#cmodes button'))b.setAttribute('aria-pressed',String(b.dataset.cm===(CM[st.cm]?st.cm:'spend')));$('svg').setAttribute('aria-label',cml+' by '+st.view);
  $('cnote').textContent=cp.pers.length?cp.pers[0].t+' to '+cp.pers.at(-1).t:'';
- renderFigs(list,cp);renderChart(cp);renderLegend(cp);renderGrid(cp);renderDetail(cp);renderNext(list);renderNew();if(full!==false)renderEditor();
- try{localStorage.setItem('mp-view',st.view);localStorage.setItem('mp-sel',st.sel);localStorage.setItem('mp-tab',st.vtab);localStorage.setItem('mp-yt',st.yt);localStorage.setItem('mp-yr',String(st.yr))}catch(e){}}
+ renderFigs(list,cp);st.cp=cp;renderChart(cp);renderLegend(cp);renderKpi(cp);renderGrid(cp);renderDetail(cp);renderNext(list);renderNew();if(full!==false)renderEditor();
+ try{localStorage.setItem('mp-view',st.view);localStorage.setItem('mp-cm',st.cm||'spend');localStorage.setItem('mp-sel',st.sel);localStorage.setItem('mp-tab',st.vtab);localStorage.setItem('mp-yt',st.yt);localStorage.setItem('mp-yr',String(st.yr))}catch(e){}}
 st.cp=()=>compute(visible(),st.view);
 window.mpExport=()=>JSON.stringify([...st.inits.values()]);
 
@@ -661,6 +688,8 @@ async function remove(id){const x=st.inits.get(id),rec=st.saving.get(id);if(rec&
 
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;st.per=null;render(false)};
 $('pick').onchange=e=>{st.sel=e.target.value;st.per=null;render()};
+$('cmodes').onclick=e=>{const b=e.target.closest('button[data-cm]');if(!b)return;st.cm=b.dataset.cm;render(false)};
+try{st.cm=localStorage.getItem('mp-cm')||'spend'}catch(e){st.cm='spend'}
 $('pickb').onclick=()=>pickOpen($('pickp').hidden);
 $('pickp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.psel){st.sel=b.dataset.psel;st.per=null;if(st.sel!=='all')st.vtab='initiatives';pickOpen(false,true);render();return}
@@ -682,6 +711,15 @@ $('calcsv').onclick=()=>{const t=$('cal'),txt=[...t.rows].map(r=>[...r.cells].ma
 $('print').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='closesum'){$('print').hidden=true;document.body.classList.remove('printing');return}if(b.dataset.act==='sumhtml'){const x=st.inits.get(st.sel);if(!x)return;const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+esc(x.name)+'</title><style>'+css+' .noprint{display:none}</style></head><body><main class="band"><section class="card">'+summaryHTML(x)+'</section></main></body></html>';download((x.name||'plan').replace(/[^a-z0-9]+/gi,'-')+'-summary.html',html,b);return}
  if(b.dataset.act==='print'){document.body.classList.add('printing');try{window.print()}catch(_){}setTimeout(()=>document.body.classList.remove('printing'),500)}});
 $('newbtn').onclick=()=>{st.newProp=null;st.showNew=true;render(false);$('newform').scrollIntoView({block:'nearest'})};
+function tipHTML(cp,k){const p=cp.pers.find(p=>p.k===k);if(!p)return'';const sp=cp.tot[k]||0,q=cp.sales[k]||0,rv=cp.rev[k]||0;
+ const cats=CATS.map(c=>[c,cp.spend[c.k]?.[k]||0]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
+ return'<b>'+esc(p.t)+'</b><table>'+cats.map(([c,v])=>'<tr><td><i style="background:'+c.c+'"></i>'+esc(c.l)+'</td><td>'+RF(v)+'</td></tr>').join('')+
+  '<tr class="t"><td>Marketing spend</td><td>'+RF(sp)+'</td></tr><tr><td>Quantity</td><td>'+nQ(q)+'</td></tr><tr><td>Revenue</td><td>'+RF(rv)+'</td></tr>'+
+  '<tr class="m"><td>Spend % of revenue</td><td>'+(rv>0?(Math.round(sp/rv*1000)/10).toLocaleString('en-ZA')+'%':'–')+'</td></tr><tr class="m"><td>CAC</td><td>'+(q>=1?RF(sp/q):'–')+'</td></tr></table>'}
+$('svg').onmousemove=e=>{const k=e.target.closest('[data-k]')?.dataset.k,t=$('ctip');if(!k||!st.cp){t.hidden=true;return}
+ if(t.dataset.k!==k){t.innerHTML=tipHTML(st.cp,k);t.dataset.k=k}t.hidden=false;const f=$('fig').getBoundingClientRect(),x=e.clientX-f.left,y=e.clientY-f.top,w=t.offsetWidth,h=t.offsetHeight;
+ t.style.left=Math.max(4,x+16+w>f.width?x-16-w:x+16)+'px';t.style.top=Math.max(4,Math.min(y-h/2,f.height-h-4))+'px'};
+$('svg').onmouseleave=()=>{$('ctip').hidden=true;$('ctip').dataset.k=''};
 $('svg').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.per=st.per===k?null:k;render(false)}};
 $('cal').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.per=st.per===k?null:k;render(false)}};
 $('copy').onclick=async()=>{const t=$('cal'),txt=[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim()).join('\t')).join('\n');try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy as table',1600)};
