@@ -1084,7 +1084,7 @@ function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
  db.collection('partners').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.partners=m;if(st.loaded)render()},()=>{});
  db.collection('templates').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.tpls=m;if(st.loaded)render()},()=>{});
  db.collection('initiatives').onSnapshot(snap=>{clearTimeout(timer);st.loaded=true;const next=new Map();
-  for(const d of snap.docs){const v=d.data();next.set(d.id,{...JSON.parse(JSON.stringify(v)),id:d.id})}
+  for(const d of snap.docs){const v=d.data(),o={...JSON.parse(JSON.stringify(v)),id:d.id};if(o.bv||o.bopts){const nm=optName(o,bvOf(o));if(nm&&nm!==o.name)o.name=nm}next.set(d.id,o)}
   for(const[id,x]of st.inits){const rec=st.saving.get(id);if(rec&&(rec.pending||rec.busy))next.set(id,x)}
   st.inits=next;if(!snap.docs.length&&!snap.metadata?.fromCache&&!st.showNew){st.showNew=true}
   $('sub').textContent='Spend, content and martech by week, month and fiscal quarter. Saved for everyone with access.';render()},err=>{clearTimeout(timer);$('sub').textContent='Could not load saved initiatives: '+(err?.message||'error')})})();
