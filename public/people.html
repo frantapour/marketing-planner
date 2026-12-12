@@ -35,7 +35,7 @@ td.act button{min-height:36px;padding:4px 10px;font-size:14px}
 </style>
 </head>
 <body>
-<header><h1>Marketing planner</h1><div><span id="me"></span> · <a href="/">Back to planner</a> · <a href="/logout">Sign out</a></div></header>
+<header><h1>Marketing planner</h1><div><span id="me"></span> · <a href="/">Back to planner</a> · <a href="/history" id="histlink" hidden>History</a> · <a href="/logout">Sign out</a></div></header>
 <main>
 <section id="people" hidden>
  <h2>People</h2>
@@ -114,7 +114,7 @@ $('rows').onchange=async e=>{const s=e.target.closest('select[data-role]');if(!s
 $('pw').onsubmit=async e=>{e.preventDefault();
  try{await api('/api/password','POST',{current:$('pw-cur').value,password:$('pw-new').value});$('pw').reset();$('pw-user').value=me.email;say('pwmsg','Password changed. Other devices are signed out.',true)}catch(err){say('pwmsg',err.message)}};
 (async()=>{me=await api('/api/me');$('me').textContent=me.name||me.email;$('pw-user').value=me.email;
- if(me.role==='admin'){$('people').hidden=false;load().catch(err=>say('pmsg',err.message))}})();
+ if(me.role==='admin'){$('people').hidden=false;$('histlink').hidden=false;load().catch(err=>say('pmsg',err.message))}})();
 </script>
 </body>
 </html>

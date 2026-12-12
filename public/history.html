@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing planner: history</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0f1a20);--card:light-dark(#fff,#16252d);--ink:light-dark(#13242e,#e7f0f4);--mute:light-dark(#4a5d68,#a9bcc6);--line:light-dark(#c9d6dd,#2c3f49);--hot:#e0186a;--ok:light-dark(#0b6b3a,#7fe0a8);--bad:light-dark(#b0103a,#ff8fae);--hi:light-dark(#fff4d6,#3a3216)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+header a{color:inherit}
+main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:19px;margin:0}
+p{margin:0;color:var(--mute)}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-weight:500;font-size:14px}
+input,select,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:transparent;color:inherit}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+button.small{min-height:36px;padding:4px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.diff td{background:var(--hi)}
+.tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.msg{min-height:1.5em;font-weight:500}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<header><h1>Marketing planner: history</h1><div><a href="/">Back to planner</a> · <a href="/people">People</a> · <a href="/logout">Sign out</a></div></header>
+<main>
+<section>
+ <h2>See the plans at a past time</h2>
+ <p>Pick a date and time to see how every plan looked then, compared with now. You can put everything back to that moment, or just one item. Restoring is saved as a new change, so you can undo it too.</p>
+ <form id="atf">
+  <label>Date<input type="date" id="d" required></label>
+  <label>Time<input type="time" id="t" required step="60"></label>
+  <button class="primary">Show plans then</button>
+ </form>
+ <p id="since" style="font-size:14px"></p>
+ <p class="msg" id="amsg" role="status"></p>
+ <div id="atres" hidden>
+  <div class="bar"><strong id="atsum"></strong><span style="flex:1"></span><label style="display:flex;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="onlydiff" checked style="min-height:auto"> Only show differences</label><button id="restoreall" class="primary">Restore everything to this time</button></div>
+  <div class="table" style="margin-top:12px"><table><thead><tr><th>Item</th><th>Then</th><th>Now</th><th></th></tr></thead><tbody id="atrows"></tbody></table></div>
+ </div>
+</section>
+<section>
+ <h2>Recent changes</h2>
+ <p>Every saved change, newest first. Undo puts that one item back as it was just before the change.</p>
+ <p class="msg" id="cmsg" role="status"></p>
+ <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Change</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
+ <div><button id="more" hidden>Show older changes</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=d=>new Date(d).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const R=v=>'R'+Math.round(v||0).toLocaleString('en-ZA');
+async function api(path,method='GET',data){
+ const r=await fetch(path,{method,credentials:'same-origin',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+ if(r.status===401){location.href='/';throw new Error('Signed out')}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j;
+}
+function say(id,text,ok){const m=$(id);m.textContent=text;m.className='msg '+(ok?'ok':'bad')}
+function desc(s){if(!s)return'<span class="muted">Not there</span>';let h='<strong>'+esc(s.label)+'</strong>';
+ if(s.budget!=null)h+='<br><span style="color:var(--mute);font-size:14px">'+R(s.budget)+' · '+esc(s.version)+' · '+esc(s.status)+(s.launch?' · starts '+esc(s.launch):'')+(s.hidden?' · hidden':'')+'</span>';return h}
+let atISO=null;
+function atTime(){return new Date($('d').value+'T'+$('t').value)}
+$('atf').onsubmit=async e=>{e.preventDefault();const dt=atTime();if(isNaN(dt)){say('amsg','Pick a date and time.');return}
+ if(dt>new Date()){say('amsg','Pick a time in the past.');return}
+ try{const r=await api('/api/history/at?t='+encodeURIComponent(dt.toISOString()));atISO=r.at;show(r);say('amsg','',true)}catch(err){$('atres').hidden=true;atISO=null;say('amsg',err.message.replace(/starts on (\S+)\./,(m,t)=>'starts on '+when(t)+'.'))}};
+let lastAt=null;
+function show(r){lastAt=r;$('atres').hidden=false;const only=$('onlydiff').checked,rows=r.diff.filter(d=>!only||!d.same);
+ $('atsum').textContent=r.changed?r.changed+' item'+(r.changed>1?'s are':' is')+' different now from '+when(r.at)+'.':'Nothing has changed since '+when(r.at)+'.';
+ $('restoreall').hidden=!r.changed;
+ $('atrows').innerHTML=rows.length?rows.map(d=>'<tr'+(d.same?'':' class="diff"')+'><td><span class="tag">'+esc(d.kind)+'</span></td><td>'+desc(d.then)+'</td><td>'+desc(d.now)+'</td><td>'+(d.same?'<span style="color:var(--mute)">Same</span>':'<button class="small" data-one="'+esc(d.path)+'">Restore this</button>')+'</td></tr>').join(''):'<tr><td colspan="4">No differences.</td></tr>'}
+$('onlydiff').onchange=()=>lastAt&&show(lastAt);
+$('restoreall').onclick=async()=>{if(!atISO)return;if(!confirm('Put every plan, template, partner and setting back to how it was on '+when(atISO)+'?\n\nChanges made since then are replaced. This is saved as a new change, so you can undo it from Recent changes or by restoring to a later time.'))return;
+ try{const r=await api('/api/history/restore','POST',{t:atISO});say('amsg',r.restored+' item'+(r.restored===1?'':'s')+' restored to '+when(atISO)+'.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
+$('atrows').onclick=async e=>{const b=e.target.closest('button[data-one]');if(!b||!atISO)return;if(!confirm('Restore this item to how it was on '+when(atISO)+'?'))return;
+ try{await api('/api/history/restore','POST',{t:atISO,path:b.dataset.one});say('amsg','Restored.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
+async function refreshAt(){if(!atISO)return;try{show(await api('/api/history/at?t='+encodeURIComponent(atISO)))}catch{}}
+let oldest=null;
+async function loadChanges(reset){try{const r=await api('/api/history?limit=100'+(reset||!oldest?'':'&before='+oldest));
+ const html=r.changes.map(c=>'<tr><td class="num">'+when(c.at)+'</td><td>'+esc(c.by||'')+'</td><td><span class="tag">'+esc(c.kind)+'</span> '+esc(c.label)+(c.version&&c.version!=='Base'?' <span style="color:var(--mute)">('+esc(c.version)+')</span>':'')+'</td><td>'+esc(c.change)+(c.note&&c.note!=='starting point'?'<br><span style="color:var(--mute);font-size:14px">'+esc(c.note.replace(/restored to (\S+)/,(m,t)=>'restored to '+when(t)))+'</span>':'')+'</td><td>'+(c.change==='starting point'?'':'<button class="small" data-undo="'+c.rev+'">Undo</button>')+'</td></tr>').join('');
+ if(reset||!oldest)$('crows').innerHTML=html||'<tr><td colspan="5">No changes yet.</td></tr>';else $('crows').insertAdjacentHTML('beforeend',html);
+ if(r.first){$('since').textContent='History is kept from '+when(r.first)+'.';$('d').min=r.first.slice(0,10)}
+ if(r.changes.length)oldest=r.changes.at(-1).rev;$('more').hidden=!r.more}catch(err){say('cmsg',err.message)}}
+$('more').onclick=()=>loadChanges(false);
+$('crows').onclick=async e=>{const b=e.target.closest('button[data-undo]');if(!b)return;if(!confirm('Undo this change? The item goes back to how it was just before it.'))return;
+ try{const r=await api('/api/history/restore','POST',{rev:+b.dataset.undo});say('cmsg',r.restored?'Undone: '+r.label+' is back as it was.':'Nothing to undo: it already matches.',true);oldest=null;loadChanges(true);refreshAt()}catch(err){say('cmsg',err.message)}};
+(()=>{const n=new Date(Date.now()-3600e3),p=v=>String(v).padStart(2,'0');$('d').value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());$('t').value=p(n.getHours())+':'+p(n.getMinutes());$('d').max=new Date().toISOString().slice(0,10)})();
+loadChanges(true);
+</script>
+</body>
+</html>

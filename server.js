@@ -12,9 +12,11 @@ const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const HIST_FILE = path.join(DATA_DIR, 'history.jsonl');
 const SEED_FILE = path.join(__dirname, 'seed', 'initial-data.json');
 const PAGE_FILE = path.join(__dirname, 'public', 'index.html');
 const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
+const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 // Admins named here are always admins. Each sets a password once at /setup with the setup code.
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 const SETUP_CODE = process.env.SETUP_CODE || process.env.APP_PASSWORD || '';
@@ -67,10 +69,51 @@ function saveStoreNow() {
     }
   }
 }
-function put(p, data, by) {
-  store.docs[p] = { data, updatedAt: new Date().toISOString(), by, rev: ++store.rev };
+function put(p, data, by, note) {
+  const old = store.docs[p];
+  if (old && JSON.stringify(old.data) === JSON.stringify(data)) return store.rev; // nothing changed
+  const at = new Date().toISOString();
+  store.docs[p] = { data, updatedAt: at, by, rev: ++store.rev };
+  logChange({ rev: store.rev, at, by, path: p, data, ...(note ? { note } : {}) });
   saveStore();
   return store.rev;
+}
+
+// ---------- history ----------
+// history.jsonl: one line per saved change, { rev, at, by, path, data, note? }, oldest first.
+// The first time it is created, the current state is written as a starting point.
+function logChange(e) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSync(HIST_FILE, JSON.stringify(e) + '\n'); }
+if (!fs.existsSync(HIST_FILE)) {
+  const docs = Object.entries(store.docs).sort((a, b) => a[1].rev - b[1].rev);
+  fs.writeFileSync(HIST_FILE, docs.map(([k, d]) => JSON.stringify({ rev: d.rev, at: d.updatedAt, by: d.by || '', path: k, data: d.data, note: 'starting point' })).join('\n') + (docs.length ? '\n' : ''));
+  console.log('History started with', docs.length, 'documents');
+}
+const toIso = v => { const d = new Date(v || ''); return isNaN(d) ? null : d.toISOString(); };
+function readHistory() {
+  return fs.readFileSync(HIST_FILE, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+// state of every document at a moment (ISO time): last change at or before it
+function stateAt(hist, t) {
+  const out = {};
+  for (const e of hist) if (e.at <= t) out[e.path] = e.data;
+  return out;
+}
+const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types' }[p]) || p;
+const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting' }[p.split('/')[0]] || 'Item');
+function summary(p, d) {
+  const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
+  if (d && p.startsWith('initiatives/')) Object.assign(o, { budget: +d.budget || 0, status: d.status || 'Draft', type: d.type === 'bau' ? 'BAU' : 'Launch', version: d.scen || 'Base', launch: d.launch || '', hidden: !!d.hidden });
+  return o;
+}
+function restoreTo(target, paths, by, note) {
+  let n = 0;
+  for (const p of paths) {
+    const want = target[p] === undefined ? null : target[p], cur = store.docs[p] ? store.docs[p].data : null;
+    if (JSON.stringify(want) === JSON.stringify(cur)) continue;
+    if (want === null && !store.docs[p]) continue;
+    put(p, want, by, note); n++;
+  }
+  return n;
 }
 
 // ---------- people ----------
@@ -249,6 +292,55 @@ const server = http.createServer(async (req, res) => {
       const bad = pwProblem(String(d.password || '')); if (bad) return json(res, 400, { error: bad });
       setPw(users[me], String(d.password)); saveUsers();
       return send(res, 200, JSON.stringify({ ok: true }), 'application/json; charset=utf-8', { 'Set-Cookie': sessionCookie(req, me) });
+    }
+
+    // --- history (admins only) ---
+    if (p === '/history') return isAdmin(me) ? html(res, 200, fs.readFileSync(HIST_PAGE)) : redirect(res, '/');
+    if (p.startsWith('/api/history')) {
+      if (!isAdmin(me)) return json(res, 403, { error: 'Only admins can see history.' });
+      const hist = readHistory(), firstAt = hist.reduce((m, e) => (!m || e.at < m ? e.at : m), null);
+      const tooEarly = t => firstAt && t < firstAt ? 'History starts on ' + firstAt + '. Pick a later time.' : '';
+      if (p === '/api/history' && m === 'GET') {
+        const before = +url.searchParams.get('before') || Infinity, limit = Math.min(500, +url.searchParams.get('limit') || 100);
+        const prev = {}, rows = [];
+        for (const e of hist) { rows.push({ rev: e.rev, at: e.at, by: e.by, note: e.note || '', ...summary(e.path, e.data || prev[e.path]), change: e.note === 'starting point' ? 'starting point' : e.data == null ? 'deleted' : prev[e.path] == null ? 'created' : 'changed' }); prev[e.path] = e.data; }
+        const list = rows.filter(r => r.rev < before).reverse().slice(0, limit);
+        return json(res, 200, { changes: list, more: rows.filter(r => r.rev < before).length > limit, first: firstAt });
+      }
+      if (p === '/api/history/at' && m === 'GET') {
+        const t = toIso(url.searchParams.get('t'));
+        if (!t) return json(res, 400, { error: 'Pick a date and time.' });
+        if (tooEarly(t)) return json(res, 400, { error: tooEarly(t), firstAt });
+        const then = stateAt(hist, t), paths = new Set([...Object.keys(then), ...Object.keys(store.docs)]), diff = [];
+        for (const k of paths) {
+          const a = then[k] == null ? null : then[k], b = store.docs[k] ? store.docs[k].data : null;
+          if (a == null && b == null) continue;
+          diff.push({ then: a == null ? null : summary(k, a), now: b == null ? null : summary(k, b), same: JSON.stringify(a) === JSON.stringify(b), path: k, kind: kindOf(k) });
+        }
+        diff.sort((x, y) => (x.kind + (x.then || x.now).label).localeCompare(y.kind + (y.then || y.now).label));
+        return json(res, 200, { at: t, diff, changed: diff.filter(d => !d.same).length });
+      }
+      if (p === '/api/history/restore' && m === 'POST') {
+        const d = await body(req) || {};
+        fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'before-restore-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'));
+        const olds = fs.readdirSync(DATA_DIR).filter(f => f.startsWith('before-restore-')).sort();
+        while (olds.length > 20) fs.unlinkSync(path.join(DATA_DIR, olds.shift()));
+        if (d.rev) { // undo one change: put that document back as it was just before it
+          const e = hist.find(x => x.rev === +d.rev);
+          if (!e) return json(res, 404, { error: 'Change not found.' });
+          let before = null; for (const x of hist) { if (x.rev >= e.rev) break; if (x.path === e.path) before = x.data; }
+          const n = restoreTo({ [e.path]: before }, [e.path], me, 'undo of change ' + e.rev);
+          return json(res, 200, { restored: n, label: labelOf(e.path, before || e.data) });
+        }
+        const t = toIso(d.t);
+        if (!t) return json(res, 400, { error: 'Pick a date and time.' });
+        if (tooEarly(t)) return json(res, 400, { error: tooEarly(t) });
+        const then = stateAt(hist, t), paths = d.path ? [String(d.path)] : [...new Set([...Object.keys(then), ...Object.keys(store.docs)])];
+        if (paths.some(x => !PATH_RE.test(x))) return json(res, 400, { error: 'Bad path.' });
+        const n = restoreTo(then, paths, me, 'restored to ' + t);
+        return json(res, 200, { restored: n });
+      }
+      return json(res, 405, { error: 'Method not allowed.' });
     }
 
     // --- people (admins only) ---

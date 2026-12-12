@@ -57,7 +57,7 @@ const lastBody = s.lastIndexOf('</body>');
 s = s.slice(0, lastBody) + `<script>
 fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(me=>{if(!me)return;
  const w=document.getElementById('who'),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- w.innerHTML=e(me.name||me.email)+' · <a href="/people">'+(me.role==='admin'?'People':'Password')+'</a> · <a href="/api/export">Export</a> · <a href="/logout">Sign out</a>';
+ w.innerHTML=e(me.name||me.email)+' · '+(me.role==='admin'?'<a href="/people">People</a> · <a href="/history">History</a>':'<a href="/people">Password</a>')+' · <a href="/api/export">Export</a> · <a href="/logout">Sign out</a>';
  if(me.role==='viewer'){const bn=document.getElementById('banner');bn.hidden=false;bn.textContent='View only: you can look around, but changes are not saved. Ask an admin for edit access.';
   const nb=document.getElementById('newbtn');if(nb)nb.hidden=true}
 });

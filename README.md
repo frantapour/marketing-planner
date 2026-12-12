@@ -33,6 +33,15 @@ Everyone signs in with their own email and password and sees the same plans.
 - No email is sent by the app: admins share links themselves.
 - Each saved change records who made it.
 
+## History and undo (admins)
+
+- Every saved change is kept in `history.jsonl` on the volume, with the time and who made it.
+- **History** in the planner header (admins only) shows recent changes, each with **Undo**.
+- Pick a date and time to see every plan as it was then next to how it is now, and restore one
+  item or everything. A restore is saved as a new change, so it can be undone too.
+- Before each restore the server saves a copy of the data (`before-restore-*.json`, last 20 kept).
+- History starts when this feature was first deployed; earlier times cannot be shown.
+
 Run one replica only: the data file sits on one volume.
 The server keeps a daily copy of plans and people (the last 14 days) on the volume.
 "Export data" in the page header downloads everything as JSON.
