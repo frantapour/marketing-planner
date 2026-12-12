@@ -95,7 +95,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
 
  <div data-p="plan" hidden>
   <div class="kpis" id="pkpi"></div>
-  <div class="row"><button id="addline">Add a line</button><button id="pcsv">Download CSV</button><span class="grow"></span><span class="small soft">Type the cost of each line per month. Cost per thousand uses the line's audience.</span></div>
+  <div class="row"><button id="addline">Add a line</button><button id="pcsv">Download CSV</button><span class="grow"></span><span class="small soft">Type the cost of each line per month. Target audience is your target market (areas and segment) who use the medium. Cost per thousand is the average monthly cost per 1 000 of it.</span></div>
   <div class="tw"><table id="ptab"><thead id="phead"></thead><tbody id="prows"></tbody><tfoot id="pfoot"></tfoot></table></div>
   <h3>Compared with the initiative's budget</h3>
   <div class="tw" style="max-height:none"><table><thead id="chead"></thead><tbody id="crows"></tbody></table></div>
@@ -119,7 +119,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
 <script>
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const N=(v,d=0)=>v==null||v===''||isNaN(v)?'–':Number(v).toLocaleString('en-ZA',{maximumFractionDigits:d,minimumFractionDigits:d}).replace(/,/g,' ').replace(/ /g,' ');
+const N=(v,d=0)=>v==null||v===''||isNaN(v)?'–':Number(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}).replace(/,/g,' ').replace(/ /g,' ');
 const R=v=>v==null?'–':(v<-.5?'−R'+N(-v):'R'+N(Math.abs(v)<.5?0:v)),P=v=>v==null?'–':N(v,1)+'%';
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const ms=(a,b)=>{const o=[];if(!a||!b||a>b)return o;let [y,m]=a.split('-').map(Number);for(let i=0;i<60;i++){const k=y+'-'+String(m).padStart(2,'0');o.push(k);if(k===b)break;m++;if(m>12){m=1;y++}}return o};
@@ -209,15 +209,20 @@ $('mrows').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const
 
 /* ---------- Plan ---------- */
 const lineTot=l=>Object.entries(l.cost||{}).filter(([k])=>pms().includes(k)).reduce((s,[,v])=>s+(+v||0),0);
+// Target market: households in the plan's areas (all scored areas if none picked) x the share of the plan's segment that uses the medium (BrandMapp).
+function tmBase(){const p=plan(),objs=p.areas.map(areaObj).filter(Boolean);return objs.length?{n:objs.reduce((s,o)=>s+(+o.hh||0),0),where:'your '+objs.length+' area'+(objs.length>1?'s':'')}:{n:D.prov.reduce((s,o)=>s+(+o.hh||0),0),where:'all scored areas (no areas picked)'}}
+function tmShare(l){const v=D.veh.find(x=>x.n===l.v);const sv=v&&segVals(v,plan().seg||'te');return sv&&sv.a!=null?sv.a:null}
+function tmAud(l){if(l.ta)return{n:l.ta,how:'typed'};const sh=tmShare(l);if(sh==null)return null;const b=tmBase();return{n:Math.round(b.n*sh/100),how:N(sh,1)+'% of '+N(b.n)+' target households in '+b.where}}
+function lineCpm(l){const on=pms().filter(k=>+l.cost?.[k]),t=on.reduce((s,k)=>s+(+l.cost[k]||0),0),a=tmAud(l)?.n||l.aud;return on.length&&a?{v:t/on.length/(a/1000),m:on.length,a}:null}
 const pms=()=>ms(plan().from,plan().to);
 function initSpend(){const p=plan(),x=p.init&&st.docs.get('initiatives/'+p.init);if(!x)return null;const sp=x.spendShape||{},spl=x.split||{},tot=Object.values(spl).reduce((s,v)=>s+(+v||0),0)||100;
  const o={};for(const k of pms()){const t=+sp[k]||0;o[k]={all:t,digital:t*(+spl.digital||0)/tot,trad:t*(+spl.trad||0)/tot}}return{x,o}}
 function renderPlan(){const p=plan(),M=pms(),ed=canEdit()?'':' disabled';
- $('phead').innerHTML='<tr><th>Media</th><th>Type</th><th class="n">Audience</th>'+M.map(k=>'<th class="n">'+ml(k)+'</th>').join('')+'<th class="n">Total</th><th class="n">Cost per thousand</th><th></th></tr>';
- $('prows').innerHTML=p.lines.map(l=>{const t=lineTot(l);return '<tr data-id="'+l.id+'"><td><input class="nm" data-f="n" value="'+esc(l.n)+'"'+ed+' aria-label="Media name"></td><td><select data-f="ch"'+ed+' style="min-height:32px;padding:3px 6px">'+['Radio','TV','OOH','Digital','Print','Cinema','Other'].map(c=>'<option'+(c===l.ch?' selected':'')+'>'+c+'</option>').join('')+'</select></td><td><input class="amt" data-f="aud" inputmode="numeric" value="'+(l.aud?N(l.aud):'')+'"'+ed+' aria-label="Audience"></td>'+
-  M.map(k=>'<td><input class="amt" data-m="'+k+'" inputmode="numeric" value="'+(l.cost?.[k]?N(l.cost[k]):'')+'"'+ed+' aria-label="'+esc(l.n)+' '+ml(k)+'"></td>').join('')+'<td class="n">'+R(t)+'</td><td class="n">'+(l.aud&&t?R(t/(l.aud/1000)):'–')+'</td><td>'+(canEdit()?'<button class="sm" data-del="'+l.id+'" aria-label="Remove '+esc(l.n)+'">Remove</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="'+(M.length+6)+'" class="soft">No lines yet. Add media from step 2, or add a line.</td></tr>';
+ $('phead').innerHTML='<tr><th>Media</th><th>Type</th><th class="n">Audience (all)</th><th class="n" title="Target households who use this medium">Target audience</th>'+M.map(k=>'<th class="n">'+ml(k)+'</th>').join('')+'<th class="n">Total</th><th class="n" title="Average monthly cost (months with spend) per 1 000 target audience">Cost per thousand a month</th><th></th></tr>';
+ $('prows').innerHTML=p.lines.map(l=>{const t=lineTot(l);return '<tr data-id="'+l.id+'"><td><input class="nm" data-f="n" value="'+esc(l.n)+'"'+ed+' aria-label="Media name"></td><td><select data-f="ch"'+ed+' style="min-height:32px;padding:3px 6px">'+['Radio','TV','OOH','Digital','Print','Cinema','Other'].map(c=>'<option'+(c===l.ch?' selected':'')+'>'+c+'</option>').join('')+'</select></td><td><input class="amt" data-f="aud" inputmode="numeric" value="'+(l.aud?N(l.aud):'')+'"'+ed+' aria-label="Audience, all"></td><td>'+(()=>{const ta=tmAud(l);return '<input class="amt" data-f="ta" inputmode="numeric" value="'+(ta?N(ta.n):'')+'" placeholder="Type"'+ed+' title="'+esc(ta?(ta.how==='typed'?'Typed. Clear it to use the target market estimate'+(tmShare(l)!=null?'':' (none for this medium)'):ta.how):'No target market data for this medium: type it')+'" aria-label="Target audience"'+(ta&&ta.how!=='typed'?' style="color:#5b6b7a;font-style:italic"':'')+'>'})()+'</td>'+
+  M.map(k=>'<td><input class="amt" data-m="'+k+'" inputmode="numeric" value="'+(l.cost?.[k]?N(l.cost[k]):'')+'"'+ed+' aria-label="'+esc(l.n)+' '+ml(k)+'"></td>').join('')+'<td class="n">'+R(t)+'</td><td class="n">'+(()=>{const c=lineCpm(l);return c?'<span title="'+esc(R(c.v*c.a/1000)+' a month on average over '+c.m+' month'+(c.m>1?'s':'')+', '+N(c.a)+' target audience')+'">'+R(c.v)+'</span>':'–'})()+'</td><td>'+(canEdit()?'<button class="sm" data-del="'+l.id+'" aria-label="Remove '+esc(l.n)+'">Remove</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="'+(M.length+7)+'" class="soft">No lines yet. Add media from step 2, or add a line.</td></tr>';
  const mt=k=>p.lines.reduce((s,l)=>s+(+l.cost?.[k]||0),0),T=p.lines.reduce((s,l)=>s+lineTot(l),0);
- $('pfoot').innerHTML='<tr><td colspan="3">Total</td>'+M.map(k=>'<td class="n">'+R(mt(k))+'</td>').join('')+'<td class="n">'+R(T)+'</td><td colspan="2"></td></tr>';
+ $('pfoot').innerHTML='<tr><td colspan="4">Total</td>'+M.map(k=>'<td class="n">'+R(mt(k))+'</td>').join('')+'<td class="n">'+R(T)+'</td><td colspan="2"></td></tr>';
  const byCh={};for(const l of p.lines)byCh[l.ch]=(byCh[l.ch]||0)+lineTot(l);
  const is=initSpend(),bud=is?M.reduce((s,k)=>s+is.o[k].all,0):null;
  $('pkpi').innerHTML=[[R(T),'media plan total'],...Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[R(v),c+' ('+(T?N(v/T*100):0)+'%)']),[is?R(bud):'–',is?'initiative budget in these months':'link an initiative to compare']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
@@ -229,7 +234,7 @@ function renderPlan(){const p=plan(),M=pms(),ed=canEdit()?'':' disabled';
  $('crows').innerHTML=h||'<tr><td>Add lines to compare.</td></tr>'}
 const num=s=>{const v=parseFloat(String(s).replace(/[^\d.-]/g,''));return isNaN(v)?null:v};
 $('prows').onchange=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const l=plan().lines.find(x=>x.id===tr.dataset.id),t=e.target;
- if(t.dataset.m){const v=num(t.value);l.cost??={};if(v)l.cost[t.dataset.m]=v;else delete l.cost[t.dataset.m]}else if(t.dataset.f==='aud')l.aud=num(t.value);else if(t.dataset.f==='n'){if(t.value.trim())l.n=t.value.trim()}else if(t.dataset.f==='ch')l.ch=t.value;
+ if(t.dataset.m){const v=num(t.value);l.cost??={};if(v)l.cost[t.dataset.m]=v;else delete l.cost[t.dataset.m]}else if(t.dataset.f==='aud')l.aud=num(t.value);else if(t.dataset.f==='ta'){const v=num(t.value),e=tmAud({...l,ta:null});if(!v||(e&&v===e.n))delete l.ta;else l.ta=v}else if(t.dataset.f==='n'){if(t.value.trim())l.n=t.value.trim()}else if(t.dataset.f==='ch')l.ch=t.value;
  persist();const f=document.activeElement?.dataset;renderPlan();const sel=f&&(f.m?'[data-m="'+f.m+'"]':f.f?'[data-f="'+f.f+'"]':null);if(sel)$('prows').querySelector('tr[data-id="'+l.id+'"] '+sel)?.focus()};
 $('prows').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;plan().lines=plan().lines.filter(l=>l.id!==b.dataset.del);persist();renderPlan()};
 $('addline').onclick=()=>{plan().lines.push({id:uid(),v:'',n:'New line',ch:'Digital',aud:null,cost:{}});persist();renderPlan();$('prows').querySelector('tr:last-child input')?.focus()};
