@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing planner: people and password</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0f1a20);--card:light-dark(#fff,#16252d);--ink:light-dark(#13242e,#e7f0f4);--mute:light-dark(#4a5d68,#a9bcc6);--line:light-dark(#c9d6dd,#2c3f49);--hot:#e0186a;--ok:light-dark(#0b6b3a,#7fe0a8);--bad:light-dark(#b0103a,#ff8fae)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+header a{color:inherit}
+main{max-width:1000px;margin:0 auto;padding:24px;display:grid;gap:24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:19px;margin:0}
+p{margin:0;color:var(--mute)}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-weight:500;font-size:14px}
+input,select,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:transparent;color:inherit}
+select option{background:var(--card)}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.act{display:flex;gap:6px;flex-wrap:wrap}
+td.act button{min-height:36px;padding:4px 10px;font-size:14px}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.link{display:grid;gap:8px;padding:14px;border:2px solid var(--hot);border-radius:10px}
+.link input{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.msg{min-height:1.5em;font-weight:500}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header><h1>Marketing planner</h1><div><span id="me"></span> · <a href="/">Back to planner</a> · <a href="/logout">Sign out</a></div></header>
+<main>
+<section id="people" hidden>
+ <h2>People</h2>
+ <p>Add someone, then copy their link and send it to them. The link lets them choose a password and works once, for 7 days.</p>
+ <form id="add">
+  <label>Email<input type="email" id="a-email" required autocomplete="off"></label>
+  <label>Name<input id="a-name" autocomplete="off"></label>
+  <label>Access<select id="a-role"><option value="editor">Can edit</option><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
+  <button class="primary">Add person</button>
+ </form>
+ <div id="linkbox" class="link" hidden>
+  <strong id="linkfor"></strong>
+  <input id="link" readonly aria-label="Sign-in link">
+  <div><button id="copy" type="button">Copy link</button></div>
+ </div>
+ <p class="msg" id="pmsg" role="status"></p>
+ <div class="table"><table><thead><tr><th>Person</th><th>Access</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p style="font-size:14px">Can edit: change plans. View only: see plans, change nothing. Admin: also manage people.</p>
+</section>
+<section>
+ <h2>Your password</h2>
+ <form id="pw">
+  <input type="email" id="pw-user" autocomplete="username" hidden readonly>
+  <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
+  <label>New password (10+ characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
+  <button class="primary">Change password</button>
+ </form>
+ <p class="msg" id="pwmsg" role="status"></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ROLE={admin:'Admin',editor:'Can edit',viewer:'View only'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=d=>d?new Date(d).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never';
+let me=null;
+async function api(path,method='GET',data){
+ const r=await fetch(path,{method,credentials:'same-origin',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+ if(r.status===401){location.href='/';throw new Error('Signed out')}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j;
+}
+function say(id,text,ok){const m=$(id);m.textContent=text;m.className='msg '+(ok?'ok':'bad')}
+function showLink(who,link){$('linkbox').hidden=false;$('linkfor').textContent='Link for '+who+'. Copy it now: it is shown only once.';$('link').value=link;$('link').focus();$('link').select()}
+function status(u){
+ if(u.disabled)return'<span class="tag">Access off</span>';
+ if(u.active)return'<span class="tag">Active</span>';
+ return u.linkPending?'<span class="tag">Link sent, no password yet</span>':'<span class="tag">Needs a link</span>';
+}
+async function load(){
+ const {users}=await api('/api/users');
+ $('rows').innerHTML=users.map(u=>{
+  const self=u.email===me.email,locked=u.fixed||self;
+  const roleSel=locked?ROLE[u.role]:`<select data-role="${esc(u.email)}" aria-label="Access for ${esc(u.email)}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===u.role?' selected':''}>${v}</option>`).join('')}</select>`;
+  const acts=[];
+  if(!u.disabled)acts.push(`<button data-link="${esc(u.email)}">${u.active?'Reset link':'New link'}</button>`);
+  if(!locked)acts.push(`<button data-off="${esc(u.email)}" data-v="${u.disabled?0:1}">${u.disabled?'Turn access on':'Turn access off'}</button>`);
+  if(!locked)acts.push(`<button data-del="${esc(u.email)}">Remove</button>`);
+  return`<tr><td><strong>${esc(u.name||u.email)}</strong>${u.name?'<br><span style="color:var(--mute);font-size:14px">'+esc(u.email)+'</span>':''}${u.fixed?'<br><span style="color:var(--mute);font-size:13px">Set in Railway</span>':''}</td><td>${roleSel}</td><td>${status(u)}</td><td>${when(u.lastLogin)}</td><td class="act">${acts.join('')}</td></tr>`;
+ }).join('');
+}
+$('add').onsubmit=async e=>{e.preventDefault();
+ try{const r=await api('/api/users','POST',{email:$('a-email').value,name:$('a-name').value,role:$('a-role').value});
+  showLink(r.user.name||r.user.email,r.link);say('pmsg','Added '+r.user.email+'.',true);$('add').reset();load()}catch(err){say('pmsg',err.message)}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);say('pmsg','Link copied.',true)}catch{$('link').select();say('pmsg','Press Ctrl+C to copy the selected link.',true)}};
+$('rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ try{
+  if(b.dataset.link){if(!confirm('Make a new link for '+b.dataset.link+'? Any older link stops working. Their current password keeps working until they use the new link.'))return;
+   const r=await api('/api/users/'+encodeURIComponent(b.dataset.link)+'/link','POST');showLink(r.user.name||r.user.email,r.link)}
+  if(b.dataset.off){const off=b.dataset.v==='1';if(off&&!confirm('Turn off access for '+b.dataset.off+'? They are signed out at once.'))return;
+   await api('/api/users/'+encodeURIComponent(b.dataset.off),'PATCH',{disabled:off});say('pmsg',(off?'Access turned off for ':'Access turned on for ')+b.dataset.off+'.',true)}
+  if(b.dataset.del){if(!confirm('Remove '+b.dataset.del+' from the planner? Their plans stay.'))return;
+   await api('/api/users/'+encodeURIComponent(b.dataset.del),'DELETE');say('pmsg','Removed '+b.dataset.del+'.',true)}
+  load()}catch(err){say('pmsg',err.message)}};
+$('rows').onchange=async e=>{const s=e.target.closest('select[data-role]');if(!s)return;
+ try{await api('/api/users/'+encodeURIComponent(s.dataset.role),'PATCH',{role:s.value});say('pmsg','Access changed for '+s.dataset.role+'.',true);load()}catch(err){say('pmsg',err.message);load()}};
+$('pw').onsubmit=async e=>{e.preventDefault();
+ try{await api('/api/password','POST',{current:$('pw-cur').value,password:$('pw-new').value});$('pw').reset();$('pw-user').value=me.email;say('pwmsg','Password changed. Other devices are signed out.',true)}catch(err){say('pwmsg',err.message)}};
+(async()=>{me=await api('/api/me');$('me').textContent=me.name||me.email;$('pw-user').value=me.email;
+ if(me.role==='admin'){$('people').hidden=false;load().catch(err=>say('pmsg',err.message))}})();
+</script>
+</body>
+</html>

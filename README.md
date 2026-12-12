@@ -2,12 +2,14 @@
 
 Wetility's marketing planner: initiatives and business as usual, budgets and spending gates,
 revenue and funnel, target audiences, content and martech, suppliers and partners.
-Everyone with the team password sees and edits the same plans.
+Everyone signs in with their own email and password and sees the same plans.
 
 ## How it runs
 
-- `server.js` is a small Node server with no dependencies. It serves the page, checks the
-  team password and stores all plans in one JSON file.
+- `server.js` is a small Node server with no dependencies. It serves the page, signs people in
+  and stores all plans in one JSON file and all people in another.
+- `pages.js` has the sign-in, admin setup and set-password pages.
+- `public/people.html` is where admins add people and everyone can change their password.
 - `public/index.html` is the planner page.
 - `seed/initial-data.json` holds the plans the server starts with the first time, when it has
   no data file yet. After that it is never read again.
@@ -17,21 +19,31 @@ Everyone with the team password sees and edits the same plans.
 | Setting | Value |
 |---|---|
 | Volume | mounted at `/data` (plans are saved here) |
-| `APP_PASSWORD` | the team password |
+| `ADMIN_EMAILS` | admin emails, comma separated. They are always admins. |
+| `SETUP_CODE` | lets an admin in `ADMIN_EMAILS` choose a first password at `/setup` (falls back to `APP_PASSWORD`) |
 | `DATA_DIR` | `/data` |
-| `SESSION_SECRET` | optional; a long random value. Changing it signs everyone out. |
+| `SESSION_SECRET` | a long random value. Changing it signs everyone out. |
+
+## People and access
+
+- Admins open **People** in the planner header, add an email and an access level, and send the
+  person the link shown. The link works once, for 7 days, and lets them choose a password.
+- Access levels: **Can edit**, **View only** (sees plans, saves nothing), **Admin** (also manages people).
+- Forgot password: an admin makes a new link. Turning access off signs the person out at once.
+- No email is sent by the app: admins share links themselves.
+- Each saved change records who made it.
 
 Run one replica only: the data file sits on one volume.
-The server keeps a daily copy of the data (the last 14 days) on the volume.
+The server keeps a daily copy of plans and people (the last 14 days) on the volume.
 "Export data" in the page header downloads everything as JSON.
 
 ## Run it locally
 
 ```
-APP_PASSWORD=choose-one node server.js
+ADMIN_EMAILS=you@example.com SETUP_CODE=choose-one node server.js
 ```
 
-Then open http://localhost:3000. Data goes to `./data/` (ignored by git).
+Then open http://localhost:3000/setup to set your password. Data goes to `./data/` (ignored by git).
 
 ## Update the page from the claude.ai version
 

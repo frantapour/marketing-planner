@@ -1,83 +1,122 @@
-// Marketing planner server: serves the planner page and stores its data.
+// Marketing planner server: serves the planner page, signs people in and stores the plans.
 // No dependencies: Node's built-in http, fs and crypto only.
-// Data lives in one JSON file on a Railway volume (DATA_DIR, default ./data).
+// Plans live in planner-data.json and people in users.json, both on a Railway volume (DATA_DIR).
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const pages = require('./pages');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SEED_FILE = path.join(__dirname, 'seed', 'initial-data.json');
 const PAGE_FILE = path.join(__dirname, 'public', 'index.html');
-const PASSWORD = process.env.APP_PASSWORD || '';
-const SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update('mp:' + PASSWORD).digest('hex');
+const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
+// Admins named here are always admins. Each sets a password once at /setup with the setup code.
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+const SETUP_CODE = process.env.SETUP_CODE || process.env.APP_PASSWORD || '';
+const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const COOKIE = 'mp_session';
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 14;
+const LINK_DAYS = 7;
 const MAX_BODY = 2 * 1024 * 1024;
 const PATH_RE = /^(initiatives|templates|partners|attributes|settings)\/[A-Za-z0-9_-]{1,64}$/;
+const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
+const ROLES = ['admin', 'editor', 'viewer'];
 
-if (!PASSWORD) console.warn('APP_PASSWORD is not set: the planner is open to anyone with the link.');
+if (!ADMIN_EMAILS.length) console.warn('ADMIN_EMAILS is not set: nobody can set up the first admin.');
+if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET is not set: everyone is signed out on each restart.');
 
-// ---------- storage ----------
-// docs: path -> { data, updatedAt, rev } ; deleted docs keep { data:null } so pollers see the delete.
-let store = { rev: 0, docs: {} };
-function load() {
-  try {
-    store = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    console.log('Loaded', Object.keys(store.docs).length, 'documents, rev', store.rev);
-    return;
-  } catch (e) {
-    if (e.code !== 'ENOENT') { console.error('Could not read data file:', e.message); process.exit(1); }
-  }
-  try {
-    const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
-    const now = new Date().toISOString();
-    for (const [p, data] of Object.entries(seed)) {
-      if (!PATH_RE.test(p)) continue;
-      store.rev++;
-      store.docs[p] = { data, updatedAt: now, rev: store.rev };
-    }
-    console.log('Seeded', Object.keys(store.docs).length, 'documents from seed file');
-  } catch (e) {
-    console.log('No seed file, starting empty');
-  }
-  persistNow();
+// ---------- files ----------
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT') return null; console.error('Could not read', file, e.message); process.exit(1); }
+}
+function writeJson(file, obj) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(file + '.tmp', JSON.stringify(obj));
+  fs.renameSync(file + '.tmp', file);
+}
+
+// ---------- plans ----------
+// docs: path -> { data, updatedAt, by, rev } ; deleted docs keep { data:null } so pollers see the delete.
+let store = readJson(DATA_FILE);
+if (store) console.log('Loaded', Object.keys(store.docs).length, 'documents, rev', store.rev);
+else {
+  store = { rev: 0, docs: {} };
+  const seed = readJson(SEED_FILE) || {};
+  const now = new Date().toISOString();
+  for (const [p, data] of Object.entries(seed)) if (PATH_RE.test(p)) store.docs[p] = { data, updatedAt: now, by: 'seed', rev: ++store.rev };
+  console.log('Seeded', store.rev, 'documents');
+  saveStoreNow();
 }
 let timer = null;
-function persist() { clearTimeout(timer); timer = setTimeout(persistNow, 300); }
-function persistNow() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, DATA_FILE);
-  // keep a daily copy for recovery
-  const day = new Date().toISOString().slice(0, 10);
-  const bak = path.join(DATA_DIR, 'backup-' + day + '.json');
+function saveStore() { clearTimeout(timer); timer = setTimeout(saveStoreNow, 300); }
+function saveStoreNow() {
+  writeJson(DATA_FILE, store);
+  const day = new Date().toISOString().slice(0, 10), bak = path.join(DATA_DIR, 'backup-' + day + '.json');
   if (!fs.existsSync(bak)) {
     fs.copyFileSync(DATA_FILE, bak);
-    const old = fs.readdirSync(DATA_DIR).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
-    while (old.length > 14) fs.unlinkSync(path.join(DATA_DIR, old.shift()));
+    if (fs.existsSync(USERS_FILE)) fs.copyFileSync(USERS_FILE, path.join(DATA_DIR, 'users-backup-' + day + '.json'));
+    for (const pre of ['backup-', 'users-backup-']) {
+      const old = fs.readdirSync(DATA_DIR).filter(f => f.startsWith(pre) && /\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+      while (old.length > 14) fs.unlinkSync(path.join(DATA_DIR, old.shift()));
+    }
   }
 }
-function put(p, data) {
-  store.rev++;
-  store.docs[p] = { data, updatedAt: new Date().toISOString(), rev: store.rev };
-  persist();
+function put(p, data, by) {
+  store.docs[p] = { data, updatedAt: new Date().toISOString(), by, rev: ++store.rev };
+  saveStore();
   return store.rev;
 }
 
+// ---------- people ----------
+// users: email -> { name, role, hash, salt, sv, created, lastLogin, link:{hash,exp}, disabled }
+let users = readJson(USERS_FILE) || {};
+for (const e of ADMIN_EMAILS) {
+  if (!users[e]) users[e] = { name: '', role: 'admin', sv: 1, created: new Date().toISOString() };
+  users[e].role = 'admin'; users[e].disabled = false;
+}
+writeJson(USERS_FILE, users);
+const saveUsers = () => writeJson(USERS_FILE, users);
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+function hashPw(pw, salt) { return crypto.scryptSync(pw, salt, 64, { N: 16384 }).toString('hex'); }
+function checkPw(u, pw) {
+  if (!u || !u.hash) { hashPw(pw, 'x'); return false; } // same work either way
+  const a = Buffer.from(hashPw(pw, u.salt), 'hex'), b = Buffer.from(u.hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function setPw(u, pw) { u.salt = crypto.randomBytes(16).toString('hex'); u.hash = hashPw(pw, u.salt); u.sv = (u.sv || 0) + 1; delete u.link; }
+function pwProblem(pw) { return pw.length < 10 ? 'Use at least 10 characters.' : pw.length > 200 ? 'That password is too long.' : ''; }
+function newLink(u) { const t = crypto.randomBytes(32).toString('base64url'); u.link = { hash: sha(t), exp: Date.now() + LINK_DAYS * 864e5 }; return t; }
+function byLink(t) {
+  if (!t) return null;
+  const h = sha(t);
+  for (const [email, u] of Object.entries(users)) if (u.link && u.link.hash === h && u.link.exp > Date.now() && !u.disabled) return [email, u];
+  return null;
+}
+const isAdmin = e => users[e] && users[e].role === 'admin' && !users[e].disabled;
+const publicUser = (email, u) => ({ email, name: u.name || '', role: u.role, active: !!u.hash, disabled: !!u.disabled, created: u.created, lastLogin: u.lastLogin || null, linkPending: !!(u.link && u.link.exp > Date.now()), fixed: ADMIN_EMAILS.includes(email) });
+
 // ---------- sessions ----------
-function sign(v) { return crypto.createHmac('sha256', SECRET).update(v).digest('base64url'); }
-function makeToken() { const exp = Date.now() + SESSION_DAYS * 864e5; return exp + '.' + sign(String(exp)); }
-function validToken(t) {
-  if (!t) return false;
-  const [exp, sig] = t.split('.');
-  if (!exp || !sig || +exp < Date.now()) return false;
-  const want = sign(exp);
-  return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
+const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
+function makeToken(email) {
+  const v = Buffer.from(email).toString('base64url') + '.' + (Date.now() + SESSION_DAYS * 864e5) + '.' + users[email].sv;
+  return v + '.' + sign(v);
+}
+function whoIs(req) {
+  const t = cookies(req)[COOKIE];
+  if (!t) return null;
+  const parts = t.split('.');
+  if (parts.length !== 4) return null;
+  const v = parts.slice(0, 3).join('.'), want = sign(v);
+  if (parts[3].length !== want.length || !crypto.timingSafeEqual(Buffer.from(parts[3]), Buffer.from(want))) return null;
+  const email = Buffer.from(parts[0], 'base64url').toString(), u = users[email];
+  if (!u || u.disabled || !u.hash || +parts[1] < Date.now() || +parts[2] !== u.sv) return null;
+  return email;
 }
 function cookies(req) {
   const out = {};
@@ -87,29 +126,30 @@ function cookies(req) {
   }
   return out;
 }
-function authed(req) { return !PASSWORD || validToken(cookies(req)[COOKIE]); }
-function secure(req) { return (req.headers['x-forwarded-proto'] || '').startsWith('https'); }
+const secure = req => (req.headers['x-forwarded-proto'] || '').startsWith('https');
+const sessionCookie = (req, email) => `${COOKIE}=${makeToken(email)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure(req) ? '; Secure' : ''}`;
 
-// simple login throttle: 10 tries per 15 minutes per address
+// 10 failed tries per 15 minutes, per address and per email
 const tries = new Map();
-function throttled(ip) {
-  const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3);
-  tries.set(ip, t);
-  return t.length >= 10;
-}
+function throttled(...keys) { const now = Date.now(); return keys.some(k => { const t = (tries.get(k) || []).filter(x => now - x < 15 * 60e3); tries.set(k, t); return t.length >= 10; }); }
+function failed(...keys) { for (const k of keys) (tries.get(k) || tries.set(k, []).get(k)).push(Date.now()); }
+const ipOf = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
 // ---------- http helpers ----------
 const SEC_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
+  'Strict-Transport-Security': 'max-age=31536000',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
 };
 function send(res, code, body, type, extra) {
   res.writeHead(code, { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...SEC_HEADERS, ...(extra || {}) });
   res.end(body);
 }
-function json(res, code, obj) { send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8'); }
+const html = (res, code, body, extra) => send(res, code, body, 'text/html; charset=utf-8', extra);
+const json = (res, code, obj) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8');
+const redirect = (res, to, cookie) => send(res, 303, '', 'text/plain', cookie ? { Location: to, 'Set-Cookie': cookie } : { Location: to });
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
@@ -118,79 +158,135 @@ function readBody(req) {
     req.on('error', reject);
   });
 }
+const form = async req => new URLSearchParams(await readBody(req));
+async function body(req) { try { const d = JSON.parse(await readBody(req)); return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch { return null; } }
 function sameOrigin(req) {
   const o = req.headers.origin;
   if (!o) return true;
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function loginPage(msg) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marketing planner: sign in</title>
-<style>:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0f1a20);--ink:light-dark(#13242e,#e7f0f4);--hot:#ff2e7e}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px}
-form{width:min(360px,100%);display:grid;gap:12px}h1{font-size:28px;margin:0 0 4px}input,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px;border:1px solid #9ab}button{background:var(--hot);color:#fff;border:0;font-weight:600;cursor:pointer}.m{color:#c4123f;min-height:1.5em;margin:0}</style></head>
-<body><form method="post" action="/login"><h1>Marketing planner</h1><p style="margin:0">Enter the team password.</p><label>Password<br><input type="password" name="password" autocomplete="current-password" required autofocus style="width:100%"></label><button>Sign in</button><p class="m">${esc(msg || '')}</p></form></body></html>`;
-}
+const linkUrl = (req, t) => (secure(req) ? 'https://' : 'http://') + req.headers.host + '/set-password?t=' + t;
 
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  const p = url.pathname;
+  const p = url.pathname, m = req.method;
   try {
     if (p === '/healthz') return send(res, 200, 'ok');
+    if (m !== 'GET' && m !== 'HEAD' && !sameOrigin(req)) return json(res, 403, { error: 'Wrong origin.' });
 
-    if (p === '/login' && req.method === 'POST') {
-      const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-      if (throttled(ip)) return send(res, 429, loginPage('Too many tries. Wait 15 minutes.'), 'text/html; charset=utf-8');
-      const pw = new URLSearchParams(await readBody(req)).get('password') || '';
-      const a = crypto.createHash('sha256').update(pw).digest(), b = crypto.createHash('sha256').update(PASSWORD).digest();
-      if (!PASSWORD || crypto.timingSafeEqual(a, b)) {
-        tries.delete(ip);
-        const c = `${COOKIE}=${makeToken()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}${secure(req) ? '; Secure' : ''}`;
-        return send(res, 303, '', 'text/plain', { Location: '/', 'Set-Cookie': c });
-      }
-      tries.get(ip).push(Date.now());
-      return send(res, 401, loginPage('Wrong password.'), 'text/html; charset=utf-8');
+    // --- sign in ---
+    if (p === '/login' && m === 'POST') {
+      const f = await form(req), email = (f.get('email') || '').trim().toLowerCase(), pw = f.get('password') || '';
+      if (throttled(ipOf(req), email)) return html(res, 429, pages.login('Too many tries. Wait 15 minutes.', email));
+      const u = users[email];
+      if (!u || u.disabled || !checkPw(u, pw)) { failed(ipOf(req), email); return html(res, 401, pages.login('Wrong email or password.', email)); }
+      u.lastLogin = new Date().toISOString(); saveUsers();
+      return redirect(res, '/', sessionCookie(req, email));
     }
-    if (p === '/logout') {
-      return send(res, 303, '', 'text/plain', { Location: '/', 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0` });
+    if (p === '/logout') return redirect(res, '/', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+
+    // --- first admin password, with the setup code ---
+    if (p === '/setup') {
+      if (m === 'GET') return html(res, 200, pages.setup(''));
+      const f = await form(req), email = (f.get('email') || '').trim().toLowerCase(), code = f.get('code') || '', pw = f.get('password') || '';
+      if (throttled(ipOf(req), 'setup')) return html(res, 429, pages.setup('Too many tries. Wait 15 minutes.'));
+      const okCode = SETUP_CODE && sha(code) === sha(SETUP_CODE);
+      if (!okCode || !ADMIN_EMAILS.includes(email) || users[email].hash) { failed(ipOf(req), 'setup'); return html(res, 401, pages.setup('That did not work. Check the email and setup code. If this admin already has a password, sign in instead.')); }
+      const bad = pwProblem(pw); if (bad) return html(res, 400, pages.setup(bad));
+      setPw(users[email], pw); users[email].lastLogin = new Date().toISOString(); saveUsers();
+      return redirect(res, '/', sessionCookie(req, email));
     }
 
-    if (!authed(req)) {
+    // --- invite and reset links ---
+    if (p === '/set-password') {
+      const t = url.searchParams.get('t') || '';
+      const hit = byLink(t);
+      if (!hit) return html(res, 400, pages.message('This link has expired or was already used. Ask your admin for a new one.'));
+      const [email, u] = hit;
+      if (m === 'GET') return html(res, 200, pages.setPassword(email, u.name, t, ''));
+      const pw = (await form(req)).get('password') || '';
+      const bad = pwProblem(pw); if (bad) return html(res, 400, pages.setPassword(email, u.name, t, bad));
+      setPw(u, pw); u.lastLogin = new Date().toISOString(); saveUsers();
+      return redirect(res, '/', sessionCookie(req, email));
+    }
+
+    // --- everything below needs a signed-in person ---
+    const me = whoIs(req);
+    if (!me) {
       if (p.startsWith('/api/')) return json(res, 401, { error: 'Sign in again.' });
-      return send(res, 200, loginPage(), 'text/html; charset=utf-8');
+      return html(res, 200, pages.login('', ''));
     }
+    const role = users[me].role;
 
-    if (p === '/' || p === '/index.html') {
-      return send(res, 200, fs.readFileSync(PAGE_FILE), 'text/html; charset=utf-8');
+    if (p === '/' || p === '/index.html') return html(res, 200, fs.readFileSync(PAGE_FILE));
+    if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
+    if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
+
+    if (p === '/api/changes' && m === 'GET') {
+      const since = Math.max(0, +url.searchParams.get('since') || 0), changes = [];
+      for (const [k, d] of Object.entries(store.docs)) if (d.rev > since) changes.push({ path: k, data: d.data, updatedAt: d.updatedAt, by: d.by || '' });
+      return json(res, 200, { rev: store.rev, changes });
     }
-
-    // GET /api/changes?since=N -> every doc changed after rev N
-    if (p === '/api/changes' && req.method === 'GET') {
-      const since = Math.max(0, +url.searchParams.get('since') || 0);
-      const changes = [];
-      for (const [k, d] of Object.entries(store.docs)) if (d.rev > since) changes.push({ path: k, data: d.data, updatedAt: d.updatedAt });
-      return json(res, 200, { rev: store.rev, full: since === 0, changes });
-    }
-
     if (p.startsWith('/api/doc/')) {
-      if (!sameOrigin(req)) return json(res, 403, { error: 'Wrong origin.' });
       const docPath = decodeURIComponent(p.slice(9));
       if (!PATH_RE.test(docPath)) return json(res, 400, { error: 'Bad path.' });
-      if (req.method === 'PUT') {
-        let data;
-        try { data = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'Not JSON.' }); }
-        if (!data || typeof data !== 'object' || Array.isArray(data)) return json(res, 400, { error: 'Expected an object.' });
-        return json(res, 200, { rev: put(docPath, data) });
-      }
-      if (req.method === 'DELETE') return json(res, 200, { rev: put(docPath, null) });
-      if (req.method === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
+      if (m === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
+      if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
+      if (m === 'PUT') { const d = await body(req); return d ? json(res, 200, { rev: put(docPath, d, me) }) : json(res, 400, { error: 'Expected an object.' }); }
+      if (m === 'DELETE') return json(res, 200, { rev: put(docPath, null, me) });
       return json(res, 405, { error: 'Method not allowed.' });
     }
-
-    if (p === '/api/export' && req.method === 'GET') {
+    if (p === '/api/export' && m === 'GET') {
       const out = {};
       for (const [k, d] of Object.entries(store.docs)) if (d.data) out[k] = d.data;
       return send(res, 200, JSON.stringify(out, null, 1), 'application/json; charset=utf-8', { 'Content-Disposition': 'attachment; filename="planner-export.json"' });
+    }
+    if (p === '/api/password' && m === 'POST') {
+      const d = await body(req) || {};
+      if (throttled(ipOf(req), me)) return json(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+      if (!checkPw(users[me], String(d.current || ''))) { failed(ipOf(req), me); return json(res, 400, { error: 'Your current password is wrong.' }); }
+      const bad = pwProblem(String(d.password || '')); if (bad) return json(res, 400, { error: bad });
+      setPw(users[me], String(d.password)); saveUsers();
+      return send(res, 200, JSON.stringify({ ok: true }), 'application/json; charset=utf-8', { 'Set-Cookie': sessionCookie(req, me) });
+    }
+
+    // --- people (admins only) ---
+    if (p === '/api/users' || p.startsWith('/api/users/')) {
+      if (!isAdmin(me)) return json(res, 403, { error: 'Only admins can manage people.' });
+      if (p === '/api/users' && m === 'GET') return json(res, 200, { users: Object.entries(users).map(([e, u]) => publicUser(e, u)).sort((a, b) => a.email.localeCompare(b.email)) });
+      if (p === '/api/users' && m === 'POST') {
+        const d = await body(req) || {}, email = String(d.email || '').trim().toLowerCase(), role = ROLES.includes(d.role) ? d.role : 'editor';
+        if (!EMAIL_RE.test(email)) return json(res, 400, { error: 'Enter a valid email.' });
+        if (users[email]) return json(res, 400, { error: 'That person is already on the list.' });
+        users[email] = { name: String(d.name || '').trim().slice(0, 80), role, sv: 1, created: new Date().toISOString(), addedBy: me };
+        const t = newLink(users[email]); saveUsers();
+        return json(res, 200, { user: publicUser(email, users[email]), link: linkUrl(req, t) });
+      }
+      const email = decodeURIComponent(p.slice(11).replace(/\/link$/, '')), u = users[email];
+      if (!u) return json(res, 404, { error: 'No such person.' });
+      const fixed = ADMIN_EMAILS.includes(email);
+      if (p.endsWith('/link') && m === 'POST') {
+        if (u.disabled) return json(res, 400, { error: 'Turn access back on first.' });
+        const t = newLink(u); saveUsers();
+        return json(res, 200, { user: publicUser(email, u), link: linkUrl(req, t) });
+      }
+      if (m === 'PATCH') {
+        const d = await body(req) || {};
+        if (fixed && ((d.role && d.role !== 'admin') || d.disabled)) return json(res, 400, { error: 'This admin is set in Railway (ADMIN_EMAILS) and stays an admin.' });
+        if (email === me && ((d.role && d.role !== 'admin') || d.disabled)) return json(res, 400, { error: 'You cannot remove your own admin access.' });
+        if (d.role && ROLES.includes(d.role)) u.role = d.role;
+        if (typeof d.name === 'string') u.name = d.name.trim().slice(0, 80);
+        if (typeof d.disabled === 'boolean') { u.disabled = d.disabled; u.sv = (u.sv || 0) + 1; if (d.disabled) delete u.link; }
+        saveUsers();
+        return json(res, 200, { user: publicUser(email, u) });
+      }
+      if (m === 'DELETE') {
+        if (fixed || email === me) return json(res, 400, { error: 'You cannot remove this admin.' });
+        delete users[email]; saveUsers();
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 405, { error: 'Method not allowed.' });
     }
 
     return send(res, 404, 'Not found');
@@ -200,8 +296,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-load();
-server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR));
-function shutdown() { clearTimeout(timer); try { persistNow(); } catch (e) { console.error(e); } process.exit(0); }
+server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
+function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
