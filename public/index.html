@@ -400,7 +400,7 @@ const PTYPES=['Agency','Supplier','Partner','Freelancer','Internal team'];
 const ptName=id=>st.partners.get(id)?.name||'';
 const SVW=['Paid media','SEO','Content creation','Production','Design','Copywriting','Influencers','PR','Strategy','Reporting and analytics','Web development','Media buying'];
 const SVPL=['Google','Meta','TikTok','LinkedIn','YouTube','X','Programmatic','Radio','TV','Outdoor','Print','Website','Email','WhatsApp','Several'];
-const SVPAY=['Retainer','Per project','Per result','Hourly','Media spend'];
+const SVPAY=['Retainer','Monthly subscription','Per project','Per result','Hourly','Media spend'];
 // One supplier, several services (what, platform, brands, how paid, spend type). Older records keep "what they do" and brand as one service.
 const svcsOf=p=>Array.isArray(p?.svc)?p.svc:(p&&(p.does||p.brand)?[{id:'main',w:p.does||'',pl:'',br:p.brand?[p.brand]:[],pay:'',cat:''}]:[]);
 const svcL=v=>[v.w,v.pl,(v.br||[]).map(b=>BRANDS[b]||b).join(' and ')].filter(Boolean).join(' · ')||'Service not described';
