@@ -311,8 +311,19 @@ const SEC_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
 };
+// Text bodies over 1 KB go out gzipped when the browser accepts it (the planner page is about 250 KB, a full data load about 80 KB).
+const gzCache = new Map();
 function send(res, code, body, type, extra) {
-  res.writeHead(code, { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...SEC_HEADERS, ...(extra || {}) });
+  const h = { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...SEC_HEADERS, ...(extra || {}) };
+  const ae = (res.req && res.req.headers['accept-encoding']) || '';
+  if (body && !h['Content-Encoding'] && /\bgzip\b/.test(ae) && /^(text\/|application\/json|image\/svg)/.test(h['Content-Type']) && Buffer.byteLength(body) > 1024) {
+    const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+    const key = /^text\/html/.test(h['Content-Type']) && buf.length > 100000 ? buf.length + ':' + buf.subarray(0, 64).toString('hex') + buf.subarray(-64).toString('hex') : null;
+    let gz = key && gzCache.get(key);
+    if (!gz) { gz = zlib.gzipSync(buf, { level: 6 }); if (key) { if (gzCache.size > 8) gzCache.clear(); gzCache.set(key, gz); } }
+    body = gz; h['Content-Encoding'] = 'gzip'; h.Vary = 'Accept-Encoding';
+  }
+  res.writeHead(code, h);
   res.end(body);
 }
 const html = (res, code, body, extra) => send(res, code, body, 'text/html; charset=utf-8', extra);

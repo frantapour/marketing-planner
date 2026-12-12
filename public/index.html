@@ -6,7 +6,7 @@
 <title>Wetility Group Marketing Planner</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A marketing planning tool for launch initiatives. Create an initiative from a proposition preset with a launch date, end date, budget and target, then fine-tune the budget split, spend timing, content needs and martech needs. A stacked spend chart and a calendar grid show spend, content due and martech due per week, month or fiscal quarter, for one initiative or all of them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE work: a planning desk for marketing launches, dense and exact
    IDEA a media flighting chart: spend bars on a calendar, rows of what is due under each period
@@ -1191,7 +1191,7 @@ function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
    if(r.status===401){$('sub').textContent='You are signed out. Reload the page to sign in again.';return}
    if(r.ok){const j=await r.json();if(j.changes.length)apply(j.changes);rev=j.rev}}catch(e){}
   timer=setTimeout(poll,document.hidden?15000:3000)};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rev)poll()});
  const write=async(p,method,data)=>{const r=await fetch('/api/doc/'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:method==='PUT'?JSON.stringify(data):undefined});
   if(r.status===401)throw new Error('Signed out: reload the page to sign in');if(!r.ok)throw new Error('Save failed ('+r.status+')')};
  const db={doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},

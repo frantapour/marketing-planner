@@ -37,7 +37,7 @@ const shim = `function serverDb(){const cache=new Map(),subs=new Set();let rev=0
    if(r.status===401){$('sub').textContent='You are signed out. Reload the page to sign in again.';return}
    if(r.ok){const j=await r.json();if(j.changes.length)apply(j.changes);rev=j.rev}}catch(e){}
   timer=setTimeout(poll,document.hidden?15000:3000)};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rev)poll()});
  const write=async(p,method,data)=>{const r=await fetch('/api/doc/'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:method==='PUT'?JSON.stringify(data):undefined});
   if(r.status===401)throw new Error('Signed out: reload the page to sign in');if(!r.ok)throw new Error('Save failed ('+r.status+')')};
  const db={doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},
@@ -48,6 +48,8 @@ const shim = `function serverDb(){const cache=new Map(),subs=new Set();let rev=0
 must("(async()=>{const use=window.claude&&window.claude.use;if(!use){loadSnapshot('Saving is off in this view. Changes last until you close the page.');return}\n const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n let db=null;try{db=await window.claude.use('db')}catch(e){}\n if(!db){clearTimeout(timer);loadSnapshot('Saving is off in this view (sign in to save). Changes last until you close the page.');return}",
   shim + "(async()=>{const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n const db=await serverDb();\n if(!db){clearTimeout(timer);$('sub').textContent='Could not reach the planner server. Check your connection and reload.';return}");
 
+// 2a. Fonts load without holding up the first paint (the page shows in system fonts for a moment).
+must('<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">', '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">');
 // 2b. Media planner tab (a page of its own on the server).
 must('<button role="tab" data-view="partners">Suppliers and partners</button></div>', '<button role="tab" data-view="partners">Suppliers and partners</button><a href="/media" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Media planner ↗</a></div>');
 // 3. No claude.ai banner on the server; add sign out and a data export link.
