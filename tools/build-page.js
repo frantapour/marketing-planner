@@ -51,7 +51,7 @@ must("(async()=>{const use=window.claude&&window.claude.use;if(!use){loadSnapsho
 // 2a. Fonts load without holding up the first paint (the page shows in system fonts for a moment).
 must('<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">', '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">');
 // 2b. Media planner tab (a page of its own on the server).
-must('<button role="tab" data-view="partners">Suppliers and partners</button></div>', '<button role="tab" data-view="partners">Suppliers and partners</button><a href="/media" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Media planner ↗</a></div>');
+must('<button role="tab" data-view="actuals">Actuals</button></div>', '<button role="tab" data-view="actuals">Actuals</button><a href="/media" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Media planner ↗</a></div>');
 // 3. No claude.ai banner on the server; add sign out and a data export link.
 must("const bn=$('banner');bn.hidden=false;bn.innerHTML=", "const bn=$('banner');bn.hidden=true;bn.innerHTML=");
 must('<button id="newbtn"', '<span id="who" style="align-self:center;font-size:14px"></span> <button id="newbtn"');
