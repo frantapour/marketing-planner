@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing planner: media planner</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--soft:light-dark(#4a6470,#9fbdc9);--panel:light-dark(#fff,#0c2f3d);--line:light-dark(#b9d6e1,#1d4a5b);--hot:#e0186a;--hotbg:light-dark(#ffe0ec,#4a1027);--bar:light-dark(#0e7c9b,#5cc7e6);--bar2:light-dark(#b8c9d1,#3d6474);--ok:light-dark(#0b6b3a,#7fe0a8);--bad:light-dark(#b0103a,#ff8fae)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--ink);color:var(--bg)}
+header a{color:inherit}h1{font-size:21px;margin:0}h2{font-size:18px;margin:0}h3{font-size:15px;margin:0}
+main{max-width:1400px;margin:0 auto;padding:18px 24px 48px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}.card>*,[data-p]{min-width:0}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:13px}
+label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--soft)}
+input,select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:40px}
+input[type=checkbox]{min-height:auto;width:18px;height:18px;padding:0;accent-color:var(--hot)}
+button{cursor:pointer;font-weight:600}button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+button.sm{min-height:32px;padding:3px 9px;font-size:13px}button.on{background:var(--hotbg);border-color:var(--hot)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.grow{flex:1}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--soft)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--hot);color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+thead th{position:sticky;top:0;background:var(--panel);font-size:12px;color:var(--soft);z-index:1}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:var(--hotbg)}tfoot td{font-weight:700;position:sticky;bottom:0;background:var(--panel)}
+td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td input.nm{min-height:32px;padding:3px 6px;width:100%;min-width:150px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:16px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.bar{height:10px;border-radius:3px;background:var(--bar);display:inline-block;vertical-align:middle}.bar.b2{background:var(--bar2)}
+.tag{font-size:12px;padding:0 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--soft)}
+.msg{min-height:1.4em;font-weight:500;font-size:14px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:13px;color:var(--soft);border-left:3px solid var(--line);padding-left:10px}
+</style>
+</head>
+<body>
+<header><h1>Media planner</h1><div><a href="/">Back to planner</a> · <span id="who"></span> <a href="/logout">Sign out</a></div></header>
+<main>
+<section class="card">
+ <div class="row">
+  <label class="grow" style="max-width:300px">Media plan<select id="plan"></select></label>
+  <button id="newplan">New media plan</button>
+  <label class="grow" style="max-width:300px">Name<input id="pname" maxlength="80"></label>
+  <label style="max-width:320px">Initiative it belongs to<select id="pinit"></select></label>
+  <label>Target market (BrandMapp)<select id="pseg"></select></label>
+  <label>From<input type="month" id="pfrom"></label>
+  <label>To<input type="month" id="pto"></label>
+  <button id="delplan" class="sm">Delete plan</button>
+ </div>
+ <p class="msg" id="msg" role="status"></p>
+ <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="areas">1. Areas</button><button role="tab" data-t="media">2. Media</button><button role="tab" data-t="plan">3. Plan and costs</button><button role="tab" data-t="aud">Audience (BrandMapp)</button><button role="tab" data-t="src">Data sources</button></div>
+
+ <div data-p="areas">
+  <div class="two">
+   <div style="display:grid;gap:10px;min-width:0">
+    <div class="row">
+     <div><span class="small soft" style="display:block;font-weight:600">Level</span><div class="seg" id="lvl"></div></div>
+     <label>Province<select id="aprov"><option value="">All</option></select></label>
+     <label class="grow">Search<input id="aq" placeholder="Name or parent"></label>
+     <label>Sort by<select id="asort"><option value="opp">Solar opportunity score</option><option value="nli">Households NLI 7-10</option><option value="t1">Tier 1 areas</option><option value="idx">Solar uptake index</option><option value="hh">Households</option><option value="cr">Credit score</option></select></label>
+    </div>
+    <p class="small soft" id="acount"></p>
+    <div class="tw"><table><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
+   </div>
+   <div class="card" style="align-content:start">
+    <h2>Target areas</h2>
+    <div class="kpis" id="akpi"></div>
+    <div id="alist" class="chips"></div>
+    <h3>Language at home (selected municipalities, Census 2022)</h3>
+    <div id="alang" class="small"></div>
+    <p class="note">Opportunity, NLI 7-10 (households earning about R51 700+ a month) and credit come from GeoTerra 2022 and cover scored areas only. Census, TAM and language figures are by municipality. Areas at different levels can overlap, so totals across levels may double count.</p>
+   </div>
+  </div>
+ </div>
+
+ <div data-p="media" hidden>
+  <div class="row">
+   <div class="chips" id="mch"></div>
+   <label style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" id="mcover" checked> Only media that cover my areas</label>
+   <label class="grow">Search<input id="mq" placeholder="Station, channel, owner, language"></label>
+  </div>
+  <p class="small soft" id="mnote"></p>
+  <div class="tw"><table><thead><tr><th>Media</th><th>Type</th><th>Coverage</th><th>Language</th><th class="n">Audience</th><th class="n" id="mh1">Target market uses it</th><th class="n">Existing solar</th><th class="n">Index</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
+  <p class="note">"Target market uses it" is the share of the chosen BrandMapp target market (households with no solar yet) who use that media; existing solar is the same for homes that already have solar. Index compares the target market with homes that already have solar (100 = same; above 100 = the target market uses it more). Regional stations (*) are a share of people in that province who listen to regional radio. Audience is the vehicle's own measure (see Data sources).</p>
+ </div>
+
+ <div data-p="plan" hidden>
+  <div class="kpis" id="pkpi"></div>
+  <div class="row"><button id="addline">Add a line</button><button id="pcsv">Download CSV</button><span class="grow"></span><span class="small soft">Type the cost of each line per month. Cost per thousand uses the line's audience.</span></div>
+  <div class="tw"><table id="ptab"><thead id="phead"></thead><tbody id="prows"></tbody><tfoot id="pfoot"></tfoot></table></div>
+  <h3>Compared with the initiative's budget</h3>
+  <div class="tw" style="max-height:none"><table><thead id="chead"></thead><tbody id="crows"></tbody></table></div>
+  <p class="note">Media lines count as Digital (Digital channel) or Traditional media (Radio, TV, Out-of-home, Print, Cinema). The initiative's budget is its monthly spend in the planner split by its spend-type percentages.</p>
+ </div>
+
+ <div data-p="aud" hidden>
+  <div class="row">
+   <label>Section<select id="bsec"></select></label>
+   <label class="grow">Question<select id="bq"></select></label>
+   <label>Search questions<input id="bqs" placeholder="e.g. radio, bank, car"></label>
+  </div>
+  <p class="small soft" id="bmeta"></p>
+  <div class="tw"><table><thead id="bhead"></thead><tbody id="brows"></tbody></table></div>
+  <p class="note">BrandMapp 2023 (adults in households earning R10K+ a month with internet). Each pack compares people with no solar yet (target market) with people who already have solar. Questions marked * in BrandMapp are asked only of people who answered a previous question, so they are a share of that group.</p>
+ </div>
+
+ <div data-p="src" hidden><div id="srcs"></div></div>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const N=(v,d=0)=>v==null||v===''||isNaN(v)?'–':Number(v).toLocaleString('en-ZA',{maximumFractionDigits:d,minimumFractionDigits:d}).replace(/,/g,' ').replace(/ /g,' ');
+const R=v=>v==null?'–':(v<-.5?'−R'+N(-v):'R'+N(Math.abs(v)<.5?0:v)),P=v=>v==null?'–':N(v,1)+'%';
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const ms=(a,b)=>{const o=[];if(!a||!b||a>b)return o;let [y,m]=a.split('-').map(Number);for(let i=0;i<60;i++){const k=y+'-'+String(m).padStart(2,'0');o.push(k);if(k===b)break;m++;if(m>12){m=1;y++}}return o};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ml=k=>MN[+k.slice(5)-1]+' '+k.slice(2,4);
+const CH2CAT={Digital:'digital'},catOf=ch=>CH2CAT[ch]||'trad',CATL={digital:'Digital',trad:'Traditional media'};
+const st={tab:'areas',lvl:'muni',docs:new Map(),plan:null,role:'editor',chan:new Set()};
+let D=null,save=null;
+try{const t=localStorage.getItem('mp-media-tab');if(t)st.tab=t;st.cur=localStorage.getItem('mp-media-plan')}catch(e){}
+const LV=[['prov','Province'],['muni','Municipality'],['mp','Main place'],['sp','Sub place'],['sub','Suburb']];
+const rowsOf=l=>{const x=D[l];if(Array.isArray(x))return x;return x._o||(x._o=x.r.map(r=>Object.fromEntries(x.k.map((k,i)=>[k,r[i]]))))};
+const keyOf=(l,a)=>l+'|'+a.n+'|'+(a.up_||a.p);
+const plan=()=>st.plan,canEdit=()=>st.role!=='viewer';
+function msg(t,c){const m=$('msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+async function load(){
+ const [me,ch,dat]=await Promise.all([fetch('/api/me').then(r=>r.ok?r.json():null),fetch('/api/changes?since=0',{cache:'no-store'}).then(r=>r.ok?r.json():null),fetch('/media-data.json').then(r=>r.ok?r.json():null)]);
+ if(!me||!ch||!dat){msg('Could not load. Reload the page or sign in again.','bad');return}
+ st.role=me.role;$('who').textContent=(me.name||me.email)+' ·';D=dat;
+ for(const c of ch.changes)if(c.data)st.docs.set(c.path,c.data);
+ D.muniBy=new Map(D.muni.map(m=>[m.n.toLowerCase(),m]));D.bq=new Map(D.bmq.map(q=>[q.id,q]));
+ $('pseg').innerHTML=D.bseg.map(([k,l])=>'<option value="'+k+'">'+esc(l)+'</option>').join('');
+ $('aprov').innerHTML+= [...new Set(D.prov.map(p=>p.p))].map(p=>'<option>'+esc(p)+'</option>').join('');
+ $('lvl').innerHTML=LV.map(([k,l])=>'<button data-l="'+k+'">'+l+'</button>').join('');
+ const chans=[...new Set(D.veh.map(v=>v.ch))];$('mch').innerHTML=chans.map(c=>'<button class="sm" data-ch="'+esc(c)+'">'+esc(c)+'</button>').join('');
+ const secs=[...new Set(D.bmq.map(q=>q.sec))].sort();$('bsec').innerHTML='<option value="">All sections</option>'+secs.map(s=>'<option>'+esc(s)+'</option>').join('');
+ renderSources();
+ if(!canEdit()){for(const id of ['newplan','delplan','addline'])$(id).hidden=true;msg('View only: you can look around, but changes are not saved.')}
+ pickPlan(st.cur);
+}
+const plans=()=>[...st.docs].filter(([p,d])=>p.startsWith('media/')&&d).map(([p,d])=>({id:p.slice(6),...d})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+const inits=()=>[...st.docs].filter(([p,d])=>p.startsWith('initiatives/')&&d&&!d.hidden).map(([p,d])=>({id:p.slice(12),...d})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+function blank(){return{id:uid(),name:'New media plan',init:'',seg:'te',from:'2026-04',to:'2027-03',areas:[],lines:[]}}
+function pickPlan(id){const all=plans();st.plan=all.find(p=>p.id===id)||all[0]||blank();renderAll()}
+function persist(){if(!canEdit())return;clearTimeout(save);const p=plan();msg('Saving…');save=setTimeout(async()=>{const {id,...d}=p;st.docs.set('media/'+id,d);
+ try{const r=await fetch('/api/doc/media/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw new Error(r.status===401?'You are signed out. Reload to sign in.':'Save failed ('+r.status+')');msg('Saved','ok');renderHead()}catch(e){msg(e.message,'bad')}},500)}
+function renderHead(){const p=plan(),all=plans();if(!all.some(x=>x.id===p.id))all.push(p);
+ $('plan').innerHTML=all.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+esc(x.name||'Untitled')+'</option>').join('');
+ $('pname').value=p.name||'';$('pseg').value=p.seg||'te';$('pfrom').value=p.from||'';$('pto').value=p.to||'';
+ $('pinit').innerHTML='<option value="">Not linked</option>'+inits().map(x=>'<option value="'+x.id+'"'+(x.id===p.init?' selected':'')+'>'+esc(x.name)+(x.scen&&!x.name.includes(x.scen)?' ('+esc(x.scen)+')':'')+'</option>').join('');
+ for(const el of ['pname','pseg','pfrom','pto','pinit'])$(el).disabled=!canEdit();
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===st.tab);
+ for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==st.tab;
+ try{localStorage.setItem('mp-media-tab',st.tab);localStorage.setItem('mp-media-plan',p.id)}catch(e){}}
+function renderAll(){renderHead();if(st.tab==='areas')renderAreas();if(st.tab==='media')renderMedia();if(st.tab==='plan')renderPlan();if(st.tab==='aud')renderAud()}
+
+/* ---------- Areas ---------- */
+function areaRows(){const l=st.lvl,pv=$('aprov').value,q=$('aq').value.trim().toLowerCase(),k=$('asort').value;
+ let r=rowsOf(l).filter(a=>(!pv||a.p===pv)&&(!q||(a.n+' '+(a.up_||'')+' '+(a.d||'')+' '+(a.pc||'')).toLowerCase().includes(q)));
+ return r.sort((a,b)=>(b[k]??-1)-(a[k]??-1))}
+function renderAreas(){const l=st.lvl,p=plan(),sel=new Set(p.areas.map(a=>a.key));
+ for(const b of document.querySelectorAll('#lvl button'))b.setAttribute('aria-pressed',b.dataset.l===l);
+ const muni=l==='muni',rows=areaRows(),show=rows.slice(0,300);
+ $('acount').textContent=rows.length+' areas'+(rows.length>300?', showing the top 300 (search or filter to narrow)':'');
+ $('ahead').innerHTML='<tr><th></th><th>Area</th><th>'+(l==='prov'?'':l==='muni'?'District':l==='sub'?'Postal town':'Municipality')+'</th><th class="n">Households</th><th class="n">NLI 7-10</th><th class="n">Uptake index</th><th class="n">Credit</th><th class="n">Tier 1</th><th class="n">Share of opportunity</th>'+(muni?'<th class="n">Core pool (Census)</th><th class="n">One Bill TAM</th><th>Top language</th><th class="n">Internet</th>':'')+'</tr>';
+ $('arows').innerHTML=show.map(a=>{const k=keyOf(l,a),c=a.c||{};return '<tr'+(sel.has(k)?' class="sel"':'')+'><td><input type="checkbox" data-ak="'+esc(k)+'"'+(sel.has(k)?' checked':'')+(canEdit()?'':' disabled')+' aria-label="Target '+esc(a.n)+'"></td><td>'+esc(a.n)+' <span class="tag">'+esc(a.p)+'</span></td><td class="small soft">'+esc(a.d||a.up_||'')+'</td><td class="n">'+N(a.hh)+'</td><td class="n">'+N(a.nli)+'</td><td class="n">'+N(a.idx)+'</td><td class="n">'+N(a.cr)+'</td><td class="n">'+N(a.t1)+'</td><td class="n">'+P(a.sh)+'</td>'+
+  (muni?'<td class="n">'+N(c.core)+'</td><td class="n" title="'+esc(a.tam?a.tam.name+': own-roof pool '+N(a.tam.ownRoof)+', low-risk credit '+N(a.tam.final):'')+'">'+(a.tam?N(a.tam.final):'–')+'</td><td class="small">'+esc(c.lang||'–')+(c.langSh?' '+N(c.langSh*100)+'%':'')+'</td><td class="n">'+(c.net!=null?N(c.net*100)+'%':'–')+'</td>':'')+'</tr>'}).join('');
+ renderAreaSum()}
+function areaObj(a){const [l,n,up]=a.key.split('|');return rowsOf(l).find(x=>x.n===n&&(x.up_||x.p)===up)}
+function renderAreaSum(){const p=plan(),objs=p.areas.map(a=>({a,o:areaObj(a)})).filter(x=>x.o),sum=k=>objs.reduce((s,x)=>s+(+x.o[k]||0),0);
+ const pv=[...new Set(objs.map(x=>x.o.p))];
+ const munis=new Map();for(const {a,o}of objs){const [l]=a.key.split('|');const m=l==='muni'?o:l==='prov'?null:D.muniBy.get((o.up_||'').toLowerCase());if(m&&m.c)munis.set(m.cg,m)}
+ const tam=[...new Map([...munis.values()].filter(m=>m.tam).map(m=>[m.tam.name,m.tam])).values()].reduce((s,t)=>s+(t.final||0),0);
+ $('akpi').innerHTML=[[objs.length,'areas'],[N(sum('hh')),'households (scored areas)'],[N(sum('nli')),'households NLI 7-10'],[P(sum('sh')),'of national solar opportunity'],[pv.join(', ')||'–','provinces'],[tam?N(tam):'–','One Bill TAM (TAM municipalities)']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
+ $('alist').innerHTML=objs.map(({a,o})=>'<span class="tag">'+esc(o.n)+(canEdit()?' <button class="sm" data-rm="'+esc(a.key)+'" aria-label="Remove '+esc(o.n)+'" style="min-height:22px;padding:0 6px;border:0">×</button>':'')+'</span>').join('')||'<span class="soft small">Tick areas in the table to target them.</span>';
+ const L={};let W=0;for(const m of munis.values()){const w=m.c.hhT||0;W+=w;for(const [k,v]of Object.entries(m.c.langs||{}))L[k]=(L[k]||0)+(v||0)*w}
+ const ls=Object.entries(L).map(([k,v])=>[k,W?v/W*100:0]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=1);
+ $('alang').innerHTML=ls.length?ls.map(([k,v])=>'<div style="display:grid;grid-template-columns:90px 1fr 48px;gap:6px;align-items:center"><span>'+esc(k)+'</span><span><span class="bar" style="width:'+v+'%"></span></span><span class="n" style="text-align:right">'+N(v)+'%</span></div>').join(''):'<span class="soft">Pick municipalities (or areas inside them) to see this.</span>'}
+$('arows').onchange=e=>{const c=e.target.closest('[data-ak]');if(!c)return;const p=plan(),k=c.dataset.ak;p.areas=p.areas.filter(a=>a.key!==k);if(c.checked)p.areas.push({key:k});persist();c.closest('tr').classList.toggle('sel',c.checked);renderAreaSum()};
+$('alist').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;plan().areas=plan().areas.filter(a=>a.key!==b.dataset.rm);persist();renderAreas()};
+$('lvl').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;st.lvl=b.dataset.l;renderAreas()};
+for(const id of ['aprov','asort'])$(id).onchange=renderAreas;$('aq').oninput=renderAreas;
+
+/* ---------- Media ---------- */
+function segVals(v,seg){if(!v.bq)return null;const q=D.bq.get(v.bq[0]);if(!q)return null;const i=v.bq[1],a=q.v[seg]?.[i],b=q.v[seg+'x']?.[i];return{a,b,q,ans:q.a[i]}}
+function renderMedia(){const p=plan(),seg=p.seg||'te',q=$('mq').value.trim().toLowerCase(),cov=$('mcover').checked;
+ const pv=new Set(p.areas.map(a=>areaObj(a)?.p).filter(Boolean)),inPlan=new Set(p.lines.map(l=>l.v));
+ for(const b of document.querySelectorAll('#mch button'))b.classList.toggle('on',st.chan.has(b.dataset.ch));
+ $('mnote').textContent=(pv.size?'Your areas are in '+[...pv].join(', ')+'. ':'No target areas picked yet, so all media are shown. ')+'Target market: '+(D.bseg.find(s=>s[0]===seg)||[])[1]+'.';
+ const rows=D.veh.map(v=>({v,s:segVals(v,seg)})).filter(({v})=>(!st.chan.size||st.chan.has(v.ch))&&(!q||[v.n,v.st,v.own,v.lang,v.cov].join(' ').toLowerCase().includes(q))&&(!cov||!pv.size||!v.pv.length||v.pv.some(x=>pv.has(x))))
+  .sort((a,b)=>(b.s?.a??-1)-(a.s?.a??-1)||(b.v.aud||0)-(a.v.aud||0));
+ $('mh1').textContent='Target market uses it';
+ $('mrows').innerHTML=rows.map(({v,s})=>{const reg=s&&/regional/i.test(s.q.t);return '<tr><td><b>'+esc(v.n)+'</b>'+(v.note?'<div class="small soft">'+esc(v.note)+'</div>':'')+'</td><td class="small">'+esc(v.ch)+'<div class="soft">'+esc(v.st||'')+'</div></td><td class="small">'+esc(v.cov||'')+'</td><td class="small">'+esc(v.lang||'')+'</td><td class="n" title="'+esc((v.am||'')+' · '+(v.src||''))+'">'+(v.aud?N(v.aud):'–')+'<div class="small soft">'+esc((v.am||'').slice(0,26))+'</div></td>'+
+  '<td class="n" title="'+esc(s?s.q.t+' → '+s.ans:'Not in BrandMapp')+'">'+(s&&s.a!=null?'<span class="bar" style="width:'+Math.min(60,s.a*.6)+'px"></span> '+P(s.a)+(reg?'*':''):'–')+'</td><td class="n">'+(s&&s.b!=null?P(s.b):'–')+'</td><td class="n">'+(s&&s.a&&s.b?N(s.a/s.b*100):'–')+'</td>'+
+  '<td>'+(canEdit()?(inPlan.has(v.n)?'<span class="tag">In plan</span>':'<button class="sm" data-add="'+esc(v.n)+'">Add to plan</button>'):'')+'</td></tr>'}).join('')||'<tr><td colspan="9" class="soft">No media match. Clear the filters.</td></tr>'}
+$('mch').onclick=e=>{const b=e.target.closest('[data-ch]');if(!b)return;const c=b.dataset.ch;st.chan.has(c)?st.chan.delete(c):st.chan.add(c);renderMedia()};
+$('mq').oninput=renderMedia;$('mcover').onchange=renderMedia;
+$('mrows').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const v=D.veh.find(x=>x.n===b.dataset.add);plan().lines.push({id:uid(),v:v.n,n:v.n,ch:v.ch,aud:v.aud||null,cost:{}});persist();renderMedia();b.closest('td').innerHTML='<span class="tag">Added</span>'};
+
+/* ---------- Plan ---------- */
+const lineTot=l=>Object.entries(l.cost||{}).filter(([k])=>pms().includes(k)).reduce((s,[,v])=>s+(+v||0),0);
+const pms=()=>ms(plan().from,plan().to);
+function initSpend(){const p=plan(),x=p.init&&st.docs.get('initiatives/'+p.init);if(!x)return null;const sp=x.spendShape||{},spl=x.split||{},tot=Object.values(spl).reduce((s,v)=>s+(+v||0),0)||100;
+ const o={};for(const k of pms()){const t=+sp[k]||0;o[k]={all:t,digital:t*(+spl.digital||0)/tot,trad:t*(+spl.trad||0)/tot}}return{x,o}}
+function renderPlan(){const p=plan(),M=pms(),ed=canEdit()?'':' disabled';
+ $('phead').innerHTML='<tr><th>Media</th><th>Type</th><th class="n">Audience</th>'+M.map(k=>'<th class="n">'+ml(k)+'</th>').join('')+'<th class="n">Total</th><th class="n">Cost per thousand</th><th></th></tr>';
+ $('prows').innerHTML=p.lines.map(l=>{const t=lineTot(l);return '<tr data-id="'+l.id+'"><td><input class="nm" data-f="n" value="'+esc(l.n)+'"'+ed+' aria-label="Media name"></td><td><select data-f="ch"'+ed+' style="min-height:32px;padding:3px 6px">'+['Radio','TV','OOH','Digital','Print','Cinema','Other'].map(c=>'<option'+(c===l.ch?' selected':'')+'>'+c+'</option>').join('')+'</select></td><td><input class="amt" data-f="aud" inputmode="numeric" value="'+(l.aud?N(l.aud):'')+'"'+ed+' aria-label="Audience"></td>'+
+  M.map(k=>'<td><input class="amt" data-m="'+k+'" inputmode="numeric" value="'+(l.cost?.[k]?N(l.cost[k]):'')+'"'+ed+' aria-label="'+esc(l.n)+' '+ml(k)+'"></td>').join('')+'<td class="n">'+R(t)+'</td><td class="n">'+(l.aud&&t?R(t/(l.aud/1000)):'–')+'</td><td>'+(canEdit()?'<button class="sm" data-del="'+l.id+'" aria-label="Remove '+esc(l.n)+'">Remove</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="'+(M.length+6)+'" class="soft">No lines yet. Add media from step 2, or add a line.</td></tr>';
+ const mt=k=>p.lines.reduce((s,l)=>s+(+l.cost?.[k]||0),0),T=p.lines.reduce((s,l)=>s+lineTot(l),0);
+ $('pfoot').innerHTML='<tr><td colspan="3">Total</td>'+M.map(k=>'<td class="n">'+R(mt(k))+'</td>').join('')+'<td class="n">'+R(T)+'</td><td colspan="2"></td></tr>';
+ const byCh={};for(const l of p.lines)byCh[l.ch]=(byCh[l.ch]||0)+lineTot(l);
+ const is=initSpend(),bud=is?M.reduce((s,k)=>s+is.o[k].all,0):null;
+ $('pkpi').innerHTML=[[R(T),'media plan total'],...Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[R(v),c+' ('+(T?N(v/T*100):0)+'%)']),[is?R(bud):'–',is?'initiative budget in these months':'link an initiative to compare']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
+ const mc=(c,k)=>p.lines.filter(l=>catOf(l.ch)===c).reduce((s,l)=>s+(+l.cost?.[k]||0),0);
+ $('chead').innerHTML='<tr><th></th>'+M.map(k=>'<th class="n">'+ml(k)+'</th>').join('')+'<th class="n">Total</th></tr>';
+ const rw=(lab,f,cls)=>'<tr><td'+(cls?' class="'+cls+'"':'')+'>'+lab+'</td>'+M.map(k=>'<td class="n">'+R(f(k))+'</td>').join('')+'<td class="n"><b>'+R(M.reduce((s,k)=>s+f(k),0))+'</b></td></tr>';
+ let h='';for(const c of ['trad','digital']){h+=rw('Media plan: '+CATL[c],k=>mc(c,k));if(is){h+=rw('Initiative budget: '+CATL[c],k=>is.o[k][c],'soft');h+='<tr><td class="soft">Left in budget</td>'+M.map(k=>{const d=is.o[k][c]-mc(c,k);return '<td class="n" style="color:'+(d<0?'var(--bad)':'inherit')+'">'+R(d)+'</td>'}).join('')+'<td class="n">'+R(M.reduce((s,k)=>s+is.o[k][c]-mc(c,k),0))+'</td></tr>'}}
+ if(is)h+=rw('Initiative budget: all spend types',k=>is.o[k].all,'soft');
+ $('crows').innerHTML=h||'<tr><td>Add lines to compare.</td></tr>'}
+const num=s=>{const v=parseFloat(String(s).replace(/[^\d.-]/g,''));return isNaN(v)?null:v};
+$('prows').onchange=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const l=plan().lines.find(x=>x.id===tr.dataset.id),t=e.target;
+ if(t.dataset.m){const v=num(t.value);l.cost??={};if(v)l.cost[t.dataset.m]=v;else delete l.cost[t.dataset.m]}else if(t.dataset.f==='aud')l.aud=num(t.value);else if(t.dataset.f==='n'){if(t.value.trim())l.n=t.value.trim()}else if(t.dataset.f==='ch')l.ch=t.value;
+ persist();const f=document.activeElement?.dataset;renderPlan();const sel=f&&(f.m?'[data-m="'+f.m+'"]':f.f?'[data-f="'+f.f+'"]':null);if(sel)$('prows').querySelector('tr[data-id="'+l.id+'"] '+sel)?.focus()};
+$('prows').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;plan().lines=plan().lines.filter(l=>l.id!==b.dataset.del);persist();renderPlan()};
+$('addline').onclick=()=>{plan().lines.push({id:uid(),v:'',n:'New line',ch:'Digital',aud:null,cost:{}});persist();renderPlan();$('prows').querySelector('tr:last-child input')?.focus()};
+$('pcsv').onclick=()=>{const t=$('ptab'),rows=[...t.rows].map(r=>[...r.cells].map(c=>{const i=c.querySelector('input,select');return '"'+String(i?i.value:c.textContent).trim().replace(/"/g,'""')+'"'}).join(','));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download=(plan().name||'media-plan').replace(/[^\w-]+/g,'-')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+/* ---------- Audience ---------- */
+function bqList(){const s=$('bsec').value,q=$('bqs').value.trim().toLowerCase();return D.bmq.filter(x=>(!s||x.sec===s)&&(!q||(x.t+' '+x.a.join(' ')).toLowerCase().includes(q)))}
+function renderAud(keep){const L=bqList(),cur=$('bq').value;
+ if(!keep){$('bq').innerHTML=L.map(x=>'<option value="'+x.id+'">'+esc(x.id+' · '+x.t)+'</option>').join('');if(L.some(x=>x.id===cur))$('bq').value=cur}
+ const q=D.bq.get($('bq').value);if(!q){$('bhead').innerHTML='';$('brows').innerHTML='<tr><td class="soft">No question matches.</td></tr>';$('bmeta').textContent='';return}
+ const seg=plan().seg||'te',sl=(D.bseg.find(s=>s[0]===seg)||[])[1];$('bmeta').textContent=q.sec+' · sorted by the chosen target market: '+sl;
+ const others=D.bseg.filter(s=>s[0]!==seg);
+ $('bhead').innerHTML='<tr><th>Answer</th><th class="n">Target market</th><th class="n">Existing solar</th><th class="n">Index</th>'+others.map(([k,l])=>'<th class="n" title="'+esc(l)+'">'+esc(l.split(' (')[0].replace(' homeowners',' owners'))+'</th>').join('')+'</tr>';
+ const idx=q.a.map((a,i)=>i).sort((i,j)=>(q.v[seg]?.[j]??-1)-(q.v[seg]?.[i]??-1));
+ $('brows').innerHTML=idx.map(i=>{const a=q.v[seg]?.[i],b=q.v[seg+'x']?.[i];return '<tr><td>'+esc(q.a[i])+'</td><td class="n"><span class="bar" style="width:'+Math.min(120,(a||0)*1.2)+'px"></span> '+P(a)+'</td><td class="n"><span class="bar b2" style="width:'+Math.min(120,(b||0)*1.2)+'px"></span> '+P(b)+'</td><td class="n">'+(a&&b?N(a/b*100):'–')+'</td>'+others.map(([k])=>'<td class="n">'+P(q.v[k]?.[i])+'</td>').join('')+'</tr>'}).join('')}
+$('bsec').onchange=()=>renderAud();$('bqs').oninput=()=>renderAud();$('bq').onchange=()=>renderAud(true);
+
+function renderSources(){$('srcs').innerHTML='<div class="tw" style="max-height:none"><table><thead><tr><th>Source</th><th>Covers</th><th>Latest</th><th>What to use it for</th><th>Cost</th></tr></thead><tbody>'+D.srcs.map(s=>'<tr><td><b>'+esc(s.s)+'</b><div class="small soft">'+esc(s.where||'')+'</div></td><td>'+esc(s.covers||'')+'</td><td>'+esc(s.latest||'')+'</td><td class="small">'+esc(s.use||'')+'</td><td class="small">'+esc(s.cost||'')+'</td></tr>').join('')+'</tbody></table></div>'+
+ '<p class="note" style="margin-top:12px">Loaded into this planner on '+esc(D.built)+': GeoTerra 2022 by province, municipality, main place, sub place and suburb (solar uptake, NLI income, credit); Stats SA Census 2022 by municipality; One Bill TAM v7; media vehicles from the SA media planning database; BrandMapp 2023 Solar target market packs (top-end raw pack, mid-market Packs A, B and C). NLI bands (monthly household income): '+D.nliBands.filter(b=>b.k>=7).map(b=>'NLI '+b.k+' R'+N(b.lo)+(b.hi?'–R'+N(b.hi):'+')).join(', ')+'.</p>'}
+
+/* ---------- Header ---------- */
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;st.tab=b.dataset.t;renderAll()};
+$('plan').onchange=e=>pickPlan(e.target.value);
+$('newplan').onclick=()=>{st.plan=blank();persist();renderAll();$('pname').select()};
+$('delplan').onclick=async()=>{const p=plan();if(!confirm('Delete the media plan "'+p.name+'"? An admin can bring it back from History.'))return;clearTimeout(save);st.docs.delete('media/'+p.id);await fetch('/api/doc/media/'+p.id,{method:'DELETE'});msg('Deleted','ok');pickPlan()};
+$('pname').onchange=e=>{if(e.target.value.trim()){plan().name=e.target.value.trim();persist()}};
+$('pseg').onchange=e=>{plan().seg=e.target.value;persist();renderAll()};
+$('pinit').onchange=e=>{const p=plan();p.init=e.target.value;const x=st.docs.get('initiatives/'+p.init);if(x&&x.launch&&!p.lines.length){p.from=x.launch.slice(0,7);if(x.end)p.to=x.end.slice(0,7)}persist();renderAll()};
+for(const id of ['pfrom','pto'])$(id).onchange=e=>{if(!e.target.value)return;plan()[id==='pfrom'?'from':'to']=e.target.value;persist();renderAll()};
+load();
+</script>
+</body>
+</html>

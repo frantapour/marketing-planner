@@ -48,6 +48,8 @@ const shim = `function serverDb(){const cache=new Map(),subs=new Set();let rev=0
 must("(async()=>{const use=window.claude&&window.claude.use;if(!use){loadSnapshot('Saving is off in this view. Changes last until you close the page.');return}\n const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n let db=null;try{db=await window.claude.use('db')}catch(e){}\n if(!db){clearTimeout(timer);loadSnapshot('Saving is off in this view (sign in to save). Changes last until you close the page.');return}",
   shim + "(async()=>{const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);\n const db=await serverDb();\n if(!db){clearTimeout(timer);$('sub').textContent='Could not reach the planner server. Check your connection and reload.';return}");
 
+// 2b. Media planner tab (a page of its own on the server).
+must('<button role="tab" data-view="partners">Suppliers and partners</button></div>', '<button role="tab" data-view="partners">Suppliers and partners</button><a href="/media" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Media planner ↗</a></div>');
 // 3. No claude.ai banner on the server; add sign out and a data export link.
 must("const bn=$('banner');bn.hidden=false;bn.innerHTML=", "const bn=$('banner');bn.hidden=true;bn.innerHTML=");
 must('<button id="newbtn"', '<span id="who" style="align-self:center;font-size:14px"></span> <button id="newbtn"');

@@ -17,6 +17,10 @@ const SEED_FILE = path.join(__dirname, 'seed', 'initial-data.json');
 const PAGE_FILE = path.join(__dirname, 'public', 'index.html');
 const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
 const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
+const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
+const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
+let mediaGz = null; // gzipped once, on first request
+const zlib = require('zlib');
 // Admins named here are always admins. Each sets a password once at /setup with the setup code.
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 const SETUP_CODE = process.env.SETUP_CODE || process.env.APP_PASSWORD || '';
@@ -25,7 +29,7 @@ const COOKIE = 'mp_session';
 const SESSION_DAYS = 14;
 const LINK_DAYS = 7;
 const MAX_BODY = 2 * 1024 * 1024;
-const PATH_RE = /^(initiatives|templates|partners|attributes|settings)\/[A-Za-z0-9_-]{1,64}$/;
+const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media)\/[A-Za-z0-9_-]{1,64}$/;
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const ROLES = ['admin', 'editor', 'viewer'];
 
@@ -345,6 +349,12 @@ const server = http.createServer(async (req, res) => {
     if (p === '/' || p === '/index.html') return html(res, 200, fs.readFileSync(PAGE_FILE));
     if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
+    if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE));
+    if (p === '/media-data.json') {
+      const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      if (gz) { mediaGz = mediaGz || zlib.gzipSync(fs.readFileSync(MEDIA_DATA)); return send(res, 200, mediaGz, 'application/json; charset=utf-8', { 'Content-Encoding': 'gzip', 'Cache-Control': 'private, max-age=3600', Vary: 'Accept-Encoding' }); }
+      return send(res, 200, fs.readFileSync(MEDIA_DATA), 'application/json; charset=utf-8', { 'Cache-Control': 'private, max-age=3600' });
+    }
 
     if (p === '/api/changes' && m === 'GET') {
       const since = Math.max(0, +url.searchParams.get('since') || 0), changes = [];
