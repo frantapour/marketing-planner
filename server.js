@@ -86,7 +86,7 @@ function put(p, data, by, note) {
 // ---------- budget options ----------
 // An initiative holds its budget options itself: the chosen option's figures on the initiative, the rest in bopts.
 // Plans saved before this kept each budget version as its own initiative linked by sgroup; merge those once.
-const VF = ['spendShape', 'salesShape', 'arpuShape', 'rev', 'split', 'prof', 'budget', 'target'];
+const VF = ['spendShape', 'salesShape', 'arpuShape', 'rev', 'split', 'prof', 'budget', 'target', 'alloc', 'lines'];
 const pickVF = d => { const o = {}; for (const f of VF) if (d[f] !== undefined) o[f] = JSON.parse(JSON.stringify(d[f])); return o; };
 const stripLabel = n => String(n || '').replace(/\s*\([^)]*\)\s*$/, '');
 function mergeVersions() {
