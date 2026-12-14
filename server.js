@@ -30,7 +30,7 @@ const COOKIE = 'mp_session';
 const SESSION_DAYS = 14;
 const LINK_DAYS = 7;
 const MAX_BODY = 2 * 1024 * 1024;
-const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media)\/[A-Za-z0-9_-]{1,64}$/;
+const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media|library)\/[A-Za-z0-9_-]{1,64}$/;
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const ROLES = ['admin', 'editor', 'viewer'];
 
@@ -130,7 +130,7 @@ function stateAt(hist, t) {
   return out;
 }
 const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary' }[p]) || p;
-const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting' }[p.split('/')[0]] || 'Item');
+const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
   if (d && p.startsWith('initiatives/')) Object.assign(o, { budget: +d.budget || 0, status: d.status || 'Draft', type: d.type === 'bau' ? 'BAU' : 'Launch', version: d.bv || d.scen || 'Base', options: d.bopts ? Object.keys(d.bopts).length + 1 : 1, launch: d.launch || '', hidden: !!d.hidden });
@@ -309,7 +309,7 @@ const SEC_HEADERS = {
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Strict-Transport-Security': 'max-age=31536000',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
 };
 // Text bodies over 1 KB go out gzipped when the browser accepts it (the planner page is about 250 KB, a full data load about 80 KB).
 const gzCache = new Map();
