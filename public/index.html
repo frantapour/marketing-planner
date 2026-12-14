@@ -817,9 +817,105 @@ function perfRep(m){const D=repData(m),R=D.rows,P=st.rper==='ytd'?'Y':'M',pl=P==
    '<tr class="tot"><td>Total</td>'+LSTG.map(([f])=>cell(tot,f)).join('')+'<td>'+(tot.p.n&&tot.p.i!=null?pctS(tot.p.i,tot.p.n):'–')+'</td><td>'+(tot.a.n?pctS(tot.a.i||0,tot.a.n):'–')+'</td></tr></tbody></table></div>'}
  if(!any)h+='<p class="muted">No source plans or lead actuals for this period yet.</p>';
  return h+repNote('perf',m)}
-function reportsHTML(){const m=st.rm||repMonthDefault(),k=st.rk==='perf'?'perf':'budget',title=(k==='budget'?'Monthly budget reconciliation':'Monthly performance reconciliation')+', '+mLabel(m);
- return'<div class="row noprint" style="align-items:flex-end"><div class="seg2" role="group" aria-label="Report"><button data-rk="budget" aria-pressed="'+(k==='budget')+'">Budget reconciliation</button><button data-rk="perf" aria-pressed="'+(k==='perf')+'">Performance reconciliation</button></div><label>Month<input type="month" id="r-m" value="'+m+'"></label><span style="flex:1"></span><button data-act="rprint">Print or save as PDF</button><button data-act="rcsv">Download for Excel</button></div>'+
-  '<h2 id="r-title">'+esc(title)+'</h2><p class="note">'+esc(st.brand?'Brand: '+st.brand+'. ':'')+'All shown initiatives ('+repList().length+'), budget as chosen on each initiative'+(st.bt?' ('+esc(st.bt)+' where there is one)':'')+'. Year to date runs from '+mLabel(fyStart(m))+'. Prepared '+fmtD(today)+'.</p>'+(k==='budget'?budgetRep(m):perfRep(m))}
+/* ---------- Finance and project pack: a real .xlsx built in the browser (no libraries) ----------
+   Cells: number, string, null, or {v, s, f} (s: style name, f: formula without '=').
+   Styles: h header, b bold, m money, mb bold money, p percent, d date, n whole number, nb bold number, t title, w wrapped */
+const XS={h:1,b:2,m:3,mb:4,p:5,d:6,n:7,nb:8,t:9,w:10};
+const xcol=i=>{let s='';i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=(i-1-r)/26}return s};
+const xesc=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xdate=d=>{const t=d instanceof Date?d:P(d);return Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(1899,11,30))/864e5)};
+function xSheet(sh){const rows=sh.rows,cols=sh.cols||[];let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0">'+(sh.freeze?'<pane xSplit="'+(sh.freeze[0]||0)+'" ySplit="'+(sh.freeze[1]||0)+'" topLeftCell="'+xcol(sh.freeze[0]||0)+((sh.freeze[1]||0)+1)+'" activePane="bottomRight" state="frozen"/>':'')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+ if(cols.length)x+='<cols>'+cols.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>';
+ x+='<sheetData>';rows.forEach((r,ri)=>{x+='<row r="'+(ri+1)+'">';(r||[]).forEach((c,ci)=>{if(c==null||c==='')return;const ref=xcol(ci)+(ri+1),o=typeof c==='object'?c:{v:c},s=o.s?' s="'+XS[o.s]+'"':'';
+  if(o.f)x+='<c r="'+ref+'"'+s+'><f>'+xesc(o.f)+'</f>'+(typeof o.v==='number'&&isFinite(o.v)?'<v>'+o.v+'</v>':'')+'</c>';
+  else if(typeof o.v==='number')x+=isFinite(o.v)?'<c r="'+ref+'"'+s+'><v>'+(Math.round(o.v*1e6)/1e6)+'</v></c>':'';
+  else if(o.v!=null&&o.v!=='')x+='<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xesc(o.v)+'</t></is></c>'});x+='</row>'});
+ x+='</sheetData>'+(sh.filter&&rows.length>sh.filter[0]?'<autoFilter ref="A'+sh.filter[0]+':'+xcol(sh.filter[1]-1)+rows.length+'"/>':'')+'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';return x}
+const xCRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function xZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const [name,txt] of files){const n=enc.encode(name),d=enc.encode(txt),crc=xCRC(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+  parts.push(new Uint8Array(h.buffer),n,d);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),n);off+=30+n.length+d.length}
+ const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xlsxBlob(sheets){const W='http://schemas.openxmlformats.org/',names=new Set(),nm=sheets.map(s=>{let n=s.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31),i=2;while(names.has(n.toLowerCase()))n=s.name.slice(0,28)+' '+i++;names.add(n.toLowerCase());return n});
+ const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="'+W+'spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;R&quot;\\ #,##0;[Red]\\-&quot;R&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="d mmm yyyy"/></numFmts>'+
+  '<fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts>'+
+  '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF2"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF999999"/></top><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+  '<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>'+
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+
+  '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>'+
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ const f=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="'+W+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+W+'package/2006/relationships"><Relationship Id="rId1" Type="'+W+'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'+W+'spreadsheetml/2006/main" xmlns:r="'+W+'officeDocument/2006/relationships"><sheets>'+nm.map((n,i)=>'<sheet name="'+xesc(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+W+'package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+W+'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+W+'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+  ['xl/styles.xml',styles],...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',xSheet(s)])];
+ return xZip(f)}
+// ---- the pack ----
+const fyOf=k=>{const [y,m]=k.split('-').map(Number);return m>=4?y+1:y};// FY27 = Apr 2026 to Mar 2027
+function packFYs(){const s=new Set([fyOf(mk(today))]);for(const x of st.inits.values()){if(x.hidden)continue;const pl=planFor(viewOf(x));for(const k of pl.ms)if(pl.spend[k]||pl.sales[k])s.add(fyOf(k))}return[...s].sort()}
+function packSheets(fy){const ms=rMonths((fy-1)+'-04',fy+'-03'),mN=ms.map(mLabel),list=repList(),cur=mk(today),ytd=ms.filter(k=>k<cur),fyL='FY'+String(fy).slice(2),NM=ms.length;
+ const tot=(r,c0,c1,s)=>({f:'SUM('+xcol(c0)+r+':'+xcol(c1)+r+')',s:s||'m'}),colSum=(c,r0,r1,s)=>({f:'SUM('+xcol(c)+r0+':'+xcol(c)+r1+')',s:s||'mb'});
+ const brandL=st.brand?(st.brand==='none'?'Brand not set':BRANDS[st.brand]||st.brand):'All brands',optL=st.bt?(btypes().find(b=>b.k===st.bt)?.l||st.bt)+' where there is one':'As chosen on each initiative';
+ const P0=list.map(x=>({x,pl:planFor(x),a:x.act||{}}));
+ const sum=(o,ks,f)=>ks.reduce((t,k)=>t+(+o[k]||0),0);
+ // 1. Read me
+ const readme={name:'Read me',cols:[28,90],rows:[[{v:'Marketing plan and budget pack, '+fyL+' ('+mN[0]+' to '+mN[NM-1]+')',s:'t'}],[],
+  ['Prepared',{v:xdate(today),s:'d'}],['Brand',brandL],['Budget option',optL],['Initiatives',list.length+' (hidden initiatives left out)'],['Actuals to',ytd.length?mLabel(ytd.at(-1))+' (months before this one)':'None yet in '+fyL],[],
+  [{v:'Sheet',s:'h'},{v:'What it holds',s:'h'}],
+  ['Summary','One row per initiative: dates, budget, revenue and quantity plan for the year, cost per sale, spend % of revenue, actual spend to date against the budget for the same months, next gate.'],
+  ['Monthly plan','Per initiative and month: spend budget and actual, revenue plan and actual, quantity plan and actual.'],
+  ['Spend by type','Per initiative, spend type and month: the budget split by spend type.'],
+  ['Budget lines','Every finance-coded budget line in the year: spend group, finance code, business unit, supplier, service, how paid, status and monthly amounts, with actuals where recorded.'],
+  ['Gates','Every spending gate or review: date, decision, the spend it releases, and each KPI with its target and actual.'],
+  ['Content plan','Per initiative, channel and month: what goes out and how many.'],[],
+  [{v:'Amounts are in rand, excluding VAT unless the plan says otherwise. Totals are Excel formulas, so they update if you change a figure.',s:'w'}]]};
+ // 2. Summary
+ const sH=['Initiative','Brand','Kind','Status','Launch','End','Budget '+fyL,'Revenue plan '+fyL,'Quantity plan '+fyL,'Cost per sale','Spend % of revenue','Budget for months with actuals','Actual spend to date','Variance (actual minus budget)','Months with actuals','Next gate','Next gate date'];
+ const sR=[sH.map(v=>({v,s:'h'}))];P0.forEach(({x,pl,a},i)=>{const r=i+2,B=sum(pl.spend,ms),R=sum(pl.rev,ms),Q=sum(pl.sales,ms),am=ytd.filter(k=>hasV(a[k]?.s)),bA=am.reduce((t,k)=>t+(pl.spend[k]||0),0),aS=am.reduce((t,k)=>t+(+a[k].s||0),0);
+  const L=P(x.launch),ng=gatesOf(x).map(g=>({g,d:add(L,+g.off||0)})).find(z=>z.d>=today);
+  sR.push([x.name,BRANDS[x.brand]||'',isBAU(x)?'Business as usual':'Launch',x.status||'',{v:xdate(x.launch),s:'d'},x.end?{v:xdate(x.end),s:'d'}:'',{v:B,s:'m'},{v:R,s:'m'},{v:Q,s:'n'},{f:'IF(I'+r+'>0,G'+r+'/I'+r+',"")',v:Q?B/Q:undefined,s:'m'},{f:'IF(H'+r+'>0,G'+r+'/H'+r+',"")',v:R?B/R:undefined,s:'p'},{v:bA,s:'m'},am.length?{v:aS,s:'m'}:'',am.length?{f:'M'+r+'-L'+r,v:aS-bA,s:'m'}:'',am.length,ng?ng.g.name:'',ng?{v:xdate(ng.d),s:'d'}:''])});
+ const sn=sR.length;sR.push([{v:'Total',s:'b'},'','','','','',colSum(6,2,sn),colSum(7,2,sn),colSum(8,2,sn,'nb'),{f:'IF(I'+(sn+1)+'>0,G'+(sn+1)+'/I'+(sn+1)+',"")',s:'mb'},{f:'IF(H'+(sn+1)+'>0,G'+(sn+1)+'/H'+(sn+1)+',"")',s:'p'},colSum(11,2,sn),colSum(12,2,sn),colSum(13,2,sn)]);
+ const summary={name:'Summary',cols:[34,12,16,12,12,12,14,15,12,13,11,14,14,14,9,26,13],freeze:[1,1],filter:[1,sH.length],rows:sR};
+ // 3. Monthly plan
+ const mR=[['Initiative','Measure',...mN,'Total '+fyL].map(v=>({v,s:'h'}))],ML=[['Spend budget','spend',0,'m'],['Spend actual','s',1,'m'],['Revenue plan','rev',0,'m'],['Revenue actual','r',1,'m'],['Quantity plan','sales',0,'n'],['Quantity actual','q',1,'n']];
+ for(const {x,pl,a} of P0)for(const [l,k,isA,s] of ML){const r=mR.length+1;mR.push([x.name,l,...ms.map(m=>isA?(hasV(a[m]?.[k])?{v:+a[m][k],s}:''):{v:pl[k][m]||0,s}),tot(r,2,NM+1,s==='m'?'mb':'nb')])}
+ const monthly={name:'Monthly plan',cols:[34,16,...ms.map(()=>12),14],freeze:[2,1],filter:[1,NM+3],rows:mR};
+ // 4. Spend by type
+ const tR=[['Initiative','Spend type',...mN,'Total '+fyL].map(v=>({v,s:'h'}))];
+ for(const {x,pl} of P0){const by={};for(const m of ms)for(const [c,v] of alMonth(x,pl,m))(by[c]??={})[m]=(by[c][m]||0)+v;
+  for(const c of Object.keys(by).sort((p,q)=>(CATS.findIndex(z=>z.k===p)+99)%99-(CATS.findIndex(z=>z.k===q)+99)%99)){const r=tR.length+1;tR.push([x.name,CAT[c]?.l||(c==='cont'?'Not allocated to a type':c),...ms.map(m=>({v:by[c][m]||0,s:'m'})),tot(r,2,NM+1,'mb')])}}
+ const types={name:'Spend by type',cols:[34,24,...ms.map(()=>12),14],freeze:[2,1],filter:[1,NM+3],rows:tR};
+ // 5. Budget lines
+ const lH=['Initiative','Spend type','Spend group','Finance code','Business unit','Supplier','Service','How paid','Status','Note',...mN,'Total '+fyL,'Actual to date'],lR=[lH.map(v=>({v,s:'h'}))];
+ for(const {x} of P0)for(const l of (x.lines||[])){if(!ms.some(m=>+l.amt?.[m]))continue;const r=lR.length+1,aT=Object.entries(l.act||{}).filter(([k])=>ms.includes(k)).reduce((t,[,v])=>t+(+v||0),0);
+  lR.push([x.name,CAT[l.cat]?.l||l.cat||'',l.sg||'',l.fc||'',l.bu||'',l.sup||'',l.svc||'',l.pay||'',l.stt||'',l.n||'',...ms.map(m=>+l.amt?.[m]?{v:+l.amt[m],s:'m'}:''),tot(r,10,NM+9,'mb'),aT?{v:aT,s:'m'}:''])}
+ if(lR.length>1){const n=lR.length;lR.push([{v:'Total',s:'b'},'','','','','','','','','',...ms.map((_,i)=>colSum(10+i,2,n)),colSum(NM+10,2,n),colSum(NM+11,2,n)])}else lR.push(['No budget lines in '+fyL+'. Budget lines are added on each initiative\'s Budget tab.']);
+ const lines={name:'Budget lines',cols:[30,20,22,12,16,22,20,12,11,24,...ms.map(()=>11),14,14],freeze:[1,1],filter:[1,lH.length],rows:lR};
+ // 6. Gates
+ const gR=[['Initiative','Gate','Date','Decision','Spend released to next gate','KPI','Target','Actual'].map(v=>({v,s:'h'}))];
+ for(const {x,pl} of P0){const gs=gatesOf(x),L=P(x.launch),E=add(P(x.end),1);gs.forEach((g,i)=>{const d=add(L,+g.off||0);if(fyOf(mk(d))!==fy)return;const nx=gs[i+1]?add(L,+gs[i+1].off||0):E,rel=spendBetween(pl,d,nx),K=(g.kpis||[]).length?g.kpis:[{k:'',t:'',a:''}];
+  K.forEach((k,j)=>gR.push([x.name,g.name,{v:xdate(d),s:'d'},g.s||'',j?'':{v:rel,s:'m'},k.k||'',k.t||'',k.a||'']))})}
+ if(gR.length===1)gR.push(['No gates in '+fyL+'.']);
+ const gates={name:'Gates',cols:[30,26,13,11,16,40,20,20],freeze:[1,1],filter:[1,8],rows:gR};
+ // 7. Content plan
+ const cR=[['Initiative','Channel','Month','What goes out','Quantity'].map(v=>({v,s:'h'}))];
+ for(const {x} of P0){const cp=x.cp||{};for(const c of cp.ch||[])for(const m of ms){const o=cp.v?.[c+'|'+m];if(o&&(o.d||o.n!=null))cR.push([x.name,c,mLabel(m),{v:o.d||'',s:'w'},o.n!=null?{v:+o.n,s:'n'}:''])}}
+ if(cR.length===1)cR.push(['No content plan in '+fyL+' yet. It is filled in on each initiative\'s Content and martech tab.']);
+ const content={name:'Content plan',cols:[30,22,10,60,10],freeze:[1,1],filter:[1,5],rows:cR};
+ return{fyL,sheets:[readme,summary,monthly,types,lines,gates,content]}}
+function packHTML(){const fys=packFYs(),fy=st.pfy&&fys.includes(st.pfy)?st.pfy:fyOf(mk(today)),L=repList(),nl=L.reduce((t,x)=>t+(x.lines||[]).length,0);
+ return'<h2>Finance and project pack</h2><p class="note">An Excel workbook to share the marketing plan and budget with the finance and project teams. It uses what is shown now: '+esc(st.brand?(BRANDS[st.brand]||'brand not set'):'all brands')+', '+L.length+' initiatives, budget '+(st.bt?esc(btypes().find(b=>b.k===st.bt)?.l||st.bt)+' where there is one':'as chosen on each initiative')+'. Change those at the top of the page first if you need to.</p>'+
+  '<div class="row"><label>Fiscal year<select id="p-fy">'+fys.map(y=>'<option value="'+y+'"'+(y===fy?' selected':'')+'>FY'+String(y).slice(2)+' (Apr '+String(y-1).slice(2)+'–Mar '+String(y).slice(2)+')</option>').join('')+'</select></label><button class="primary" data-act="pack">Download Excel pack</button></div>'+
+  '<table class="bud" style="max-width:820px;margin-top:12px"><thead><tr><th>Sheet</th><th>What it holds</th></tr></thead><tbody>'+
+  [['Read me','What the pack covers, when it was made, and the settings used'],['Summary','One row per initiative: dates, budget, revenue and quantity plan, cost per sale, spend % of revenue, budget vs actual to date, next gate'],['Monthly plan','Spend, revenue and quantity by month: plan and actual'],['Spend by type','The budget by spend type and month'],['Budget lines','The finance-coded budget lines ('+nl+' across these initiatives), with codes, suppliers, status and monthly amounts'],['Gates','Gate dates, decisions, spend released and KPI targets'],['Content plan','What goes out on each channel each month, and how many']].map(([a,b])=>'<tr><td><b>'+a+'</b></td><td>'+b+'</td></tr>').join('')+'</tbody></table>'}
+function downloadPack(){const fy=+($('p-fy')?.value||fyOf(mk(today))),{fyL,sheets}=packSheets(fy),a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(sheets));a.download='Marketing plan and budget '+fyL+' '+S(today)+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function reportsHTML(){const m=st.rm||repMonthDefault(),k=st.rk==='perf'||st.rk==='pack'?st.rk:'budget',title=(k==='budget'?'Monthly budget reconciliation':'Monthly performance reconciliation')+', '+mLabel(m);
+ return'<div class="row noprint" style="align-items:flex-end"><div class="seg2" role="group" aria-label="Report"><button data-rk="budget" aria-pressed="'+(k==='budget')+'">Budget reconciliation</button><button data-rk="perf" aria-pressed="'+(k==='perf')+'">Performance reconciliation</button><button data-rk="pack" aria-pressed="'+(k==='pack')+'">Finance and project pack</button></div>'+(k==='pack'?'</div>'+packHTML():'<label>Month<input type="month" id="r-m" value="'+m+'"></label><span style="flex:1"></span><button data-act="rprint">Print or save as PDF</button><button data-act="rcsv">Download for Excel</button></div>'+
+  '<h2 id="r-title">'+esc(title)+'</h2><p class="note">'+esc(st.brand?'Brand: '+st.brand+'. ':'')+'All shown initiatives ('+repList().length+'), budget as chosen on each initiative'+(st.bt?' ('+esc(st.bt)+' where there is one)':'')+'. Year to date runs from '+mLabel(fyStart(m))+'. Prepared '+fmtD(today)+'.</p>'+(k==='budget'?budgetRep(m):perfRep(m)))}
 function renderReports(){const p=$('reports');if(!p)return;if((document.querySelector('main')?.dataset.tab||'')!=='reports')return;if(p.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return;const y=scrollY;p.innerHTML=reportsHTML();scrollTo(0,y)}
 function repCSV(){const p=$('reports');if(!p)return;const q=v=>'"'+String(v??'').replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',out=[[q($('r-title')?.textContent||'Report')]];
  for(const el of p.querySelectorAll('h3,h4,table')){if(el.tagName!=='TABLE'){if(el.textContent!=='Commentary')out.push([],[q(el.textContent)]);continue}
@@ -1321,8 +1417,8 @@ $('actuals').addEventListener('change',async e=>{const t=e.target,R=JSON.parse(J
 $('reports').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.rk){st.rk=b.dataset.rk;renderReports();return}if(b.dataset.rper){st.rper=b.dataset.rper;renderReports();return}
  if(b.dataset.act==='rprint'){document.body.classList.add('reprint');try{window.print()}catch(_){}setTimeout(()=>document.body.classList.remove('reprint'),500);return}
- if(b.dataset.act==='rcsv')repCSV()});
-$('reports').addEventListener('change',e=>{const t=e.target;if(t.id==='r-m'){if(/^\d{4}-\d{2}$/.test(t.value)){st.rm=t.value;t.blur();renderReports()}return}
+ if(b.dataset.act==='rcsv')repCSV();if(b.dataset.act==='pack')downloadPack()});
+$('reports').addEventListener('change',e=>{const t=e.target;if(t.id==='p-fy'){st.pfy=+t.value;return}if(t.id==='r-m'){if(/^\d{4}-\d{2}$/.test(t.value)){st.rm=t.value;t.blur();renderReports()}return}
  if(t.dataset.rnote){const k=t.dataset.rnote,v=t.value.trim().slice(0,4000);st.rnotes={...(st.rnotes||{})};if(v)st.rnotes[k]=v;else delete st.rnotes[k];const pr=t.nextElementSibling;if(pr)pr.textContent=v;saveSetting('settings/rnotes',st.rnotes,'the report commentary')}});
 $('actuals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const R=JSON.parse(JSON.stringify(arules()));R.spend=R.spend||[];
  if(b.dataset.act==='asradd'){R.spend.push({id:uid(),f:'campaign',v:'',init:''});st.aco2=true}
