@@ -129,7 +129,7 @@ function stateAt(hist, t) {
   for (const e of hist) if (e.at <= t) out[e.path] = e.data;
   return out;
 }
-const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary' }[p]) || p;
+const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation' }[p]) || p;
 const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
