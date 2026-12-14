@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const pages = require('./pages');
+const syncMod = require('./sync');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
@@ -74,12 +75,13 @@ function saveStoreNow() {
     }
   }
 }
-function put(p, data, by, note) {
+// quiet: data fetched by the daily sync, which is fetched again each day, so it is not written to History
+function put(p, data, by, note, quiet) {
   const old = store.docs[p];
   if (old && JSON.stringify(old.data) === JSON.stringify(data)) return store.rev; // nothing changed
   const at = new Date().toISOString();
   store.docs[p] = { data, updatedAt: at, by, rev: ++store.rev };
-  logChange({ rev: store.rev, at, by, path: p, data, ...(note ? { note } : {}) });
+  if (!quiet) logChange({ rev: store.rev, at, by, path: p, data, ...(note ? { note } : {}) });
   saveStore();
   return store.rev;
 }
@@ -129,7 +131,7 @@ function stateAt(hist, t) {
   for (const e of hist) if (e.at <= t) out[e.path] = e.data;
   return out;
 }
-const labelOf = (p, d) => (d && (d.name || d.tname || d.n)) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation' }[p]) || p;
+const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status' }[p]) || p;
 const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
@@ -426,6 +428,19 @@ const server = http.createServer(async (req, res) => {
       if (m === 'DELETE') return json(res, 200, { rev: put(docPath, null, me) });
       return json(res, 405, { error: 'Method not allowed.' });
     }
+    // ---------- automatic actuals (Windsor.ai and Freshsales) ----------
+    if (p === '/api/sync' && m === 'GET') return json(res, 200, { configured: sync.configured(), busy: sync.busy(), role });
+    if (p === '/api/sync/run' && m === 'POST') {
+      if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
+      const c = sync.configured(); if (!c.windsor && !c.freshsales) return json(res, 400, { error: 'No keys are set in Railway yet.' });
+      sync.run('refreshed by ' + me).catch(e => console.error('Sync failed', e.message));
+      return json(res, 202, { started: true });
+    }
+    if (p === '/api/sync/fsmeta' && m === 'GET') {
+      if (role === 'viewer') return json(res, 403, { error: 'Only editors can set this up.' });
+      if (!sync.configured().freshsales) return json(res, 400, { error: 'FRESHSALES_DOMAIN and FRESHSALES_API_KEY are not set in Railway.' });
+      try { return json(res, 200, await sync.fsMeta()); } catch (e) { return json(res, 502, { error: String(e.message || e).slice(0, 300) }); }
+    }
     if (p === '/api/export' && m === 'GET') {
       const out = {};
       for (const [k, d] of Object.entries(store.docs)) if (d.data) out[k] = d.data;
@@ -547,6 +562,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 mergeVersions();
+const sync = syncMod.create({ put, get: p => (store.docs[p] && store.docs[p].data) || null });
+sync.schedule();
 server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);
