@@ -110,6 +110,73 @@ function financeBlock(p, data) {
   return '';
 }
 
+// ---------- month close ----------
+// settings/closes: { 'YYYY-MM': { m, status, ver, preparer, submittedBy, snap, acc: {key: {by, at, reason, label, amt}}, snaps: [approved snapshots], log: [{at, by, action, note}] } }
+// Changed only through POST /api/close, so the rules below hold whatever the browser sends.
+const CLOSE_DOC = 'settings/closes';
+const CLOSE_APPROVERS = ['admin', 'finance']; // decided 21 Dec 2026: Admin or Finance editor, never the preparer
+const CLOSE_LOCKED = ['Approved', 'Published'];
+function cleanSnap(x) {
+  if (!x || typeof x !== 'object') return null;
+  const j = JSON.stringify(x);
+  return j.length > 200000 ? null : JSON.parse(j);
+}
+function closeAction(d, me, role) {
+  const mo = String(d.m || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mo)) return { error: 'Pick a month.' };
+  const all = JSON.parse(JSON.stringify((store.docs[CLOSE_DOC] && store.docs[CLOSE_DOC].data) || {}));
+  const c = all[mo] || { m: mo, status: 'Draft', ver: 1, acc: {}, snaps: [], log: [] };
+  const reason = reasonOf(d), at = new Date().toISOString(), act = String(d.action || '');
+  const approver = CLOSE_APPROVERS.includes(role), locked = CLOSE_LOCKED.includes(c.status);
+  const needReason = () => reason.length < 5 ? { error: 'Give a reason (5+ characters).' } : null;
+  let note = reason;
+  if (act === 'note') {
+    const t = String(d.text || '').trim().slice(0, 2000); if (!t) return { error: 'Write a note first.' };
+    note = t;
+  } else if (act === 'save') {
+    if (locked) return { error: 'This month is ' + c.status.toLowerCase() + '. Reopen it to change it.' };
+    c.snap = cleanSnap(d.snap); c.preparer = c.preparer || me; note = '';
+  } else if (act === 'accept') {
+    if (locked) return { error: 'This month is ' + c.status.toLowerCase() + '. Reopen it to change it.' };
+    const nr = needReason(); if (nr) return nr;
+    const key = String(d.key || '').slice(0, 120); if (!key) return { error: 'Which exception?' };
+    c.acc = c.acc || {}; c.acc[key] = { by: me, at, reason, label: String(d.label || '').slice(0, 300), amt: +d.amt || 0 };
+    note = String(d.label || key).slice(0, 300) + ': ' + reason;
+  } else if (act === 'unaccept') {
+    if (locked) return { error: 'This month is ' + c.status.toLowerCase() + '. Reopen it to change it.' };
+    const key = String(d.key || ''); if (!c.acc || !c.acc[key]) return { error: 'Not accepted.' };
+    note = c.acc[key].label || key; delete c.acc[key];
+  } else if (act === 'submit') {
+    if (!['Draft', 'Changes requested'].includes(c.status)) return { error: 'Only a draft can be sent for review.' };
+    if (+d.blocking > 0) return { error: 'Resolve or accept every blocking exception first.' };
+    const sn = cleanSnap(d.snap); if (!sn) return { error: 'The close summary is missing.' };
+    c.snap = sn; c.status = 'Ready for review'; c.submittedBy = me; c.preparer = c.preparer || me; c.submittedAt = at; note = '';
+  } else if (act === 'approve' || act === 'return') {
+    if (!approver) return { code: 403, error: 'Only an Admin or Finance editor can review a month close.' };
+    if (c.status !== 'Ready for review') return { error: 'This month is not waiting for review.' };
+    if (c.submittedBy === me || c.preparer === me) return { code: 403, error: 'You prepared this close, so someone else must review it.' };
+    if (act === 'return') { const nr = needReason(); if (nr) return nr; c.status = 'Changes requested'; }
+    else { c.status = 'Approved'; c.snaps = c.snaps || []; c.snaps.push({ ...c.snap, ver: c.ver, preparer: c.preparer, submittedBy: c.submittedBy, approvedBy: me, approvedAt: at }); note = note || ''; }
+  } else if (act === 'publish') {
+    if (!approver) return { code: 403, error: 'Only an Admin or Finance editor can publish a month close.' };
+    if (c.status !== 'Approved') return { error: 'Approve the month first.' };
+    c.status = 'Published'; c.publishedBy = me; c.publishedAt = at;
+  } else if (act === 'reopen') {
+    if (!approver) return { code: 403, error: 'Only an Admin or Finance editor can reopen a month close.' };
+    if (!locked) return { error: 'Only an approved or published month can be reopened.' };
+    const nr = needReason(); if (nr) return nr;
+    c.status = 'Draft'; c.ver = (c.ver || 1) + 1; delete c.submittedBy; delete c.submittedAt; c.preparer = me;
+  } else if (act === 'export') {
+    note = String(d.kind || 'export').slice(0, 80) + ' · ' + (locked ? 'version ' + c.ver + ', ' + c.status.toLowerCase() : 'draft, not approved');
+  } else return { error: 'Unknown action.' };
+  c.log = c.log || []; c.log.push({ at, by: me, action: act, ver: c.ver, ...(note ? { note } : {}) });
+  if (c.log.length > 500) c.log = c.log.slice(-500);
+  all[mo] = c;
+  put(CLOSE_DOC, all, me, 'month close ' + mo + ': ' + act);
+  if (act !== 'save' && act !== 'note') audit({ by: me, action: 'month close ' + act, target: mo, result: c.status + ' (version ' + c.ver + ')', ...(reason ? { reason } : {}) });
+  return { close: c };
+}
+
 // ---------- budget options ----------
 // An initiative holds its budget options itself: the chosen option's figures on the initiative, the rest in bopts.
 // Plans saved before this kept each budget version as its own initiative linked by sgroup; merge those once.
@@ -456,6 +523,7 @@ const server = http.createServer(async (req, res) => {
       if (!PATH_RE.test(docPath)) return json(res, 400, { error: 'Bad path.' });
       if (m === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
       if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
+      if (docPath === CLOSE_DOC) return json(res, 403, { error: 'Month close is changed from the Month close tab only.' });
       if (m === 'PUT') {
         const d = await body(req); if (!d) return json(res, 400, { error: 'Expected an object.' });
         const no = role === 'finance' && financeBlock(docPath, d); if (no) return json(res, 403, { error: no });
@@ -466,6 +534,13 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { rev: put(docPath, null, me) });
       }
       return json(res, 405, { error: 'Method not allowed.' });
+    }
+    // ---------- month close ----------
+    if (p === '/api/close' && m === 'POST') {
+      if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
+      const d = await body(req) || {}, r = closeAction(d, me, role);
+      if (r.error) return json(res, r.code || 400, { error: r.error });
+      return json(res, 200, r);
     }
     // ---------- automatic actuals (Windsor.ai and Freshsales) ----------
     if (p === '/api/sync' && m === 'GET') return json(res, 200, { configured: sync.configured(), busy: sync.busy(), role });
