@@ -28,7 +28,11 @@ Everyone signs in with their own email and password and sees the same plans.
 
 - Admins open **People** in the planner header, add an email and an access level, and send the
   person the link shown. The link works once, for 7 days, and lets them choose a password.
-- Access levels: **Can edit**, **View only** (sees plans, saves nothing), **Admin** (also manages people).
+- Access levels: **Can edit**, **Finance editor**, **View only** (sees plans, saves nothing), **Admin** (also manages people).
+- **Finance editor** can change budgets, budget options, caps, budget types, actuals files and rules, the
+  Freshsales setup and report commentary. The server refuses any other change (campaign plans, audiences,
+  content, suppliers, new or deleted initiatives).
+- The last active admin cannot be demoted, turned off or removed.
 - Forgot password: an admin makes a new link. Turning access off signs the person out at once.
 - No email is sent by the app: admins share links themselves.
 - Each saved change records who made it.
@@ -39,6 +43,11 @@ Everyone signs in with their own email and password and sees the same plans.
 - **History** in the planner header (admins only) shows recent changes, each with **Undo**.
 - Pick a date and time to see every plan as it was then next to how it is now, and restore one
   item or everything. A restore is saved as a new change, so it can be undone too.
+- Restoring one item or everything needs a reason and a final confirmation that shows what will change.
+  Undoing someone else's change needs a reason too. Reasons are kept with the change.
+- **People and access log** on the History page lists people added, roles and names changed, access
+  turned off or on, links issued, people removed, restores, undos and imports. It is kept in
+  `audit.jsonl` on the volume, append only. Passwords and link addresses are never written.
 - Before each restore the server saves a copy of the data (`before-restore-*.json`, last 20 kept).
 - History starts when this feature was first deployed; earlier times cannot be shown.
 

@@ -14,6 +14,7 @@ const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH |
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const HIST_FILE = path.join(DATA_DIR, 'history.jsonl');
+const AUDIT_FILE = path.join(DATA_DIR, 'audit.jsonl'); // People changes, restores and imports: who did what, never passwords or link tokens
 const SEED_FILE = path.join(__dirname, 'seed', 'initial-data.json');
 const PAGE_FILE = path.join(__dirname, 'public', 'index.html');
 const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
@@ -33,7 +34,12 @@ const LINK_DAYS = 7;
 const MAX_BODY = 2 * 1024 * 1024;
 const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media|library)\/[A-Za-z0-9_-]{1,64}$/;
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
-const ROLES = ['admin', 'editor', 'viewer'];
+const ROLES = ['admin', 'editor', 'finance', 'viewer'];
+const ROLE_NAME = { admin: 'Admin', editor: 'Can edit', finance: 'Finance editor', viewer: 'View only' };
+// Finance editors change budgets and actuals, nothing else.
+// These settings are theirs in whole; on an initiative only the budget fields below may change.
+const FIN_DOCS = new Set(['settings/caps', 'settings/btypes', 'settings/actspend', 'settings/actleads', 'settings/actrules', 'settings/rnotes', 'settings/fsconf', 'settings/syncads', 'settings/syncweb', 'settings/syncstat']);
+const FIN_KEYS = new Set(['budget', 'spendShape', 'split', 'prof', 'alloc', 'lines', 'bopts', 'bv', 'updated']);
 
 if (!ADMIN_EMAILS.length) console.warn('ADMIN_EMAILS is not set: nobody can set up the first admin.');
 if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET is not set: everyone is signed out on each restart.');
@@ -86,6 +92,24 @@ function put(p, data, by, note, quiet) {
   return store.rev;
 }
 
+// Can a finance editor save this? Returns '' when yes, else the reason.
+function financeBlock(p, data) {
+  if (FIN_DOCS.has(p)) return '';
+  const no = 'Finance editors can change budgets and actuals only. Ask an editor or admin for this change.';
+  if (!p.startsWith('initiatives/')) return no;
+  const old = store.docs[p] && store.docs[p].data;
+  if (!old || !data) return no; // no creating or deleting initiatives
+  const keys = new Set([...Object.keys(old), ...Object.keys(data)]);
+  const bvChanged = JSON.stringify(old.bv) !== JSON.stringify(data.bv);
+  for (const k of keys) {
+    if (JSON.stringify(old[k]) === JSON.stringify(data[k]) || FIN_KEYS.has(k)) continue;
+    // switching budget option swaps in that option's figures and name
+    if (bvChanged && (k === 'name' || VF.includes(k))) continue;
+    return no;
+  }
+  return '';
+}
+
 // ---------- budget options ----------
 // An initiative holds its budget options itself: the chosen option's figures on the initiative, the rest in bopts.
 // Plans saved before this kept each budget version as its own initiative linked by sgroup; merge those once.
@@ -116,6 +140,13 @@ function mergeVersions() {
 // history.jsonl: one line per saved change, { rev, at, by, path, data, note? }, oldest first.
 // The first time it is created, the current state is written as a starting point.
 function logChange(e) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSync(HIST_FILE, JSON.stringify(e) + '\n'); }
+// audit: { at, by, action, target, result, detail?, reason? }, append only
+function audit(e) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSync(AUDIT_FILE, JSON.stringify({ at: new Date().toISOString(), ...e }) + '\n'); }
+function readAudit() {
+  if (!fs.existsSync(AUDIT_FILE)) return [];
+  return fs.readFileSync(AUDIT_FILE, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+const reasonOf = d => String((d && d.reason) || '').trim().replace(/\s+/g, ' ').slice(0, 300);
 if (!fs.existsSync(HIST_FILE)) {
   const docs = Object.entries(store.docs).sort((a, b) => a[1].rev - b[1].rev);
   fs.writeFileSync(HIST_FILE, docs.map(([k, d]) => JSON.stringify({ rev: d.rev, at: d.updatedAt, by: d.by || '', path: k, data: d.data, note: 'starting point' })).join('\n') + (docs.length ? '\n' : ''));
@@ -269,6 +300,7 @@ function byLink(t) {
   return null;
 }
 const isAdmin = e => users[e] && users[e].role === 'admin' && !users[e].disabled;
+const activeAdmins = () => Object.keys(users).filter(isAdmin);
 const publicUser = (email, u) => ({ email, name: u.name || '', role: u.role, active: !!u.hash, disabled: !!u.disabled, created: u.created, lastLogin: u.lastLogin || null, linkPending: !!(u.link && u.link.exp > Date.now()), fixed: ADMIN_EMAILS.includes(email) });
 
 // ---------- sessions ----------
@@ -424,8 +456,15 @@ const server = http.createServer(async (req, res) => {
       if (!PATH_RE.test(docPath)) return json(res, 400, { error: 'Bad path.' });
       if (m === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
       if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
-      if (m === 'PUT') { const d = await body(req); return d ? json(res, 200, { rev: put(docPath, d, me) }) : json(res, 400, { error: 'Expected an object.' }); }
-      if (m === 'DELETE') return json(res, 200, { rev: put(docPath, null, me) });
+      if (m === 'PUT') {
+        const d = await body(req); if (!d) return json(res, 400, { error: 'Expected an object.' });
+        const no = role === 'finance' && financeBlock(docPath, d); if (no) return json(res, 403, { error: no });
+        return json(res, 200, { rev: put(docPath, d, me) });
+      }
+      if (m === 'DELETE') {
+        const no = role === 'finance' && financeBlock(docPath, null); if (no) return json(res, 403, { error: no });
+        return json(res, 200, { rev: put(docPath, null, me) });
+      }
       return json(res, 405, { error: 'Method not allowed.' });
     }
     // ---------- automatic actuals (Windsor.ai and Freshsales) ----------
@@ -481,8 +520,18 @@ const server = http.createServer(async (req, res) => {
         diff.sort((x, y) => (x.kind + (x.then || x.now).label).localeCompare(y.kind + (y.then || y.now).label));
         return json(res, 200, { at: t, diff, changed: diff.filter(d => !d.same).length });
       }
+      if (p === '/api/history/audit' && m === 'GET') {
+        const limit = Math.min(1000, +url.searchParams.get('limit') || 200), all = readAudit().reverse();
+        return json(res, 200, { events: all.slice(0, limit), more: all.length > limit });
+      }
       if (p === '/api/history/restore' && m === 'POST') {
-        const d = await body(req) || {};
+        const d = await body(req) || {}, reason = reasonOf(d);
+        // checked before anything is written; the admin check above runs again on this request
+        if (d.rev) {
+          const e = hist.find(x => x.rev === +d.rev);
+          if (!e) return json(res, 404, { error: 'Change not found.' });
+          if (e.by !== me && reason.length < 5) return json(res, 400, { error: 'Give a reason (5+ characters) to undo someone else\'s change.' });
+        } else if (reason.length < 5) return json(res, 400, { error: 'Give a reason (5+ characters) for this restore.' });
         fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'before-restore-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'));
         const olds = fs.readdirSync(DATA_DIR).filter(f => f.startsWith('before-restore-')).sort();
         while (olds.length > 20) fs.unlinkSync(path.join(DATA_DIR, olds.shift()));
@@ -490,15 +539,18 @@ const server = http.createServer(async (req, res) => {
           const e = hist.find(x => x.rev === +d.rev);
           if (!e) return json(res, 404, { error: 'Change not found.' });
           let before = null; for (const x of hist) { if (x.rev >= e.rev) break; if (x.path === e.path) before = x.data; }
-          const n = restoreTo({ [e.path]: before }, [e.path], me, 'undo of change ' + e.rev);
-          return json(res, 200, { restored: n, label: labelOf(e.path, before || e.data) });
+          const n = restoreTo({ [e.path]: before }, [e.path], me, 'undo of change ' + e.rev + (reason ? ': ' + reason : ''));
+          const label = labelOf(e.path, before || e.data);
+          audit({ by: me, action: 'undo', target: label, result: n ? 'undone' : 'already matched', detail: 'change ' + e.rev + ' by ' + (e.by || 'unknown'), ...(reason ? { reason } : {}) });
+          return json(res, 200, { restored: n, label });
         }
         const t = toIso(d.t);
         if (!t) return json(res, 400, { error: 'Pick a date and time.' });
         if (tooEarly(t)) return json(res, 400, { error: tooEarly(t) });
         const then = stateAt(hist, t), paths = d.path ? [String(d.path)] : [...new Set([...Object.keys(then), ...Object.keys(store.docs)])];
         if (paths.some(x => !PATH_RE.test(x))) return json(res, 400, { error: 'Bad path.' });
-        const n = restoreTo(then, paths, me, 'restored to ' + t);
+        const n = restoreTo(then, paths, me, 'restored to ' + t + ': ' + reason);
+        audit({ by: me, action: d.path ? 'restore item' : 'restore all', target: d.path ? labelOf(d.path, then[d.path] || (store.docs[d.path] && store.docs[d.path].data)) : 'all plans and settings', result: n + ' item' + (n === 1 ? '' : 's') + ' restored', detail: 'to ' + t, reason });
         return json(res, 200, { restored: n });
       }
       if (p === '/api/history/import' && m === 'POST') {
@@ -511,6 +563,7 @@ const server = http.createServer(async (req, res) => {
         fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'before-restore-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'));
         const note = 'import' + (d.name ? ': ' + String(d.name).slice(0, 80) : '');
         let n = 0; for (const r of plan.rows) if (JSON.stringify(r.before) !== JSON.stringify(r.after)) { put(r.path, r.after, me, note); n++; }
+        audit({ by: me, action: 'import', target: d.name ? String(d.name).slice(0, 80) : 'import file', result: n + ' item' + (n === 1 ? '' : 's') + ' changed' });
         return json(res, 200, { imported: n, preview: out });
       }
       return json(res, 405, { error: 'Method not allowed.' });
@@ -526,6 +579,7 @@ const server = http.createServer(async (req, res) => {
         if (users[email]) return json(res, 400, { error: 'That person is already on the list.' });
         users[email] = { name: String(d.name || '').trim().slice(0, 80), role, sv: 1, created: new Date().toISOString(), addedBy: me };
         const t = newLink(users[email]); saveUsers();
+        audit({ by: me, action: 'person added', target: email, result: 'added as ' + ROLE_NAME[role] + ', set-up link issued (7 days)' });
         return json(res, 200, { user: publicUser(email, users[email]), link: linkUrl(req, t) });
       }
       const email = decodeURIComponent(p.slice(11).replace(/\/link$/, '')), u = users[email];
@@ -533,22 +587,33 @@ const server = http.createServer(async (req, res) => {
       const fixed = ADMIN_EMAILS.includes(email);
       if (p.endsWith('/link') && m === 'POST') {
         if (u.disabled) return json(res, 400, { error: 'Turn access back on first.' });
-        const t = newLink(u); saveUsers();
+        const had = !!u.hash, t = newLink(u); saveUsers();
+        audit({ by: me, action: had ? 'reset link issued' : 'set-up link issued', target: email, result: 'new link (7 days), older links stop working' });
         return json(res, 200, { user: publicUser(email, u), link: linkUrl(req, t) });
       }
       if (m === 'PATCH') {
         const d = await body(req) || {};
         if (fixed && ((d.role && d.role !== 'admin') || d.disabled)) return json(res, 400, { error: 'This admin is set in Railway (ADMIN_EMAILS) and stays an admin.' });
         if (email === me && ((d.role && d.role !== 'admin') || d.disabled)) return json(res, 400, { error: 'You cannot remove your own admin access.' });
-        if (d.role && ROLES.includes(d.role)) u.role = d.role;
-        if (typeof d.name === 'string') u.name = d.name.trim().slice(0, 80);
-        if (typeof d.disabled === 'boolean') { u.disabled = d.disabled; u.sv = (u.sv || 0) + 1; if (d.disabled) delete u.link; }
+        const losesAdmin = isAdmin(email) && ((d.role && d.role !== 'admin') || d.disabled === true);
+        if (losesAdmin && activeAdmins().length < 2) return json(res, 400, { error: 'This is the last active admin. Make someone else an admin first.' });
+        const ev = [];
+        if (d.role && ROLES.includes(d.role) && d.role !== u.role) { ev.push({ action: 'role changed', result: ROLE_NAME[u.role] + ' to ' + ROLE_NAME[d.role] }); u.role = d.role; }
+        if (typeof d.name === 'string' && d.name.trim().slice(0, 80) !== (u.name || '')) { ev.push({ action: 'name changed', result: 'now ' + (d.name.trim().slice(0, 80) || '(no name)') }); u.name = d.name.trim().slice(0, 80); }
+        if (typeof d.disabled === 'boolean' && d.disabled !== !!u.disabled) {
+          ev.push({ action: d.disabled ? 'access off' : 'access on', result: d.disabled ? 'signed out everywhere, pending link cancelled' : 'can sign in again' });
+          u.disabled = d.disabled; u.sv = (u.sv || 0) + 1; if (d.disabled) delete u.link;
+        }
         saveUsers();
+        for (const e of ev) audit({ by: me, target: email, ...e });
         return json(res, 200, { user: publicUser(email, u) });
       }
       if (m === 'DELETE') {
         if (fixed || email === me) return json(res, 400, { error: 'You cannot remove this admin.' });
+        if (isAdmin(email) && activeAdmins().length < 2) return json(res, 400, { error: 'This is the last active admin. Make someone else an admin first.' });
+        const was = ROLE_NAME[u.role];
         delete users[email]; saveUsers();
+        audit({ by: me, action: 'person removed', target: email, result: 'removed (was ' + was + '), signed out, link cancelled; their past changes stay in History' });
         return json(res, 200, { ok: true });
       }
       return json(res, 405, { error: 'Method not allowed.' });

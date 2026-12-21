@@ -30,6 +30,11 @@ tr.diff td{background:var(--hi)}
 .tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
 .msg{min-height:1.5em;font-weight:500}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:24px;max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{display:grid;gap:12px;align-items:stretch}
+dialog ul{margin:0;padding-left:20px}
+textarea{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:transparent;color:inherit;min-height:72px;resize:vertical}
 </style>
 </head>
 <body>
@@ -65,12 +70,28 @@ tr.diff td{background:var(--hi)}
   <div class="bar" style="margin-top:12px"><button id="impgo" class="primary">Import these changes</button><button id="impno">Cancel</button></div>
  </div>
 </section>
+<dialog id="cf" aria-labelledby="cf-h">
+ <form method="dialog" id="cf-form">
+  <h2 id="cf-h"></h2>
+  <div id="cf-body"></div>
+  <label id="cf-rl">Reason<textarea id="cf-reason" maxlength="300" placeholder="For example: budget overwritten by mistake on Friday"></textarea></label>
+  <p class="msg bad" id="cf-msg" role="alert"></p>
+  <div class="bar"><button class="primary" id="cf-go" value="go">Confirm</button><button id="cf-no" value="no" formnovalidate>Cancel</button></div>
+ </form>
+</dialog>
 <section>
  <h2>Recent changes</h2>
  <p>Every saved change, newest first. Undo puts that one item back as it was just before the change.</p>
  <p class="msg" id="cmsg" role="status"></p>
  <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Change</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
  <div><button id="more" hidden>Show older changes</button></div>
+</section>
+<section>
+ <h2>People and access log</h2>
+ <p>Who added, changed, turned off or removed access, issued links, restored or imported. Passwords and link addresses are never recorded.</p>
+ <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and imports</option></select></label></div>
+ <p class="msg" id="lmsg" role="status"></p>
+ <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>For</th><th>Result</th></tr></thead><tbody id="arows"></tbody></table></div>
 </section>
 </main>
 <script>
@@ -84,6 +105,14 @@ async function api(path,method='GET',data){
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j;
 }
 function say(id,text,ok){const m=$(id);m.textContent=text;m.className='msg '+(ok?'ok':'bad')}
+// Final confirmation, with a reason when one is needed. Resolves to the reason, or null if cancelled.
+function ask(title,bodyHTML,go,needReason){return new Promise(res=>{const d=$('cf');$('cf-h').textContent=title;$('cf-body').innerHTML=bodyHTML;$('cf-go').textContent=go;
+ $('cf-rl').hidden=!needReason;$('cf-reason').value='';$('cf-msg').textContent='';
+ const done=v=>{d.close();$('cf-form').onsubmit=null;d.oncancel=null;res(v)};
+ $('cf-form').onsubmit=e=>{e.preventDefault();if(e.submitter&&e.submitter.value==='no')return done(null);const r=$('cf-reason').value.trim();
+  if(needReason&&r.length<5){$('cf-msg').textContent='Give a reason (5+ characters). It is kept in History.';$('cf-reason').focus();return}done(r)};
+ d.oncancel=e=>{e.preventDefault();done(null)};d.showModal();(needReason?$('cf-reason'):$('cf-go')).focus()})}
+const ME=fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
 function desc(s){if(!s)return'<span class="muted">Not there</span>';let h='<strong>'+esc(s.label)+'</strong>';
  if(s.budget!=null)h+='<br><span style="color:var(--mute);font-size:14px">'+R(s.budget)+' · '+esc(s.version)+' · '+esc(s.status)+(s.launch?' · starts '+esc(s.launch):'')+(s.hidden?' · hidden':'')+'</span>';return h}
 let atISO=null;
@@ -97,20 +126,28 @@ function show(r){lastAt=r;$('atres').hidden=false;const only=$('onlydiff').check
  $('restoreall').hidden=!r.changed;
  $('atrows').innerHTML=rows.length?rows.map(d=>'<tr'+(d.same?'':' class="diff"')+'><td><span class="tag">'+esc(d.kind)+'</span></td><td>'+desc(d.then)+'</td><td>'+desc(d.now)+'</td><td>'+(d.same?'<span style="color:var(--mute)">Same</span>':'<button class="small" data-one="'+esc(d.path)+'">Restore this</button>')+'</td></tr>').join(''):'<tr><td colspan="4">No differences.</td></tr>'}
 $('onlydiff').onchange=()=>lastAt&&show(lastAt);
-$('restoreall').onclick=async()=>{if(!atISO)return;if(!confirm('Put every plan, template, partner and setting back to how it was on '+when(atISO)+'?\n\nChanges made since then are replaced. This is saved as a new change, so you can undo it from Recent changes or by restoring to a later time.'))return;
- try{const r=await api('/api/history/restore','POST',{t:atISO});say('amsg',r.restored+' item'+(r.restored===1?'':'s')+' restored to '+when(atISO)+'.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
-$('atrows').onclick=async e=>{const b=e.target.closest('button[data-one]');if(!b||!atISO)return;if(!confirm('Restore this item to how it was on '+when(atISO)+'?'))return;
- try{await api('/api/history/restore','POST',{t:atISO,path:b.dataset.one});say('amsg','Restored.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
+function impact(diff){const ch=diff.filter(d=>!d.same),add=ch.filter(d=>d.then&&!d.now),del=ch.filter(d=>!d.then&&d.now),mod=ch.filter(d=>d.then&&d.now);
+ const li=(n,t,xs)=>n?'<li><strong>'+n+'</strong> '+t+(xs.length?': '+xs.slice(0,6).map(d=>esc((d.then||d.now).label)).join(', ')+(xs.length>6?' and '+(xs.length-6)+' more':''):'')+'</li>':'';
+ return'<ul>'+li(add.length,'brought back (deleted since then)',add)+li(mod.length,'changed back',mod)+li(del.length,'removed (created since then)',del)+'</ul>'}
+$('restoreall').onclick=async()=>{if(!atISO||!lastAt)return;
+ const reason=await ask('Restore everything to '+when(atISO)+'?','<p>This replaces every change made since then:</p>'+impact(lastAt.diff)+'<p>It is saved as a new change, so you can undo it later.</p>','Restore everything',true);if(reason==null)return;
+ try{const r=await api('/api/history/restore','POST',{t:atISO,reason});say('amsg',r.restored+' item'+(r.restored===1?'':'s')+' restored to '+when(atISO)+'.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
+$('atrows').onclick=async e=>{const b=e.target.closest('button[data-one]');if(!b||!atISO)return;const it=lastAt&&lastAt.diff.find(d=>d.path===b.dataset.one);
+ const reason=await ask('Restore this item?','<div class="table"><table style="min-width:0"><thead><tr><th>Now</th><th>After restore ('+esc(when(atISO))+')</th></tr></thead><tbody><tr><td>'+desc(it&&it.now)+'</td><td>'+desc(it&&it.then)+'</td></tr></tbody></table></div>','Restore this item',true);if(reason==null)return;
+ try{await api('/api/history/restore','POST',{t:atISO,path:b.dataset.one,reason});say('amsg','Restored.',true);refreshAt();loadChanges(true)}catch(err){say('amsg',err.message)}};
 async function refreshAt(){if(!atISO)return;try{show(await api('/api/history/at?t='+encodeURIComponent(atISO)))}catch{}}
 let oldest=null;
 async function loadChanges(reset){try{const r=await api('/api/history?limit=100'+(reset||!oldest?'':'&before='+oldest));
- const html=r.changes.map(c=>'<tr><td class="num">'+when(c.at)+'</td><td>'+esc(c.by||'')+'</td><td><span class="tag">'+esc(c.kind)+'</span> '+esc(c.label)+(c.version&&c.version!=='Base'?' <span style="color:var(--mute)">('+esc(c.version)+')</span>':'')+'</td><td>'+esc(c.change)+(c.note&&c.note!=='starting point'?'<br><span style="color:var(--mute);font-size:14px">'+esc(c.note.replace(/restored to (\S+)/,(m,t)=>'restored to '+when(t)))+'</span>':'')+'</td><td>'+(c.change==='starting point'?'':'<button class="small" data-undo="'+c.rev+'">Undo</button>')+'</td></tr>').join('');
+ const me=await ME;rows=reset||!oldest?r.changes:rows.concat(r.changes);
+ const html=r.changes.map(c=>'<tr><td class="num">'+when(c.at)+'</td><td>'+esc(c.by||'')+'</td><td><span class="tag">'+esc(c.kind)+'</span> '+esc(c.label)+(c.version&&c.version!=='Base'?' <span style="color:var(--mute)">('+esc(c.version)+')</span>':'')+'</td><td>'+esc(c.change)+(c.note&&c.note!=='starting point'?'<br><span style="color:var(--mute);font-size:14px">'+esc(c.note.replace(/restored to (\S+?)(:|$)/,(m,t,x)=>'restored to '+when(t)+x))+'</span>':'')+'</td><td>'+(c.change==='starting point'?'':'<button class="small" data-undo="'+c.rev+'"'+(c.by&&c.by!==me.email?' data-other="1"':'')+'>Undo</button>')+'</td></tr>').join('');
  if(reset||!oldest)$('crows').innerHTML=html||'<tr><td colspan="5">No changes yet.</td></tr>';else $('crows').insertAdjacentHTML('beforeend',html);
  if(r.first){$('since').textContent='History is kept from '+when(r.first)+'.';$('d').min=r.first.slice(0,10)}
  if(r.changes.length)oldest=r.changes.at(-1).rev;$('more').hidden=!r.more}catch(err){say('cmsg',err.message)}}
 $('more').onclick=()=>loadChanges(false);
-$('crows').onclick=async e=>{const b=e.target.closest('button[data-undo]');if(!b)return;if(!confirm('Undo this change? The item goes back to how it was just before it.'))return;
- try{const r=await api('/api/history/restore','POST',{rev:+b.dataset.undo});say('cmsg',r.restored?'Undone: '+r.label+' is back as it was.':'Nothing to undo: it already matches.',true);oldest=null;loadChanges(true);refreshAt()}catch(err){say('cmsg',err.message)}};
+let rows=[];
+$('crows').onclick=async e=>{const b=e.target.closest('button[data-undo]');if(!b)return;const c=rows.find(x=>x.rev===+b.dataset.undo)||{},other=!!b.dataset.other;
+ const reason=await ask('Undo this change?','<p><strong>'+esc(c.label||'')+'</strong> goes back to how it was just before '+esc(c.by||'someone')+' changed it on '+esc(c.at?when(c.at):'')+'.</p>'+(other?'<p>This is someone else\'s change, so give a reason.</p>':''),'Undo change',other);if(reason==null)return;
+ try{const r=await api('/api/history/restore','POST',{rev:+b.dataset.undo,...(reason?{reason}:{})});say('cmsg',r.restored?'Undone: '+r.label+' is back as it was.':'Nothing to undo: it already matches.',true);oldest=null;loadChanges(true);refreshAt()}catch(err){say('cmsg',err.message)}};
 (()=>{const n=new Date(Date.now()-3600e3),p=v=>String(v).padStart(2,'0');$('d').value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());$('t').value=p(n.getHours())+':'+p(n.getMinutes());$('d').max=new Date().toISOString().slice(0,10)})();
 let imp=null;
 $('impf').onsubmit=async e=>{e.preventDefault();const f=$('impfile').files[0];if(!f)return;
@@ -130,9 +167,17 @@ async function checkImport(items,name){$('impres').hidden=true;$('impask').hidde
   $('impres').hidden=false;$('impgo').hidden=!ch.length;say('imsg',ch.length?ch.length+' item'+(ch.length>1?'s':'')+' will change. Check them, then import.':'Nothing to change: the planner already matches this file.',true)}
  catch(err){say('imsg',err.message)}}
 $('impno').onclick=()=>{imp=null;$('impres').hidden=true;$('impask').hidden=true;$('impfile').value='';say('imsg','',true)};
-$('impgo').onclick=async()=>{if(!imp)return;if(!confirm('Import '+imp.name+' into the planner now?'))return;
+$('impgo').onclick=async()=>{if(!imp)return;const n=document.querySelectorAll('#improws tr.diff').length;
+ if(await ask('Import '+imp.name+'?','<p><strong>'+n+'</strong> item'+(n===1?'':'s')+' will change, as shown in the check. Each one can be undone under Recent changes.</p>','Import now',false)==null)return;
  try{const r=await api('/api/history/import','POST',{items:imp.items,name:imp.name,apply:true});say('imsg',r.imported+' item'+(r.imported===1?'':'s')+' imported. You can undo each one under Recent changes.',true);$('impres').hidden=true;imp=null;$('impfile').value='';oldest=null;loadChanges(true)}
  catch(err){say('imsg',err.message)}};
+const ACT={'person added':'people','set-up link issued':'people','reset link issued':'people','role changed':'people','name changed':'people','access off':'people','access on':'people','person removed':'people','undo':'restore','restore item':'restore','restore all':'restore','import':'restore'};
+let audits=[];
+function showAudit(){const f=$('afilt').value,xs=audits.filter(a=>!f||ACT[a.action]===f);
+ $('arows').innerHTML=xs.length?xs.map(a=>'<tr><td class="num">'+when(a.at)+'</td><td>'+esc(a.by)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target)+(a.detail?'<br><span style="color:var(--mute);font-size:14px">'+esc(a.detail.replace(/^to (\S+)$/,(m,t)=>'to '+when(t)))+'</span>':'')+'</td><td>'+esc(a.result)+(a.reason?'<br><span style="color:var(--mute);font-size:14px">Reason: '+esc(a.reason)+'</span>':'')+'</td></tr>').join(''):'<tr><td colspan="5">Nothing logged yet. Logging started with this release.</td></tr>'}
+async function loadAudit(){try{audits=(await api('/api/history/audit?limit=500')).events;showAudit()}catch(err){say('lmsg',err.message)}}
+$('afilt').onchange=showAudit;
+const _lc=loadChanges;loadChanges=async r=>{await _lc(r);loadAudit()};
 loadChanges(true);
 </script>
 </body>

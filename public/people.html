@@ -43,9 +43,10 @@ td.act button{min-height:36px;padding:4px 10px;font-size:14px}
  <form id="add">
   <label>Email<input type="email" id="a-email" required autocomplete="off"></label>
   <label>Name<input id="a-name" autocomplete="off"></label>
-  <label>Access<select id="a-role"><option value="editor">Can edit</option><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
+  <label>Access<select id="a-role"><option value="editor">Can edit</option><option value="finance">Finance editor</option><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
   <button class="primary">Add person</button>
  </form>
+ <p id="a-can" style="font-size:14px" aria-live="polite"></p>
  <div id="linkbox" class="link" hidden>
   <strong id="linkfor"></strong>
   <input id="link" readonly aria-label="Sign-in link">
@@ -53,7 +54,7 @@ td.act button{min-height:36px;padding:4px 10px;font-size:14px}
  </div>
  <p class="msg" id="pmsg" role="status"></p>
  <div class="table"><table><thead><tr><th>Person</th><th>Access</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
- <p style="font-size:14px">Can edit: change plans. View only: see plans, change nothing. Admin: also manage people.</p>
+ <details style="font-size:14px"><summary style="cursor:pointer;font-weight:600">What each access level can do</summary><ul id="roles-help" style="margin:8px 0 0;padding-left:20px"></ul></details>
 </section>
 <section>
  <h2>Your password</h2>
@@ -68,7 +69,11 @@ td.act button{min-height:36px;padding:4px 10px;font-size:14px}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const ROLE={admin:'Admin',editor:'Can edit',viewer:'View only'};
+const ROLE={admin:'Admin',editor:'Can edit',finance:'Finance editor',viewer:'View only'};
+const CAN={viewer:'See plans, the calendar and reports, and export. Change nothing.',
+ finance:'See everything. Change budgets, budget options, caps and budget types, actuals files and rules, the Freshsales setup and report commentary. Cannot change campaign plans, audiences, content, suppliers or people.',
+ editor:'See and change all plans, budgets and actuals. Cannot manage people or see History.',
+ admin:'Everything Can edit does, plus manage people, see History, restore and import.'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=d=>d?new Date(d).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never';
 let me=null;
@@ -96,6 +101,8 @@ async function load(){
   return`<tr><td><strong>${esc(u.name||u.email)}</strong>${u.name?'<br><span style="color:var(--mute);font-size:14px">'+esc(u.email)+'</span>':''}${u.fixed?'<br><span style="color:var(--mute);font-size:13px">Set in Railway</span>':''}</td><td>${roleSel}</td><td>${status(u)}</td><td>${when(u.lastLogin)}</td><td class="act">${acts.join('')}</td></tr>`;
  }).join('');
 }
+$('roles-help').innerHTML=Object.keys(CAN).map(k=>'<li><strong>'+ROLE[k]+':</strong> '+esc(CAN[k])+'</li>').join('');
+const showCan=()=>{$('a-can').textContent=ROLE[$('a-role').value]+': '+CAN[$('a-role').value]};$('a-role').onchange=showCan;showCan();
 $('add').onsubmit=async e=>{e.preventDefault();
  try{const r=await api('/api/users','POST',{email:$('a-email').value,name:$('a-name').value,role:$('a-role').value});
   showLink(r.user.name||r.user.email,r.link);say('pmsg','Added '+r.user.email+'.',true);$('add').reset();load()}catch(err){say('pmsg',err.message)}};
@@ -104,12 +111,13 @@ $('rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  try{
   if(b.dataset.link){if(!confirm('Make a new link for '+b.dataset.link+'? Any older link stops working. Their current password keeps working until they use the new link.'))return;
    const r=await api('/api/users/'+encodeURIComponent(b.dataset.link)+'/link','POST');showLink(r.user.name||r.user.email,r.link)}
-  if(b.dataset.off){const off=b.dataset.v==='1';if(off&&!confirm('Turn off access for '+b.dataset.off+'? They are signed out at once.'))return;
+  if(b.dataset.off){const off=b.dataset.v==='1';if(off&&!confirm('Turn off access for '+b.dataset.off+'? They are signed out at once and any unused link stops working.'))return;
    await api('/api/users/'+encodeURIComponent(b.dataset.off),'PATCH',{disabled:off});say('pmsg',(off?'Access turned off for ':'Access turned on for ')+b.dataset.off+'.',true)}
-  if(b.dataset.del){if(!confirm('Remove '+b.dataset.del+' from the planner? Their plans stay.'))return;
+  if(b.dataset.del){if(!confirm('Remove '+b.dataset.del+' from the planner? They are signed out at once and any unused link stops working. Their plans and their past changes in History stay.'))return;
    await api('/api/users/'+encodeURIComponent(b.dataset.del),'DELETE');say('pmsg','Removed '+b.dataset.del+'.',true)}
   load()}catch(err){say('pmsg',err.message)}};
 $('rows').onchange=async e=>{const s=e.target.closest('select[data-role]');if(!s)return;
+ if(!confirm('Change '+s.dataset.role+' to '+ROLE[s.value]+'?\n\n'+CAN[s.value]+'\n\nThis applies at once, on their next click. They stay signed in and any link they have keeps working.')){load();return}
  try{await api('/api/users/'+encodeURIComponent(s.dataset.role),'PATCH',{role:s.value});say('pmsg','Access changed for '+s.dataset.role+'.',true);load()}catch(err){say('pmsg',err.message);load()}};
 $('pw').onsubmit=async e=>{e.preventDefault();
  try{await api('/api/password','POST',{current:$('pw-cur').value,password:$('pw-new').value});$('pw').reset();$('pw-user').value=me.email;say('pwmsg','Password changed. Other devices are signed out.',true)}catch(err){say('pwmsg',err.message)}};
