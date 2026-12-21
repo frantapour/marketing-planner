@@ -37,6 +37,24 @@ Everyone signs in with their own email and password and sees the same plans.
 - No email is sent by the app: admins share links themselves.
 - Each saved change records who made it.
 
+## Month close
+
+The **Month close** tab closes one month for the initiatives in scope (brand and budget filters at the top):
+1. Month and scope, 2. Bring in data (finance and lead files, ad platform and CRM feeds; a missing source says
+"not loaded", "late" or "not configured", never zero), 3. Review mappings, 4. Reconcile, 5. Review and approve,
+6. Publish and export.
+
+- Remaining = planned − actual (negative = overspend). Spend variance = actual − planned, only where actuals exist
+  (positive = overspend).
+- Blocking exceptions (month not over, no budget, finance spend unavailable, unassigned spend above the larger of
+  R1,000 or 1%, an initiative with plan but no actual) must be fixed or accepted with a reason before sending for review.
+- States: Draft, Ready for review, Changes requested, Approved, Published. Admins and Finance editors approve,
+  never a close they prepared. Approved figures are frozen; if saved actuals change later the tab says so.
+  Reopening needs a reason and starts a new version; earlier approved versions are kept.
+- Stored in `settings/closes`, changed only through `/api/close`, so the server enforces these rules.
+  Every step is in the close's activity list and in the People and access log on History.
+- The CSV export is built from the approved version, or labelled DRAFT.
+
 ## History and undo (admins)
 
 - Every saved change is kept in `history.jsonl` on the volume, with the time and who made it.

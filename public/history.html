@@ -88,8 +88,8 @@ textarea{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--
 </section>
 <section>
  <h2>People and access log</h2>
- <p>Who added, changed, turned off or removed access, issued links, restored or imported. Passwords and link addresses are never recorded.</p>
- <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and imports</option></select></label></div>
+ <p>Who added, changed, turned off or removed access, issued links, restored or imported, and every month close step. Passwords and link addresses are never recorded.</p>
+ <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and imports</option><option value="close">Month close</option></select></label></div>
  <p class="msg" id="lmsg" role="status"></p>
  <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>For</th><th>Result</th></tr></thead><tbody id="arows"></tbody></table></div>
 </section>
@@ -173,7 +173,7 @@ $('impgo').onclick=async()=>{if(!imp)return;const n=document.querySelectorAll('#
  catch(err){say('imsg',err.message)}};
 const ACT={'person added':'people','set-up link issued':'people','reset link issued':'people','role changed':'people','name changed':'people','access off':'people','access on':'people','person removed':'people','undo':'restore','restore item':'restore','restore all':'restore','import':'restore'};
 let audits=[];
-function showAudit(){const f=$('afilt').value,xs=audits.filter(a=>!f||ACT[a.action]===f);
+function showAudit(){const f=$('afilt').value,xs=audits.filter(a=>!f||(ACT[a.action]||(/^month close/.test(a.action)?'close':''))===f);
  $('arows').innerHTML=xs.length?xs.map(a=>'<tr><td class="num">'+when(a.at)+'</td><td>'+esc(a.by)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target)+(a.detail?'<br><span style="color:var(--mute);font-size:14px">'+esc(a.detail.replace(/^to (\S+)$/,(m,t)=>'to '+when(t)))+'</span>':'')+'</td><td>'+esc(a.result)+(a.reason?'<br><span style="color:var(--mute);font-size:14px">Reason: '+esc(a.reason)+'</span>':'')+'</td></tr>').join(''):'<tr><td colspan="5">Nothing logged yet. Logging started with this release.</td></tr>'}
 async function loadAudit(){try{audits=(await api('/api/history/audit?limit=500')).events;showAudit()}catch(err){say('lmsg',err.message)}}
 $('afilt').onchange=showAudit;
