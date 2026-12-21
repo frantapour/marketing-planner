@@ -46,6 +46,16 @@ Run one replica only: the data file sits on one volume.
 The server keeps a daily copy of plans and people (the last 14 days) on the volume.
 "Export data" in the page header downloads everything as JSON.
 
+## Plan checks
+
+- **Overview** shows *Plan checks*: places where an initiative's own numbers disagree, such as a gate's
+  cost-per-sale or cost-per-lead KPI that the plan can't meet in the months before that gate, monthly cost
+  per sale swinging more than 5x, source shares not adding to 100%, missing funnel rates, revenue that
+  doesn't pay back spend, or leads that cost more than the planned Digital spend. **Look** jumps to the field.
+- **Acquisition funnel → Can the budget buy these leads?** takes a cost per lead for each funnel source
+  (stored on the initiative by source name, in `cpl`), works out the media spend the leads need and compares
+  it with planned Digital spend.
+
 ## Run it locally
 
 ```
