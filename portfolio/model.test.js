@@ -145,3 +145,19 @@ test("staging requires credentials, denies write requests and has no live data r
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Synthetic data only/);
 });
+test("a single product can maximise profitable volume instead of contribution", () => {
+  const b = single(),
+    p = b.list[0],
+    c = p.channels[0];
+  Object.assign(b, { budget: 100, hours: 10 });
+  Object.assign(p, { minutes: 60, value: 100, limit: 100 });
+  Object.assign(c, { base: 100, price: 10, inc: 20 });
+  p.channels.push({ ...c, price: 20, inc: 100 });
+  const value = pfSolve(b),
+    volume = pfSolve({ ...b, mode: "volume" });
+  close(value.all[0].out, 5);
+  close(volume.all[0].out, 10);
+  close(volume.net, 100);
+  assert.ok(value.net > volume.net);
+  assert.throws(() => pfSolve({ ...newPeriod(true), mode: "volume" }));
+});

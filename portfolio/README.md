@@ -8,6 +8,7 @@ Use synthetic scenarios only. The example rates and limits are assumptions. Keep
 
 - Budget mode maximises incremental contribution after variable costs, media and the fixed reserve. Shared sales hours, spendable budget, remaining fulfilment capacity, eligible market and channel volumes constrain the answer.
 - Target mode estimates minimum spend for the highest common achievable fraction of requested monthly completions. It can exceed the available budget. Review the gap before allocating funds.
+- The single-product comparison applies the full budget, reserve and hours to one product. It maximises expected monthly volume from profitable channels, breaking ties by contribution and then by cost. The accompanying target calculation relaxes the budget to show the funding requirement or the feasible volume.
 - Each source has one destination. Assumed duplicate responses reduce effective volume before qualification. Enter the residual overlap after giving credit once. The model does not infer pairwise audience overlap or cross-product cannibalisation.
 - Each channel has a base and higher cost band. Reject bands without positive incremental margin or above the incremental acquisition cost limit. Expected completions can be fractional. Deferred completions consume market potential but require a separate booking in later months.
 - Compare a frozen forecast with actuals on matched definitions. Sensitivities reoptimise the mix. The test and control calculation is descriptive and requires comparable populations.

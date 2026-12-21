@@ -567,6 +567,8 @@ function pfSolve(b) {
     A.push(lines.map(fn).concat(target ? [last] : []));
     B.push(bound);
   }
+  if (b.mode === "volume" && b.list.filter((p) => p.enabled).length !== 1)
+    throw Error("Compare one product at a time.");
   if (!target) cap((z) => z.c.price, ceiling);
   cap((z) => z.effort, b.hours);
   all.forEach(({ p }, i) => {
@@ -583,7 +585,9 @@ function pfSolve(b) {
         B,
         target
           ? [lines.map(() => 0).concat(1), lines.map((z) => -z.c.price).concat(0)]
-          : [lines.map((z) => z.margin), lines.map((z) => -z.c.price)],
+          : b.mode === "volume"
+            ? [lines.map((z) => z.k), lines.map((z) => z.margin), lines.map((z) => -z.c.price)]
+            : [lines.map((z) => z.margin), lines.map((z) => -z.c.price)],
       )
     : [];
   if (

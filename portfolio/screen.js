@@ -224,6 +224,98 @@ function pfOld(b) {
       b.baseline.labels
   );
 }
+let comparisonIndex = 0;
+function oneProductCard(b) {
+  const choices = b.list.flatMap((p, i) => (p.enabled ? [[i, p.name]] : []));
+  if (!choices.length) return "";
+  if (!b.list[comparisonIndex]?.enabled) comparisonIndex = choices[0][0];
+  const p = b.list[comparisonIndex],
+    unit = E(p.unit),
+    input = { ...b, list: [p] };
+  const best = pfSolve({ ...input, mode: "volume" });
+  const cost = p.goal > 0 ? pfSolve({ ...input, mode: "target" }) : null;
+  const funded = best.all[0];
+  let title = `<div class="between gap"><div class="row">${sel("Compare one product", choices, comparisonIndex, "comparisonIndex=Number(this.value);render()")}${btn("Edit target & channels", "pfNav(" + comparisonIndex + ")", "", "link")}</div><b>${unit} · target ${num(p.goal)}</b></div>`;
+  let rows = [
+    [
+      "Maximise volume",
+      md(funded.out),
+      R(best.spend),
+      R(best.spend + b.reserve),
+      R(best.net),
+      md(best.hours),
+    ],
+  ];
+  let info = "";
+  if (cost) {
+    const row = cost.all[0],
+      achieved = cost.attain >= 0.999999;
+    rows.push([
+      achieved ? "Minimum cost for target" : "Highest feasible volume",
+      md(row.out),
+      R(cost.spend),
+      R(cost.spend + b.reserve),
+      R(cost.net),
+      md(cost.hours),
+    ]);
+    const reasons = [];
+    if (row.out >= p.capacity - p.booked - 1e-5)
+      reasons.push("remaining delivery capacity");
+    if (row.out + row.deferred >= p.market - 1e-5)
+      reasons.push("eligible market");
+    if (
+      cost.hours >= b.hours - 1e-5 &&
+      row.channels.some((z) => !z.reject && z.effort > 0)
+    )
+      reasons.push("sales hours");
+    if (row.channels.every((z) => z.reject || z.qty >= z.c.volume - 1e-5))
+      reasons.push(
+        "profitable channel volume within the acquisition cost limit",
+      );
+    info = note(
+      achieved
+        ? "The full target costs <b>" +
+            R(cost.spend + b.reserve) +
+            "</b> including commitments. " +
+            (cost.balance < -0.005
+              ? R(-cost.balance) + " extra funding required."
+              : "It fits the budget.")
+        : "<b>" +
+            num(p.goal) +
+            " is out of reach.</b> The shortfall is " +
+            md(p.goal - row.out) +
+            ". Review " +
+            (reasons.join(" and ") ||
+              "the conversion rates and available capacity") +
+            ". The second row prices only the feasible volume, even if more budget is available.",
+      achieved && cost.balance >= -0.005 ? "" : "warn",
+    );
+  } else info = note("Set a positive monthly target to calculate its cost.");
+  if (best.net < 0 || cost?.net < 0)
+    info += note(
+      "A negative result means the plan does not cover shared commitments. Review the economics before funding it.",
+      "warn",
+    );
+  const channels = funded.channels.map((z, k) => [
+    E(z.c.channel) + " → " + E(z.c.route),
+    z.tier,
+    R(z.spend),
+    cost ? R(cost.all[0].channels[k].spend) : "—",
+    z.reject ? E(z.reject) : R(z.c.price / z.lift),
+  ]);
+  return card(
+    "One product at a time",
+    "What if one product had the whole budget and all sales hours? This comparison leaves the portfolio unchanged.",
+    title +
+      table(
+        ["Scenario", unit, "Media", "Total spend", "Net contribution", "Hours"],
+        rows,
+      ) +
+      info +
+      `<details data-section="channelCompare"><summary>Compare channel spend</summary>${table(["Channel → destination", "Cost band", "Budget plan", "Target or feasible plan", "Cost per extra outcome"], channels)}</details>`,
+  );
+}
+
 function multi() {
   const b = multiState(),
     w = pfSolve(b),
@@ -322,6 +414,7 @@ function multi() {
         : "<p>Choose a product template to start this month.</p>") +
       `<div class="between gap">${b.baseline ? goLink("Manage baseline", "tracking") : pfSelect()}${btn("Save baseline", "pfPin()", "history")}</div>`,
   );
+  if (full) s += oneProductCard(b);
   s += card(
     "Plan another month",
     "A copy keeps products and assumptions. Results and baselines stay in the original month.",
