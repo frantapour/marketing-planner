@@ -1869,6 +1869,8 @@ fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(me
  w.innerHTML=e(me.name||me.email)+' · '+(me.role==='admin'?'<a href="/people">People</a> · <a href="/history">History</a>':'<a href="/people">Password</a>')+' · <a href="/api/export">Export</a> · <a href="/logout">Sign out</a>';
  if(me.role==='viewer'){const bn=document.getElementById('banner');bn.hidden=false;bn.textContent='View only: you can look around, but changes are not saved. Ask an admin for edit access.';
   const nb=document.getElementById('newbtn');if(nb)nb.hidden=true}
+ if(me.role==='finance'){const bn=document.getElementById('banner');bn.hidden=false;bn.textContent='Finance editor: you can change budgets, budget options, caps, budget types and actuals. Other changes are not saved. Ask an editor or admin for those.';
+  const nb=document.getElementById('newbtn');if(nb)nb.hidden=true}
 });
 </script>
 </body>
