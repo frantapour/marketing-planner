@@ -1,0 +1,12 @@
+{
+  "name": "wetility-portfolio-preview",
+  "version": "4.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test model.test.js",
+    "start": "node preview.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

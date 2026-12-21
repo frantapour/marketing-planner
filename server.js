@@ -503,6 +503,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/' || p === '/index.html') return html(res, 200, fs.readFileSync(PAGE_FILE));
     if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
+    if (p === '/portfolio') return html(res, 200, require('./portfolio/page')());
     if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE));
     if (p === '/media-data.json') {
       // Browsers keep a copy but check it each time (ETag), so a rebuilt data file shows straight after a deploy
