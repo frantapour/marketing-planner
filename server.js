@@ -11,6 +11,7 @@ const syncMod = require('./sync');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const measurementApi = require('./portfolio/registry')(DATA_DIR);
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const HIST_FILE = path.join(DATA_DIR, 'history.jsonl');
@@ -503,6 +504,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/' || p === '/index.html') return html(res, 200, fs.readFileSync(PAGE_FILE));
     if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
+    if (p === '/api/measurement') return measurementApi(req, res, role);
     if (p === '/portfolio') return html(res, 200, require('./portfolio/page')());
     if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE));
     if (p === '/media-data.json') {

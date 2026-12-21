@@ -290,6 +290,26 @@ function oneProductCard(b) {
             ". The second row prices only the feasible volume, even if more budget is available.",
       achieved && cost.balance >= -0.005 ? "" : "warn",
     );
+    if (achieved) {
+      const spend = best.spend - cost.spend,
+        gain = funded.out - row.out;
+      const test = Measure.marginal(spend, gain, p.limit, p.value - p.cost);
+      if (test)
+        info += note(
+          "The next " +
+            R(spend) +
+            " buys an estimated " +
+            md(gain) +
+            " more outcomes at " +
+            R(test.cost) +
+            " each. Verify at least <b>" +
+            num(test.needed) +
+            " incremental outcomes</b> (" +
+            pct(test.share) +
+            " of the projected gain) to meet the acquisition limit and cover incremental costs.",
+          test.share > 1 ? "warn" : "",
+        );
+    }
   } else info = note("Set a positive monthly target to calculate its cost.");
   if (best.net < 0 || cost?.net < 0)
     info += note(
@@ -414,7 +434,27 @@ function multi() {
         : "<p>Choose a product template to start this month.</p>") +
       `<div class="between gap">${b.baseline ? goLink("Manage baseline", "tracking") : pfSelect()}${btn("Save baseline", "pfPin()", "history")}</div>`,
   );
-  if (full) s += oneProductCard(b);
+  if (full) {
+    const downside = pfSolve(stressCases(b).at(-1)[1]);
+    if (!downside.issues.length)
+      s += card(
+        "Before committing spend",
+        "Media costs rise 10% and the acceptance rate falls 10%. The mix is reoptimised.",
+        "<b>" +
+          R(w.net) +
+          " expected · " +
+          R(downside.net) +
+          " downside</b>" +
+          (t
+            ? " · " + pct(downside.attain) + " of targets in the downside case"
+            : "") +
+          '<div class="row gap">' +
+          goLink("Review creative delivery", "creatives") +
+          goLink("Check measurement data", "mix") +
+          "</div>",
+      );
+    s += oneProductCard(b);
+  }
   s += card(
     "Plan another month",
     "A copy keeps products and assumptions. Results and baselines stay in the original month.",
@@ -908,6 +948,8 @@ function save(msg) {
   render();
 }
 function nav(key) {
+  if (key !== page && !Studio.leave()) return;
+  if (key === "connectors") Studio.shared();
   page = key;
   render();
   scrollTo(0, 0);
@@ -923,6 +965,9 @@ function render() {
     multi: "Product portfolio",
     product: "Product plan",
     tracking: "Product results",
+    creatives: "Creatives",
+    mix: "Mix data",
+    connectors: "Connectors",
   };
   $("heading").textContent = t[page];
   document.body.dataset.page = page;
@@ -932,7 +977,14 @@ function render() {
   $("nav").querySelector(".on").setAttribute("aria-current", "page");
   $("dirty").hidden = true;
   try {
-    $("body").innerHTML = { multi, product, tracking }[page]();
+    $("body").innerHTML = {
+      multi,
+      product,
+      tracking,
+      creatives: Studio.creatives,
+      mix: Studio.mix,
+      connectors: Studio.connectors,
+    }[page]();
   } catch (e) {
     $("body").innerHTML = note(
       "Calculation stopped. Review your backup or reload the example.",
@@ -958,7 +1010,7 @@ function render() {
         [...r.cells].forEach((c, k) => (c.dataset.title = names[k])),
       );
   }
-  for (const el of document.querySelectorAll("input[type=number]")) {
+  for (const el of document.querySelectorAll("input[type=number][data-f]")) {
     const [, k] = bindings[el.dataset.f];
     if (
       ["capacity", "booked", "goal", "market", "resp", "kept", "out"].includes(

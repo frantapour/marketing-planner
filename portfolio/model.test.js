@@ -123,7 +123,7 @@ test("stress scenarios leave the plan intact and invalid backups fail", () => {
   b.list[0].channels[0].q = 101;
   assert.throws(() => v4Check(x));
 });
-test("staging requires credentials, denies write requests and has no live data routes", async (t) => {
+test("staging requires credentials, rejects writes to its page and has no production data routes", async (t) => {
   assert.throws(() => createPreview(""));
   const secret = require("node:crypto").randomBytes(24).toString("hex");
   const server = createPreview(secret);
@@ -143,7 +143,7 @@ test("staging requires credentials, denies write requests and has no live data r
   assert.equal((await fetch(url, { headers, method: "POST" })).status, 405);
   const page = await fetch(url + "/portfolio", { headers });
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Synthetic data only/);
+  assert.match(await page.text(), /Use test data only/);
 });
 test("a single product can maximise profitable volume instead of contribution", () => {
   const b = single(),
@@ -161,3 +161,4 @@ test("a single product can maximise profitable volume instead of contribution", 
   assert.ok(value.net > volume.net);
   assert.throws(() => pfSolve({ ...newPeriod(true), mode: "volume" }));
 });
+require("./measurement.test");

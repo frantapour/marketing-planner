@@ -466,7 +466,8 @@ details p {
 .pfBrief p {
   margin: 5px 0;
 }
-:is([data-page="multi"], [data-page="tracking"], [data-page="product"]) .compact {
+:is([data-page="multi"], [data-page="tracking"], [data-page="product"])
+  .compact {
   max-width: 100%;
 }
 :is([data-page="multi"], [data-page="tracking"], [data-page="product"]) td {
@@ -538,14 +539,17 @@ details p {
   box-shadow: 0 1px 4px #10383d22;
 }
 @media (min-width: 1180px) {
-  :is([data-page="multi"], [data-page="product"]) .grid:has(> .stat:nth-child(4)) {
+  :is([data-page="multi"], [data-page="product"])
+    .grid:has(> .stat:nth-child(4)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .pfHero .seg button:focus-visible {
   outline: 3px solid #fac5db;
 }
-:is([data-page="product"], [data-page="multi"], [data-page="tracking"]) .card.stat .amount {
+:is([data-page="product"], [data-page="multi"], [data-page="tracking"])
+  .card.stat
+  .amount {
   font-size: clamp(19px, 1.74vw, 28px);
 }
 @media (max-width: 740px) {
@@ -563,5 +567,90 @@ details p {
   [data-page="product"] .stat,
   [data-page="multi"] .stat {
     padding: 12px;
+  }
+}
+.studioFields,
+.studioSources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 16px;
+}
+.studioSources {
+  grid-template-columns: repeat(auto-fit, minmax(min(335px, 100%), 1fr));
+}
+.var {
+  padding: 7px 0;
+  font-size: 13px;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+#recordError,
+#studioError {
+  color: #a21747;
+  font-weight: 600;
+}
+#studioError:empty,
+#recordError:empty {
+  display: none;
+}
+.studioFields input,
+.studioFields select {
+  width: 100%;
+}
+.studioFields label {
+  align-content: end;
+}
+.studioSources section {
+  border-top: 4px solid #26776d;
+}
+[data-page="creatives"] .amount {
+  font-size: clamp(18px, 2.1vw, 29px);
+}
+[data-page="creatives"] .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+#recordForm {
+  scroll-margin-top: 110px;
+}
+#recordError:not(:empty) {
+  margin-top: 12px;
+}
+header #nav {
+  max-width: 100%;
+}
+.mixBar {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(125px, 2fr) minmax(
+      125px,
+      1fr
+    ) minmax(160px, 1fr);
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.barTrack {
+  background: #e4eeed;
+  border-radius: 5px;
+  overflow: hidden;
+  height: 12px;
+}
+.barTrack i {
+  display: block;
+  height: 100%;
+  background: #137d76;
+}
+@media (max-width: 800px) {
+  .mixBar {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mixBar .barTrack {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .mixBar span:last-child {
+    grid-column: 1/-1;
   }
 }
