@@ -149,7 +149,8 @@ async function load(){
  pickPlan(st.cur);
 }
 const plans=()=>[...st.docs].filter(([p,d])=>p.startsWith('media/')&&d).map(([p,d])=>({id:p.slice(6),...d})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-const inits=()=>[...st.docs].filter(([p,d])=>p.startsWith('initiatives/')&&d&&!d.hidden).map(([p,d])=>({id:p.slice(12),...d})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+// Visible initiatives, plus the one this plan links to even when it is hidden, so the selector never says Not linked while a budget shows.
+const inits=keep=>[...st.docs].filter(([p,d])=>p.startsWith('initiatives/')&&d&&(!d.hidden||p.slice(12)===keep)).map(([p,d])=>({id:p.slice(12),...d})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 function blank(){return{id:uid(),name:'New media plan',init:'',seg:'te',from:'2026-04',to:'2027-03',areas:[],lines:[]}}
 function pickPlan(id){const all=plans();st.plan=all.find(p=>p.id===id)||all[0]||blank();renderAll()}
 function persist(){if(!canEdit())return;clearTimeout(save);const p=plan();msg('Saving…');save=setTimeout(async()=>{const {id,...d}=p;st.docs.set('media/'+id,d);
@@ -157,7 +158,7 @@ function persist(){if(!canEdit())return;clearTimeout(save);const p=plan();msg('S
 function renderHead(){const p=plan(),all=plans();if(!all.some(x=>x.id===p.id))all.push(p);
  $('plan').innerHTML=all.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+esc(x.name||'Untitled')+'</option>').join('');
  $('pname').value=p.name||'';$('pseg').value=p.seg||'te';$('pfrom').value=p.from||'';$('pto').value=p.to||'';
- $('pinit').innerHTML='<option value="">Not linked</option>'+inits().map(x=>'<option value="'+x.id+'"'+(x.id===p.init?' selected':'')+'>'+esc(x.name)+(x.scen&&!x.name.includes(x.scen)?' ('+esc(x.scen)+')':'')+'</option>').join('');
+ const lost=p.init&&!st.docs.get('initiatives/'+p.init);$('pinit').innerHTML='<option value="">Not linked</option>'+(lost?'<option value="'+esc(p.init)+'" selected>Linked initiative not found</option>':'')+inits(p.init).map(x=>'<option value="'+x.id+'"'+(x.id===p.init?' selected':'')+'>'+esc(x.name)+(x.scen&&!x.name.includes(x.scen)?' ('+esc(x.scen)+')':'')+(x.hidden?' (hidden)':'')+'</option>').join('');
  for(const el of ['pname','pseg','pfrom','pto','pinit'])$(el).disabled=!canEdit();
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===st.tab);
  for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==st.tab;
@@ -225,7 +226,7 @@ function renderPlan(){const p=plan(),M=pms(),ed=canEdit()?'':' disabled';
  $('pfoot').innerHTML='<tr><td colspan="4">Total</td>'+M.map(k=>'<td class="n">'+R(mt(k))+'</td>').join('')+'<td class="n">'+R(T)+'</td><td colspan="2"></td></tr>';
  const byCh={};for(const l of p.lines)byCh[l.ch]=(byCh[l.ch]||0)+lineTot(l);
  const is=initSpend(),bud=is?M.reduce((s,k)=>s+is.o[k].all,0):null;
- $('pkpi').innerHTML=[[R(T),'media plan total'],...Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[R(v),c+' ('+(T?N(v/T*100):0)+'%)']),[is?R(bud):'–',is?'initiative budget in these months':'link an initiative to compare']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
+ $('pkpi').innerHTML=[[R(T),'media plan total'],...Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[R(v),c+' ('+(T?N(v/T*100):0)+'%)']),[is?R(bud):'–',is?'budget of '+(is.x.name||'the linked initiative')+(is.x.hidden?' (hidden)':'')+' in these months':plan().init?'linked initiative not found':'link an initiative to compare']].map(([v,l])=>'<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>').join('');
  const mc=(c,k)=>p.lines.filter(l=>catOf(l.ch)===c).reduce((s,l)=>s+(+l.cost?.[k]||0),0);
  $('chead').innerHTML='<tr><th></th>'+M.map(k=>'<th class="n">'+ml(k)+'</th>').join('')+'<th class="n">Total</th></tr>';
  const rw=(lab,f,cls)=>'<tr><td'+(cls?' class="'+cls+'"':'')+'>'+lab+'</td>'+M.map(k=>'<td class="n">'+R(f(k))+'</td>').join('')+'<td class="n"><b>'+R(M.reduce((s,k)=>s+f(k),0))+'</b></td></tr>';
