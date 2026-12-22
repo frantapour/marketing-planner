@@ -1,6 +1,6 @@
 // In-app help: the Help panel, and the guides that point at the real controls. The words are in ui/guides.js.
 {
-  const { guides, pages } = JSON.parse(document.getElementById('helpdata').textContent);
+  const { guides, terms, pages } = JSON.parse(document.getElementById('helpdata').textContent);
   const RUN = 'mp-help-run', DONE = 'mp-help-done', SEEN = 'mp-help-seen';
   const get = (store, k) => { try { return JSON.parse(store.getItem(k)); } catch { return null; } };
   const put = (store, k, v) => { try { v == null ? store.removeItem(k) : store.setItem(k, JSON.stringify(v)); } catch { /* private window: help still works on this page */ } };
@@ -113,6 +113,7 @@
       nav.append(button('Take me there', 'primary', () => { openPage(s.page); draw(true); }));
     } else {
       body.push(el('p', '', s.text));
+      if (s.tip) { const t = el('p', 'helptip'); t.append(el('b', '', 'Tip: '), s.tip); body.push(t); }
       if (!target) body.push(el('p', 'helphint', 'This is not on the page right now. It may need an earlier step first, or more data.'));
       else if (s.act) body.push(el('p', 'helphint', 'Your turn: press the highlighted button.'));
       nav.append(button(last ? 'Finish' : s.act && target ? 'Skip' : 'Next', s.act && target ? '' : 'primary', next));
@@ -166,7 +167,7 @@
     head.append(h, x);
     const ended = guides.find(g => g.id === finished), note = el('p', 'helpdone', ended ? `Done: ${ended.title}. What next?` : '');
     note.setAttribute('role', 'status'); note.hidden = !ended;
-    const q = el('input'); q.type = 'search'; q.placeholder = 'How to…'; q.setAttribute('aria-label', 'Search the guides');
+    const q = el('input'); q.type = 'search'; q.placeholder = 'How to…, or a word you want explained'; q.setAttribute('aria-label', 'Search the guides');
     const list = el('div', 'helplist');
     const item = g => {
       const b = button('', 'helpitem', () => start(g.id));
@@ -176,12 +177,19 @@
     };
     const show = () => {
       const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-      const hit = guides.filter(g => words.every(w => [g.title, g.intro, ...g.steps.flatMap(s => [s.title, s.text])].join(' ').toLowerCase().includes(w)));
-      const here = words.length ? [] : hit.filter(g => g.id !== 'tour' && g.steps[0].page === now), groups = new Map();
+      const hit = guides.filter(g => words.every(w => [g.title, g.intro, ...g.steps.flatMap(s => [s.title, s.text, s.tip || ''])].join(' ').toLowerCase().includes(w)));
+      const here = words.length ? [] : hit.filter(g => g.group !== 'Start here' && g.steps[0].page === now), groups = new Map();
       if (here.length) groups.set('On this page', here);
       for (const g of hit) if (!here.includes(g)) groups.set(g.group, [...(groups.get(g.group) || []), g]);
       list.replaceChildren(...[...groups].flatMap(([name, gs]) => [el('h3', '', name), ...gs.map(item)]));
-      if (!hit.length) list.append(el('p', '', 'No guide matches. Try one word, such as budget or report.'));
+      const known = terms.filter(t => words.every(w => t.join(' ').toLowerCase().includes(w)));
+      if (known.length) {
+        const box = el('details', 'helpterms'), dl = el('dl');
+        box.open = words.length > 0;
+        for (const [word, means] of known) dl.append(el('dt', '', word), el('dd', '', means));
+        box.append(el('summary', '', 'What the words mean'), dl); list.append(box);
+      }
+      if (!hit.length && !known.length) list.append(el('p', '', 'Nothing matches. Try one word, such as budget or report.'));
     };
     q.oninput = show; show();
     panel.append(head, note, q, list);

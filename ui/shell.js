@@ -7,7 +7,7 @@ const css = fs.readFileSync(path.join(__dirname, 'app.css'), 'utf8');
 const client = fs.readFileSync(path.join(__dirname, 'nav.js'), 'utf8');
 const helpCss = fs.readFileSync(path.join(__dirname, 'help.css'), 'utf8');
 const helpClient = fs.readFileSync(path.join(__dirname, 'help.js'), 'utf8');
-const { guidesFor } = require('./guides');
+const { guidesFor, TERMS } = require('./guides');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const plan = (id, label) => [id, label, '/?tab=' + id];
@@ -45,7 +45,7 @@ function header(active, me, stage) {
 // The guides this person can use, and where each page is. "<" is escaped so the text cannot end the script.
 function help(groups, role) {
   const pages = Object.fromEntries(groups.flatMap(([, list]) => list.map(([id, label, href]) => [id, { label, href }])));
-  const data = JSON.stringify({ guides: guidesFor(role), pages }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ guides: guidesFor(role), terms: TERMS, pages }).replace(/</g, '\\u003c');
   return `<script type="application/json" id="helpdata">${data}</script><script>addEventListener('DOMContentLoaded',()=>{${helpClient}});</script>`;
 }
 

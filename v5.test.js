@@ -386,7 +386,7 @@ test("every page uses the one shared header, navigation and stylesheet", () => {
 
 test("help guides point at real pages and only offer what the person may do", () => {
   const { fill, NAV, ADMIN } = require("./ui/shell");
-  const { GUIDES, NEED, guidesFor } = require("./ui/guides");
+  const { GUIDES, NEED, TERMS, guidesFor } = require("./ui/guides");
   const pages = (groups) => groups.flatMap(([, list]) => list.map(([id]) => id));
   assert.equal(new Set(GUIDES.map((g) => g.id)).size, GUIDES.length);
   assert.equal(GUIDES[0].id, "tour");
@@ -398,6 +398,10 @@ test("help guides point at real pages and only offer what the person may do", ()
     }
     for (const x of [g, ...g.steps]) assert.ok(!x.need || NEED[x.need], g.id + " has unknown access");
   }
+  // Each explained status is one the portfolio really shows.
+  assert.ok(TERMS.every((t) => t.length === 2 && t[1]));
+  const statuses = require("node:fs").readFileSync(require("node:path").join(__dirname, "portfolio/screen.js"), "utf8");
+  for (const [word] of TERMS) if (word.startsWith("Status: ")) assert.ok(statuses.includes('"' + word.slice(8) + '"'), word);
   const ids = (role) => guidesFor(role).map((g) => g.id);
   assert.deepEqual(ids("admin"), GUIDES.map((g) => g.id));
   for (const id of ["share-scenario", "new-initiative", "close-month", "add-person"]) assert.ok(!ids("viewer").includes(id), id);

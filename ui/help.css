@@ -8,6 +8,11 @@
 .helpcard h2, .helpcard p { margin: 0; }
 .helpcard h2 { font-size: 17px; }
 .helpcard .helphint { font-size: 14px; font-weight: 600; }
+.helpcard .helptip { padding: 8px 10px; border-radius: 6px; background: var(--tint); font-size: 14px; }
+.helpterms { margin-top: 14px; }
+.helpterms dl { margin: 8px 0 0; font-size: 14px; }
+.helpterms dt { font-weight: 600; margin-top: 10px; }
+.helpterms dd { margin: 0; color: var(--soft); }
 .helphello { right: 12px; bottom: 12px; z-index: 60; }
 .helptop { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--soft); }
 .helptop h2 { color: var(--ink); }
