@@ -1,6 +1,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
+const shell = require("../ui/shell");
 const asset = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
 const css = asset("style.css"),
   model = asset("model.js"),
@@ -13,20 +14,18 @@ module.exports = function portfolioPage(
   preview = false,
   stage5 = false,
   accountKey = "",
+  me = { name: "", role: "viewer" },
+  view = "multi",
 ) {
-  const fonts = preview
-    ? ""
-    : '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
   const testOnly = preview || stage5;
   return `<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wetility · Product portfolio</title>${fonts}<style>${css}</style></head>
-<body><header class="top"><div><div class="title">Product portfolio</div><div class="stage">${stage5 ? "V5 · STAGING · TEST DATA" : preview ? "PREVIEW" : "V5"}</div></div>
-${preview ? "" : '<div><a href="/">Back to planner</a> · <a href="/media">Media planner</a> · <span id="who"></span><a href="/logout">Sign out</a></div>'}</header>
-<main><nav id="nav" aria-label="Portfolio"></nav>
-<div class="between pagehead"><div><h1 id="heading" tabindex="-1"></h1>
-<p class="small space">${preview ? "Portfolio scenarios stay in this tab. Save a backup to keep them." : "Drafts stay in this tab until you save a shared scenario. Creative records are shared."}${testOnly ? " Use test data only." : ""}</p></div>
-<div class="row" id="actions"><button onclick="backup()">Save backup</button><button onclick="document.getElementById('restore').click()">Restore backup</button>
+<title>Product portfolio · Wetility Group Marketing Planner</title>${shell.head(preview)}<style>${css}</style></head>
+<body>${shell.header(view, preview ? null : me, stage5 ? "V5 · STAGING · TEST DATA" : preview ? "PREVIEW" : "V5")}
+<main id="main">${preview ? '<nav id="nav" class="tabs" aria-label="Portfolio"></nav>' : ""}
+<div class="pagehead"><div><h1 id="heading" tabindex="-1"></h1>
+<p><span id="pagenote"></span>${testOnly ? " Use test data only." : ""}</p></div>
+<div class="actions" id="actions"><button onclick="backup()">Save backup</button><button onclick="document.getElementById('restore').click()">Restore backup</button>
 <input type="file" accept=".json" id="restore" aria-label="Portfolio backup" hidden>
 <button id="reset">Reset to example</button></div></div>
 <section class="readiness" id="inputStatus" hidden></section>${preview ? "" : '<div id="team" data-account="' + accountKey + '"></div>'}<div id="body"></div></main><div role="status" id="status"></div>

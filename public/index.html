@@ -3,39 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wetility Group Marketing Planner</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Wetility Group Marketing Planner</title>
 <meta name="claude:search" content="A marketing planning tool for launch initiatives. Create an initiative from a proposition preset with a launch date, end date, budget and target, then fine-tune the budget split, spend timing, content needs and martech needs. A stacked spend chart and a calendar grid show spend, content due and martech due per week, month or fiscal quarter, for one initiative or all of them.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<!--APP_HEAD-->
 <style>
+/* Planner only. Shared styles are in ui/app.css. */
 /* VOICE work: a planning desk for marketing launches, dense and exact
    IDEA a media flighting chart: spend bars on a calendar, rows of what is due under each period
    PICTURE the stacked spend-by-period chart for the chosen initiative or the whole portfolio
    COLOUR ice ground, ink, hot pink accent; a muted categorical set for spend types
    TYPE Space Grotesk for titles and figures, Inter for text
    LAYOUT controls strip, figures row, chart full width, calendar grid, then period detail and the editor */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--soft:light-dark(#4a6470,#9fbdc9);--panel:light-dark(#ffffff,#0c2f3d);--line:light-dark(#b9d6e1,#1d4a5b);--hot:#ff2e7e;--hotbg:light-dark(#ffe0ec,#4a1027)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.fig-num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:600}
-h2{font-size:22px;margin:0 0 12px;font-weight:600}
-h3{font-size:16px;margin:0 0 8px;font-weight:600}
-.band{padding:20px max(4vw,16px)}
-.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;background:var(--ink);color:var(--bg)}
-.top h1{color:var(--bg)}
-.top p{margin:4px 0 0;color:color-mix(in srgb,var(--bg) 75%,transparent);font-size:14px}
-.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-select,input,button{font:inherit;font-size:16px;color:var(--ink)}
-select,input{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
+.pagehead{margin-bottom:12px}h2{margin:0 0 12px}h3{margin:0 0 8px}p{margin:1em 0}.pagehead p{margin:4px 0 0}#sub{color:var(--bad);font-weight:600}#sub:empty{display:none}
 input[type=number]{text-align:right}
-button{cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);padding:8px 14px;min-height:40px}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
-.top select{border-color:transparent}
 .pickw{position:relative}
-#pickb{min-width:min(22em,90vw);display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-color:transparent}
+#btf{max-width:21em}#newform{margin-bottom:14px}#reports h2{margin-top:16px}#reports h3{margin-top:18px}#pickb{min-width:min(17em,90vw);display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-color:transparent}
 #pickl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pickp{position:absolute;z-index:60;top:calc(100% + 4px);left:0;width:max(100%,min(30em,92vw));max-height:70vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);padding:6px}
 .pk-g{font-weight:600;font-size:13px;letter-spacing:.02em;padding:10px 10px 4px;color:var(--soft)}
@@ -47,16 +29,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .pk-t{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:0 6px;margin-left:6px;color:var(--soft);font-weight:400}
 .pk-e{min-height:32px;padding:4px 10px;font-size:14px;flex:none}
 .pk-f{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 10px 2px;font-size:14px;color:var(--soft)}
-.seg{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent)}
-.seg button{border:0;border-radius:0;background:transparent;color:var(--bg);min-width:72px}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600}
 [data-gk=k]{min-width:18em;width:100%}
-.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg2 button{border:0;border-radius:0}
-.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
-.primary{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600}
 .ghost{background:transparent}
-.danger{color:#c4123f;border-color:#e9a3b7}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 @media (max-width:1199px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:767px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -77,9 +51,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--soft)}
 .nmh{margin:0;display:flex;align-items:center;gap:8px;min-width:0}.nmi{font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 6px;margin-left:-7px;max-width:100%}.nmi:hover{border-color:var(--line)}.nmi:focus{border-color:var(--ink);background:var(--bg);outline:none}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font-weight:600;font-size:13px;color:var(--soft)}
+th,td{padding:6px 8px;vertical-align:middle}
 .grid{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:14px}
 .grid table{font-size:13px;font-variant-numeric:tabular-nums}
 .grid td,.grid th{text-align:right;white-space:nowrap}
@@ -91,7 +63,6 @@ th{font-weight:600;font-size:13px;color:var(--soft)}
 .grid tr.due td{color:var(--ink)}
 .grid tr.due td:not(:first-child){cursor:pointer}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
 .muted{color:var(--soft);font-size:13px}
 .list{margin:0;padding:0;list-style:none}
 .dcats li.dcat{grid-template-columns:auto minmax(0,1fr) auto}.dcb{all:unset;cursor:pointer;font-weight:500}.dcb:hover{text-decoration:underline}.dcb:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:3px}
@@ -99,15 +70,14 @@ th{font-weight:600;font-size:13px;color:var(--soft)}
 .list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .list li:last-child{border-bottom:0}
 .date{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
-.tag{font-size:12px;border-radius:4px;padding:1px 6px;background:var(--bg);white-space:nowrap}
-.tag.Done{background:#cdeedd;color:#0b5a37}.tag.In{background:#fff0c2;color:#6b4c00}
+.tag.Done{background:var(--okbg);color:var(--okink)}.tag.In{background:var(--warnbg);color:var(--warnink)}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
 .form label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
 .form label input,.form label select{width:100%}
 .edit table input,.edit table select{width:100%;min-height:36px;padding:6px 8px;font-size:15px}
 .edit td{padding:4px 6px}
 .num{width:7em}
-.warn{color:#c4123f;font-weight:600}
+.warn{color:var(--bad);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .inits{display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:12px}
 .inits .card{display:grid;gap:6px}
@@ -120,82 +90,73 @@ th{font-weight:600;font-size:13px;color:var(--soft)}
 .full textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;resize:vertical}
 .adj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--line) 18%,transparent)}
 .adj .num{width:11em}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 12px}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;min-height:40px;padding:8px 12px;color:var(--soft)}
-.tabs button[aria-selected=true]{border-bottom-color:var(--hot);color:var(--ink);font-weight:600}
-.badge{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
-.badge.ok{background:#cdeedd;color:#0b5a37}.badge.mid{background:#fff0c2;color:#6b4c00}.badge.low{background:var(--hotbg);color:#a3104c}
+.badge.mid{background:var(--warnbg);color:var(--warnink)}.badge.low{background:var(--badbg);color:var(--bad)}
 .setup{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:color-mix(in srgb,var(--line) 14%,transparent)}
 .setup .bar{flex:1;min-width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.setup .bar i{display:block;height:100%;background:var(--hot)}
 .checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .checks li{display:flex;gap:10px;align-items:center;min-height:36px}.checks li.done{color:var(--soft)}.checks li.done span:first-child{color:#0b7a4b;font-weight:700}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:12px}
 .mini div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid}.mini span{font-size:12px;color:var(--soft)}
-tr.late td{background:color-mix(in srgb,#c4123f 8%,transparent)}tr.soon td{background:color-mix(in srgb,#e8a500 10%,transparent)}
-.tag.lateT{background:#fde0e6;color:#a3104c}.tag.soonT{background:#fff0c2;color:#6b4c00}
+tr.late td{background:color-mix(in srgb,var(--bad) 8%,transparent)}tr.soon td{background:color-mix(in srgb,#e8a500 10%,transparent)}
+.tag.lateT{background:var(--badbg);color:var(--bad)}.tag.soonT{background:var(--warnbg);color:var(--warnink)}
 .num.act{border-style:dashed}
 tr.me td{background:var(--hotbg)}
 tr.brand td{font-size:13px;color:var(--soft)}
-#banner{background:#fff0c2;color:#4d3800;border:1px solid #e8c766;border-radius:8px;padding:10px 14px;margin-bottom:14px}#banner a{color:inherit;font-weight:600}
+#banner{background:var(--warnbg);color:var(--warnink);border:1px solid var(--warnline);border-radius:8px;padding:10px 14px;margin-bottom:14px}#banner a{color:inherit;font-weight:600}
 #print{margin-bottom:14px}#print h2{margin:0}.sumhead{display:flex;gap:12px;justify-content:space-between;align-items:start;flex-wrap:wrap}.sumhead p{margin:4px 0 0;color:var(--soft);font-size:14px}
 @media print{body.printing>*{display:none!important}body.printing>main{display:block!important;padding:0}body.printing main>*{display:none!important}body.printing #print{display:block!important;border:0}.noprint{display:none!important}}
 .cbrand{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft)}.cbrand select{min-height:36px}
 button.link{border:0;background:none;padding:0;min-height:0;color:inherit;text-decoration:underline;text-align:left;font:inherit}
 .padd{margin:8px 0 12px}.padd summary.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600}
 .aud{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:18px;align-items:start}@media(max-width:860px){.aud{grid-template-columns:1fr}}
-.apick{border:1px solid var(--line);border-radius:8px;padding:10px;max-height:720px;overflow:auto;position:sticky;top:8px}.apick input[type=search]{flex:1;min-width:0}
+.apick{border:1px solid var(--line);border-radius:8px;padding:10px;max-height:720px;overflow:auto;position:sticky;top:calc(var(--barh) + 8px)}.apick input[type=search]{flex:1;min-width:0}
 .agrp{margin-top:10px}.agrp>span{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
 .chipb{min-height:32px;padding:4px 10px;border-radius:999px;font-size:13px}.chipb.on{opacity:.55}.ghost.xs{min-height:28px;padding:2px 8px;font-size:12px}
-.acard{border:1px solid var(--line);border-left:4px solid #0b7a4b;border-radius:8px;padding:10px 12px;margin-top:10px}.acard.pri-nice{border-left-color:#e8a500}.acard.pri-excl{border-left-color:#c4123f}
+.acard{border:1px solid var(--line);border-left:4px solid #0b7a4b;border-radius:8px;padding:10px 12px;margin-top:10px}.acard.pri-nice{border-left-color:#e8a500}.acard.pri-excl{border-left-color:var(--bad)}
 .acard .chead{gap:8px}.acard textarea,.acard .anote{width:100%;margin-top:6px}
 .chip2{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}.chip2:has(input:checked){background:var(--hotbg);border-color:var(--hot)}
 .anew{min-height:32px;width:10em}.inl{display:inline-flex;gap:6px;align-items:center}
 #abrieft{width:100%;font-family:ui-monospace,monospace;font-size:13px}
 .tog{display:inline-flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap}
 .empty{padding:28px;text-align:center}
-#views{margin-top:0}#views button,#views a{padding:8px;font-size:15px}.tabs a{align-self:center;color:var(--soft);text-decoration:none}.tabs a:hover{color:var(--ink)}.tabs a:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
-.stage{font-size:12px;font-weight:600;letter-spacing:.08em;color:color-mix(in srgb,var(--bg) 75%,transparent)}
-#v5-month{margin:14px 0;overflow-wrap:anywhere}#v5-month summary{cursor:pointer}#v5-month details{margin-top:8px}.v5links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.v5links a,#v5-month td a{color:inherit;text-underline-offset:3px}
-.v5setup{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}.v5setup.todo{background:#fff0c2;color:#4d3800;border-color:#e8c766}.v5setup.todo .note{color:inherit}.v5setup.todo button{color:inherit;border-color:#c9a53a}
+#v5-month{margin:14px 0;overflow-wrap:anywhere}#v5-month summary{cursor:pointer}#v5-month details{margin-top:8px}
+.v5setup{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}.v5setup.todo{background:var(--warnbg);color:var(--warnink);border-color:var(--warnline)}.v5setup.todo .note{color:inherit}.v5setup.todo button{color:inherit;border-color:var(--warnline)}
 .fst td:first-child,.sst td:first-child{min-width:9em}.sst td:nth-child(6){min-width:14em}.sft td:first-child{min-width:10em}.drt td:first-child{min-width:16em}.drt td:nth-child(7){min-width:14em}.sft td:last-child{min-width:14em}.fst td:nth-child(5){min-width:16em}.fst td:nth-child(3){text-align:center}.fst input[type=radio]{width:auto;min-height:20px;accent-color:var(--hot)}
-main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calendar] [data-in]:not([data-in~=calendar]),main[data-tab=initiatives] [data-in]:not([data-in~=initiatives]),main[data-tab=partners] [data-in]:not([data-in~=partners]),main[data-tab=budgets] [data-in]:not([data-in~=budgets]),main[data-tab=actuals] [data-in]:not([data-in~=actuals]){display:none}main[data-tab=reports] [data-in]:not([data-in~=reports]){display:none}main[data-tab=library] [data-in]:not([data-in~=library]){display:none}main[data-tab=close] [data-in]:not([data-in~=close]){display:none}table.lib td{vertical-align:top}table.lib tr.grp td{background:var(--bg2,#f4f6f8);padding-top:10px}table.lib select,table.lib input{max-width:100%}.printonly{display:none}#deck{position:fixed;inset:0;background:#06222e;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center}#deck[hidden]{display:none}.dstage{width:calc(1280px*var(--sc,1));height:calc(720px*var(--sc,1));position:relative;cursor:pointer}.dstage .slide{display:none;transform:scale(var(--sc,1));transform-origin:0 0;position:absolute;top:0;left:0}.dstage .slide.on{display:flex}.slide{page:deck;width:1280px;height:720px;background:#fff;color:#06222e;box-sizing:border-box;padding:52px 72px 36px;flex-direction:column;font-family:Inter,sans-serif;overflow:hidden;display:flex;text-align:left}.slide .ph h1{font:600 38px/1.15 "Space Grotesk",sans-serif;margin:0 0 22px;color:#06222e;border-left:8px solid #ff2e7e;padding-left:20px}.slide .pb{flex:1;min-height:0}.slide .pf{display:flex;justify-content:space-between;font-size:14px;color:#4a6470;border-top:1px solid #b9d6e1;padding-top:10px}.slide.st{background:#06222e;color:#fff;justify-content:center}.st .kick{color:#ff2e7e;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:18px}.st h1{font:600 72px/1.05 "Space Grotesk",sans-serif;margin:16px 0;color:#fff}.st p{font-size:24px;color:#9fbdc9;margin:8px 0}.pstats{display:flex;gap:16px;margin-bottom:16px}.ps{flex:1;background:#dff1f7;border-radius:10px;padding:14px 18px}.ps b{display:block;font:600 36px "Space Grotesk",sans-serif}.ps span{font-size:15px;color:#4a6470}.pstats.sm .ps b{font-size:28px}.pt{width:100%;border-collapse:collapse;font-size:16px}.pt th{text-align:left;color:#4a6470;font-weight:600;border-bottom:2px solid #b9d6e1;padding:7px 10px}.pt td{border-bottom:1px solid #e3eef2;padding:7px 10px}.pcols{display:flex;gap:32px}.plist{flex:1;font-size:15px}.plist div{display:flex;gap:10px;align-items:center;padding:2px 0}.plist i{width:12px;height:12px;border-radius:3px;display:inline-block}.plist span{flex:1}.plist em{font-style:normal;color:#4a6470;min-width:48px;text-align:right}.plist h4{margin:10px 0 4px;font-size:14px;color:#4a6470;text-transform:uppercase;letter-spacing:.06em}.plist p{margin:0}.plist hr{border:0;border-top:1px solid #b9d6e1;margin:10px 0}.psub{font-size:18px;color:#4a6470;margin:-10px 0 8px}.paud{font-size:18px;margin:0 0 14px}.pasks{font-size:30px;line-height:1.5;padding-left:40px;margin:0}.dnav{display:flex;gap:8px;align-items:center;color:#fff;padding:8px}.dnav button{background:transparent;color:#fff;border:1px solid #9fbdc9}#deck:fullscreen .dnav{position:absolute;bottom:0;opacity:0}#deck:fullscreen .dnav:hover{opacity:1}.pprev{display:flex;flex-wrap:wrap;gap:12px}.pthumb{width:256px;height:144px;overflow:hidden;border:1px solid var(--line);border-radius:6px;cursor:pointer}.pscale{transform:scale(.2);transform-origin:0 0;width:1280px;height:720px;pointer-events:none}body.decking{overflow:hidden}@page deck{size:13.333in 7.5in;margin:0}@media print{body.deckprint>*:not(#deck){display:none!important}body.deckprint #deck{position:static;display:block;background:#fff}body.deckprint .dnav{display:none!important}body.deckprint .dstage{width:auto;height:auto}body.deckprint .dstage .slide{display:flex!important;position:static;transform:none;break-after:page}body.deckprint .slide{-webkit-print-color-adjust:exact;print-color-adjust:exact}}table.rep td,table.rep th{text-align:right;white-space:nowrap}table.rep td:first-child,table.rep th:first-child{text-align:left;white-space:normal}table.rep tfoot td{font-weight:700;border-top:2px solid var(--line)}@media print{@page{size:A4 landscape;margin:12mm}body.reprint>*:not(main){display:none!important}body.reprint main{display:block!important;padding:0}body.reprint main>*:not(#reports){display:none!important}body.reprint #reports{display:block!important}body.reprint .noprint{display:none!important}body.reprint .printonly{display:block!important}body.reprint table.rep{font-size:9px}body.reprint .scroll{overflow:visible!important}body.reprint h3{break-after:avoid}body.reprint table{break-inside:auto}body.reprint tr{break-inside:avoid}}
+main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calendar] [data-in]:not([data-in~=calendar]),main[data-tab=initiatives] [data-in]:not([data-in~=initiatives]),main[data-tab=partners] [data-in]:not([data-in~=partners]),main[data-tab=budgets] [data-in]:not([data-in~=budgets]),main[data-tab=actuals] [data-in]:not([data-in~=actuals]){display:none}main[data-tab=reports] [data-in]:not([data-in~=reports]){display:none}main[data-tab=library] [data-in]:not([data-in~=library]){display:none}main[data-tab=close] [data-in]:not([data-in~=close]){display:none}table.lib td{vertical-align:top}table.lib tr.grp td{background:var(--tint);padding-top:10px}table.lib select,table.lib input{max-width:100%}.printonly{display:none}#deck{position:fixed;inset:0;background:#06222e;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center}#deck[hidden]{display:none}.dstage{width:calc(1280px*var(--sc,1));height:calc(720px*var(--sc,1));position:relative;cursor:pointer}.dstage .slide{display:none;transform:scale(var(--sc,1));transform-origin:0 0;position:absolute;top:0;left:0}.dstage .slide.on{display:flex}.slide{page:deck;width:1280px;height:720px;background:#fff;color:#06222e;box-sizing:border-box;padding:52px 72px 36px;flex-direction:column;font-family:Inter,sans-serif;overflow:hidden;display:flex;text-align:left}.slide .ph h1{font:600 38px/1.15 "Space Grotesk",sans-serif;margin:0 0 22px;color:#06222e;border-left:8px solid #ff2e7e;padding-left:20px}.slide .pb{flex:1;min-height:0}.slide .pf{display:flex;justify-content:space-between;font-size:14px;color:#4a6470;border-top:1px solid #b9d6e1;padding-top:10px}.slide.st{background:#06222e;color:#fff;justify-content:center}.st .kick{color:#ff2e7e;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:18px}.st h1{font:600 72px/1.05 "Space Grotesk",sans-serif;margin:16px 0;color:#fff}.st p{font-size:24px;color:#9fbdc9;margin:8px 0}.pstats{display:flex;gap:16px;margin-bottom:16px}.ps{flex:1;background:#dff1f7;border-radius:10px;padding:14px 18px}.ps b{display:block;font:600 36px "Space Grotesk",sans-serif}.ps span{font-size:15px;color:#4a6470}.pstats.sm .ps b{font-size:28px}.pt{width:100%;border-collapse:collapse;font-size:16px}.pt th{text-align:left;color:#4a6470;font-weight:600;border-bottom:2px solid #b9d6e1;padding:7px 10px}.pt td{border-bottom:1px solid #e3eef2;padding:7px 10px}.pcols{display:flex;gap:32px}.plist{flex:1;font-size:15px}.plist div{display:flex;gap:10px;align-items:center;padding:2px 0}.plist i{width:12px;height:12px;border-radius:3px;display:inline-block}.plist span{flex:1}.plist em{font-style:normal;color:#4a6470;min-width:48px;text-align:right}.plist h4{margin:10px 0 4px;font-size:14px;color:#4a6470;text-transform:uppercase;letter-spacing:.06em}.plist p{margin:0}.plist hr{border:0;border-top:1px solid #b9d6e1;margin:10px 0}.psub{font-size:18px;color:#4a6470;margin:-10px 0 8px}.paud{font-size:18px;margin:0 0 14px}.pasks{font-size:30px;line-height:1.5;padding-left:40px;margin:0}.dnav{display:flex;gap:8px;align-items:center;color:#fff;padding:8px}.dnav button{background:transparent;color:#fff;border:1px solid #9fbdc9}#deck:fullscreen .dnav{position:absolute;bottom:0;opacity:0}#deck:fullscreen .dnav:hover{opacity:1}.pprev{display:flex;flex-wrap:wrap;gap:12px}.pthumb{width:256px;height:144px;overflow:hidden;border:1px solid var(--line);border-radius:6px;cursor:pointer}.pscale{transform:scale(.2);transform-origin:0 0;width:1280px;height:720px;pointer-events:none}body.decking{overflow:hidden}@page deck{size:13.333in 7.5in;margin:0}@media print{body.deckprint>*:not(#deck){display:none!important}body.deckprint #deck{position:static;display:block;background:#fff}body.deckprint .dnav{display:none!important}body.deckprint .dstage{width:auto;height:auto}body.deckprint .dstage .slide{display:flex!important;position:static;transform:none;break-after:page}body.deckprint .slide{-webkit-print-color-adjust:exact;print-color-adjust:exact}}table.rep td,table.rep th{text-align:right;white-space:nowrap}table.rep td:first-child,table.rep th:first-child{text-align:left;white-space:normal}table.rep tfoot td{font-weight:700;border-top:2px solid var(--line)}@media print{@page{size:A4 landscape;margin:12mm}body.reprint>*:not(main){display:none!important}body.reprint main{display:block!important;padding:0}body.reprint main>*:not(#reports){display:none!important}body.reprint #reports{display:block!important}body.reprint .noprint{display:none!important}body.reprint .printonly{display:block!important}body.reprint table.rep{font-size:9px}body.reprint .scroll{overflow:visible!important}body.reprint h3{break-after:avoid}body.reprint table{break-inside:auto}body.reprint tr{break-inside:avoid}}
 .bud td:not(:first-child),.bud th:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.bud tr.tot td{font-weight:600;border-top:2px solid var(--ink)}.bva th[colspan]{text-align:center;border-bottom:1px solid var(--line)}.bva td,.bva th{white-space:nowrap}
-@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.seg button{min-width:58px}}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.fig rect.b{transition:opacity .15s}}
 .dragh{cursor:grab;padding:4px 8px;font-size:16px;line-height:1}.dragh:active{cursor:grabbing}tr.btdragging{opacity:.45}tr.btover td{box-shadow:inset 0 2px 0 #0b6e99}tr.btover.btafter td{box-shadow:inset 0 -2px 0 #0b6e99}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#close .clhead{position:sticky;top:0;z-index:5;background:var(--panel,#fff);display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.clst{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;border:1px solid var(--line)}.clst-Approved,.clst-Published{background:#d8f3e6;color:#0b5a3a;border-color:#8fd3b2}.clst-Readyforreview{background:#fff0c2;color:#4d3800}.clst-Changesrequested{background:#ffe0e8;color:#8a0f2e}
-.clsum{margin:12px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.clfig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px;font-size:14px}.clfig b{font-size:20px}@media(max-width:1100px){.clsum{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.clsum{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#close .clhead{position:static}}.clsteps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 12px}.clsteps button[aria-current=step]{background:var(--hot);border-color:var(--hot);color:#fff}
-.clbad{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:99px;background:var(--bad,#c4123f);color:#fff;font-size:12px}
-.clgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}.clside{display:grid;gap:12px}.clpanel{padding:14px}.clpanel h3{margin-top:0}
-.clexc,.cllog{list-style:none;padding:0;margin:0;display:grid;gap:8px}.clexc li{padding:8px;border-radius:6px;border-left:4px solid #e8c766}.clexc li.b{border-left-color:var(--bad,#c4123f)}.cllog li{font-size:14px}
+#close .clhead{position:sticky;top:calc(var(--barh) + 6px);z-index:5;background:var(--panel);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:8px}#close .clhead label{display:grid;gap:4px}
+.clst{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--tint)}.clst-Approved,.clst-Published{background:var(--okbg);color:var(--okink)}.clst-Readyforreview{background:var(--warnbg);color:var(--warnink)}.clst-Changesrequested{background:var(--badbg);color:var(--bad)}
+.clsum{margin:12px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.clfig{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;font-size:14px}.clfig b{font:600 clamp(20px,2.2vw,28px)/1.15 "Space Grotesk",sans-serif}@media(max-width:1100px){.clsum{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.clsum{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#close .clhead{position:static}}.clsteps{list-style:none;padding:0}
+.clbad{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px}
+.clgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}.clside{display:grid;gap:12px}.clpanel h3{margin-top:0}
+.clexc,.cllog{list-style:none;padding:0;margin:0;display:grid;gap:8px}.clexc li{padding:8px;border-radius:6px;border-left:4px solid var(--warnline)}.clexc li.b{border-left-color:var(--bad)}.cllog li{font-size:14px}
 @media(max-width:900px){.clgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="band top">
-  <div><h1>Wetility Group Marketing Planner</h1><span class="stage"><!--STAGE_LABEL--></span><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
-  <div class="ctrls">
-    <select id="pick" aria-label="Initiative" hidden tabindex="-1"></select>
-    <div class="pickw"><button id="pickb" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickp"><span id="pickl">All initiatives</span><span aria-hidden="true">▾</span></button><div id="pickp" class="pickp" hidden role="dialog" aria-label="Choose an initiative, or hide and show initiatives"></div></div>
-    <select id="brandf" aria-label="Brand"></select>
-    <select id="btf" aria-label="Budget type"></select>
-    <select id="yt" aria-label="Year type"><option value="fy">Fiscal year (Apr–Mar)</option><option value="cy">Calendar year (Jan–Dec)</option></select>
-    <select id="yr" aria-label="Year"></select>
-    <div class="seg" role="group" aria-label="Period">
-      <button id="v-week" data-v="week">Week</button><button id="v-month" data-v="month">Month</button><button id="v-quarter" data-v="quarter">Quarter</button><button id="v-fy" data-v="fy" title="One column per fiscal year (Apr–Mar)">Fiscal year</button><button id="v-cy" data-v="cy" title="One column per calendar year (Jan–Dec)">Calendar year</button>
-    </div>
-    <span id="who" style="align-self:center;font-size:14px"></span> <button id="newbtn" class="primary">New initiative</button>
-  </div>
-</header>
-<main class="band" data-tab="overview">
+<!--APP_HEADER-->
+<main id="main" data-tab="overview">
+  <div class="pagehead"><div><h1 id="ptitle" tabindex="-1">Overview</h1><p id="pdesc"></p><p id="sub" role="status"></p></div><div class="actions" data-in="overview calendar initiatives budgets"><button id="newbtn" class="primary">New initiative</button></div></div>
   <div id="banner" hidden></div>
   <section id="print" class="card" hidden></section>
   <section id="newform" class="card" hidden></section>
-  <div class="tabs" id="views" role="tablist" aria-label="Views"><button role="tab" data-view="overview">Overview</button><button role="tab" data-view="calendar">Calendar</button><button role="tab" data-view="initiatives" id="vt-ini">Initiatives</button><button role="tab" data-view="budgets">Budgets</button><button role="tab" data-view="partners">Suppliers and partners</button><button role="tab" data-view="actuals">Actuals</button><button role="tab" data-view="close">Month close</button><button role="tab" data-view="reports">Reports</button><button role="tab" data-view="library">Content library</button><a href="/portfolio">Product portfolio ↗</a><a href="/media">Media planner ↗</a></div>
+  <div class="toolbar" role="group" aria-label="Filters" data-in="overview calendar initiatives budgets partners actuals close reports">
+    <select id="pick" aria-label="Initiative" hidden tabindex="-1"></select>
+    <div class="pickw" data-in="overview calendar initiatives budgets"><button id="pickb" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickp"><span id="pickl">All initiatives</span><span aria-hidden="true">▾</span></button><div id="pickp" class="pickp" hidden role="dialog" aria-label="Choose an initiative, or hide and show initiatives"></div></div>
+    <select id="brandf" aria-label="Brand" data-in="overview calendar initiatives budgets actuals close reports"></select>
+    <select id="btf" aria-label="Budget type" data-in="overview calendar initiatives budgets actuals close reports"></select>
+    <select id="yt" aria-label="Year type" data-in="overview calendar initiatives budgets partners"><option value="fy">Fiscal year (Apr–Mar)</option><option value="cy">Calendar year (Jan–Dec)</option></select>
+    <select id="yr" aria-label="Year" data-in="overview calendar initiatives budgets partners"></select>
+    <div class="seg" role="group" aria-label="Period" data-in="overview calendar">
+      <button id="v-week" data-v="week">Week</button><button id="v-month" data-v="month">Month</button><button id="v-quarter" data-v="quarter">Quarter</button><button id="v-fy" data-v="fy" title="One column per fiscal year (Apr–Mar)">Fiscal year</button><button id="v-cy" data-v="cy" title="One column per calendar year (Jan–Dec)">Calendar year</button>
+    </div>
+  </div>
   <p id="scope" class="note" data-in="overview" style="margin:0 0 6px"></p>
   <div id="figs" class="figs" data-in="overview" role="list" aria-label="Key figures"></div>
   <section id="v5-month" data-in="overview budgets initiatives" class="card"></section>
@@ -206,7 +167,7 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
     <div class="scroll" id="ckpi"></div>
   </section>
   <section class="grid" data-in="calendar" style="margin-top:0">
-    <div class="chead" style="padding:12px 14px 0"><h2>Calendar</h2><span><button id="copy" class="ghost">Copy as table</button> <button id="calcsv" class="ghost">Download CSV</button></span></div>
+    <div class="chead" style="padding:12px 14px 0"><h2>Spend and work due</h2><span><button id="copy" class="ghost">Copy as table</button> <button id="calcsv" class="ghost">Download CSV</button></span></div>
     <div class="scroll"><table id="cal"></table></div>
     <p class="note" style="padding:0 14px 12px">Click a period to see what is due. Fiscal year starts in April (Q1 = Apr–Jun). Weeks start Monday.</p>
   </section>
@@ -215,12 +176,12 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
     <section class="card" id="next"></section>
   </div>
   <section id="editor" data-in="initiatives"></section>
-  <section id="budgets" data-in="budgets"></section>
-  <section id="partners" data-in="partners"></section>
+  <section id="budgets" class="card" data-in="budgets"></section>
+  <section id="partners" class="card" data-in="partners"></section>
   <section id="actuals" data-in="actuals"></section>
   <section id="close" data-in="close"></section>
-  <section id="reports" data-in="reports"></section>
-  <section id="library" data-in="library"></section>
+  <section id="reports" class="card" data-in="reports"></section>
+  <section id="library" class="card" data-in="library"></section>
 </main>
 
 <script>
@@ -293,7 +254,10 @@ function pkey(d,v){if(v==='fy'){const fy=fq(d).fy;return{k:'FY'+fy,l:'FY'+String
 
 const st={inits:new Map(),sel:'all',view:'month',per:null,db:null,loaded:false,saving:new Map(),tpls:new Map(),partners:new Map(),attrs:new Map()};
 st.yt='fy';st.yr=fq(today).fy;try{const a=localStorage.getItem('mp-yt'),b=localStorage.getItem('mp-yr');if(a==='cy'||a==='fy')st.yt=a;if(b)st.yr=b==='all'?'all':(+b||st.yr)}catch(e){}
-st.vtab='overview';try{st.vtab=localStorage.getItem('mp-tab')||'overview';const v=localStorage.getItem('mp-view');if(v)st.view=v;const s=localStorage.getItem('mp-sel');if(s)st.sel=s}catch(e){}
+// Pages of the planner: heading and one line on what it is for. The address keeps the page (?tab=), so links, Back and reload work.
+const PAGES={overview:['Overview','Spend, targets and what is due across the initiatives you pick.'],calendar:['Calendar','Spend, content and martech by week, month or quarter.'],initiatives:['Initiatives','Every launch and always-on programme, with its plan, budget and gates.'],budgets:['Budgets','Planned, spent and left, by initiative and spend type.'],partners:['Suppliers and partners','Who does what, on which platforms, and what they cost.'],library:['Content library','Finished and in-production assets, and where each file is kept.'],actuals:['Actuals','Bring in spend and leads each month, and match them to initiatives.'],close:['Month close','Check, approve and publish one month of figures.'],reports:['Reports','Budget and performance reports, the finance pack and the executive deck.']};
+const TAB=()=>new URLSearchParams(location.search).get('tab');
+st.vtab='overview';try{st.vtab=PAGES[TAB()]?TAB():localStorage.getItem('mp-tab')||'overview';const v=localStorage.getItem('mp-view');if(v)st.view=v;const s=localStorage.getItem('mp-sel');if(s)st.sel=s}catch(e){}
 
 function fromPreset(o){const p=PRESETS[o.prop];return{name:o.name,prop:o.prop,launch:o.launch,end:o.end,ongoing:!!o.ongoing,audience:o.audience||'',prep:p.prep,launchWeeks:13,status:'Draft',rev:revDef({prop:o.prop}),budget:+o.budget||0,target:+o.target||0,unit:p.unit,split:{...p.split},prof:{...(p.prof||{})},items:p.items.map(i=>({id:uid(),kind:i.kind,cat:i.cat,t:i.t,off:i.w*7,s:'Not started'})),created:S(today)}}
 const isBAU=x=>x.type==='bau';
@@ -347,7 +311,7 @@ function renderTop(){yrOpts();const ids=[...st.inits.values()].sort((a,b)=>a.lau
  if(st.sel!=='all'&&!st.inits.has(st.sel))st.sel='all';$('brandf').innerHTML='<option value="">All brands</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'<option value="none">Brand not set</option>';$('brandf').value=st.brand||'';if(st.bt&&!btypes().some(b=>b.k===st.bt))st.bt='';$('btf').innerHTML='<option value="">Budget: as chosen on each initiative</option>'+btypes().map(b=>'<option value="'+esc(b.k)+'">Budget: '+esc(b.l)+' where there is one</option>').join('');$('btf').value=st.bt||'';
  const nh=ids.filter(x=>x.hidden).length;$('pick').innerHTML='<option value="all">All initiatives ('+(ids.length-nh)+(nh?' shown, '+nh+' hidden':'')+')</option>'+[['Business as usual',ids.filter(isBAU)],['Launches',ids.filter(x=>!isBAU(x))]].filter(g=>g[1].length).map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.status||'Draft')+(x.hidden?' · hidden':'')+'</option>').join('')+'</optgroup>').join('');$('pick').value=st.sel;renderPick(ids);
  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.v===st.view);
- const vt=['overview','calendar','initiatives','budgets','partners','actuals','close','reports','library'].includes(st.vtab)?st.vtab:'overview';document.querySelector('main').dataset.tab=vt;for(const b of document.querySelectorAll('#views button'))b.setAttribute('aria-selected',b.dataset.view===vt);$('vt-ini').textContent=st.sel==='all'?'Initiatives':'Initiative details'}
+ const vt=PAGES[st.vtab]?st.vtab:'overview';document.querySelector('main').dataset.tab=vt;const[pt,pd]=PAGES[vt];$('ptitle').textContent=vt==='initiatives'&&st.sel!=='all'?'Initiative details':pt;$('pdesc').textContent=pd;AppNav.set(vt);if(TAB()!==vt)history[TAB()?'pushState':'replaceState'](null,'','/?tab='+vt)}
 const yrBud=x=>{const p=planFor(x);return p.ms.reduce((s,k)=>s+(inYr(k)?p.spend[k]||0:0),0)};
 const yrTag=()=>st.yr==='all'?'from Apr 2026':yrLabel();
 function renderFigs(list,cp){const yb=new Map(list.map(x=>[x,yrBud(x)])),bud=list.reduce((s,x)=>s+yb.get(x),0),life=list.reduce((s,x)=>s+(+x.budget||0),0),items=list.flatMap(x=>x.items||[]),ct=items.filter(i=>i.kind==='content'),mt=items.filter(i=>i.kind==='martech');
@@ -478,7 +442,7 @@ function partnersHTML(){const ps=[...st.partners.values()].sort((a,b)=>a.name<b.
   (mg?'<p class="note">Merging moves '+esc(p.name)+'\'s services, its '+all.length+' item'+(all.length===1?'':'s')+' and any budget lines that name it to '+esc(mg.name)+', then removes '+esc(p.name)+'. You can undo it in History.</p>':'')+'</div>'}).join(''):'<p class="muted">No suppliers or partners yet. Add them here, then pick one on any content or martech item.</p>';
  const rows=[];for(const[pid,a]of wl){if(f&&pid!==f)continue;for(const o of a)rows.push({pid,...o})}rows.sort((m,n)=>m.d-n.d);
  const who=rows.length?'<h3 style="margin-top:18px">Who is working on what'+(f?': '+esc(ptName(f)):'')+'</h3><div class="scroll"><table class="stack"><thead><tr><th>Due</th><th>Supplier or partner</th><th>Initiative</th><th>Item</th><th>Owner</th><th>Status</th></tr></thead><tbody>'+rows.map(o=>{const late=o.d<today&&o.i.s!=='Done';return'<tr'+(late?' class="late"':o.i.s==='Done'?' class="muted"':'')+'><td style="white-space:nowrap">'+fmtD(o.d)+'</td><td>'+esc(ptName(o.pid)||'Removed partner')+(svcName(o.pid,o.i.ps)?'<br><span class="muted">'+esc(svcName(o.pid,o.i.ps))+'</span>':'')+'</td><td><button class="link" data-open="'+esc(o.x.id)+'">'+esc(o.x.name)+'</button></td><td>'+esc(o.i.t)+'<br><span class="muted">'+esc(kindL(o.i))+'</span></td><td>'+esc(o.i.o||'')+'</td><td>'+esc(o.i.s)+'</td></tr>'}).join('')+'</tbody></table></div>':(ps.length?'<p class="note">Nothing assigned yet. Open an initiative, go to Content and martech, and pick a supplier or partner on each item.</p>':'');
- return'<h2>Suppliers and partners</h2>'+platsHTML()+(fm.length?'<div class="row"><button data-act="finsupadd">Add the '+fm.length+' finance suppliers not listed yet</button><span class="muted">From the supplier list on budget lines: '+esc(fm.slice(0,6).join(', '))+(fm.length>6?' and '+(fm.length-6)+' more':'')+'.</span></div>':'')+addForm+list+who}
+ return''+platsHTML()+(fm.length?'<div class="row"><button data-act="finsupadd">Add the '+fm.length+' finance suppliers not listed yet</button><span class="muted">From the supplier list on budget lines: '+esc(fm.slice(0,6).join(', '))+(fm.length>6?' and '+(fm.length-6)+' more':'')+'.</span></div>':'')+addForm+list+who}
 function renderPartners(){const p=$('partners');if(!p)return;if((document.querySelector('main')?.dataset.tab||'partners')!=='partners')return;if(p.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;p.innerHTML=partnersHTML()}
 function partnersOn(x){const m=new Map();for(const i of x.items||[])if(i.p){const a=m.get(i.p)||{n:0,open:0};a.n++;if(i.s!=='Done')a.open++;m.set(i.p,a)}if(!m.size)return'';return'<p class="note"><b>Working on this:</b> '+[...m].map(([id,a])=>esc(ptName(id)||'Removed partner')+' ('+a.open+' open of '+a.n+')').join(', ')+'.</p>'}
 async function savePartner(p){if(!st.db)return;try{const{id,...d}=p;await st.db.doc('partners/'+id).set(JSON.parse(JSON.stringify(d)))}catch(e){$('sub').textContent='Could not save partner: '+(e?.message||'error')}}
@@ -702,13 +666,13 @@ function capOver(){const caps=st.caps||{};if(!Object.values(caps).some(o=>Object
  for(const p of cp.pers)for(const b of Object.keys(BRANDS)){const c=+caps[b]?.[p.k]||0,v=cp.totB[b]?.[p.k]||0;if(c&&v>c)out.push(BRANDS[b]+' '+p.l.split(' (')[0])}return out}
 async function saveCaps(){if(!st.db)return;try{await st.db.doc('settings/caps').set(JSON.parse(JSON.stringify({caps:st.caps||{}})))}catch(e){$('sub').textContent='Could not save caps: '+(e?.message||'error')}}
 function budgetsHTML(){const all=[...st.inits.values()].filter(x=>!x.hidden&&(!st.brand||(x.brand||'none')===st.brand)).map(viewOf).sort((a,b)=>a.launch<b.launch?-1:1);
- if(!all.length)return'<h2>Budgets</h2><p class="muted">No initiatives yet. Create one with New initiative, then set its budget in its details.</p>'+capsHTML();
+ if(!all.length)return'<p class="muted">No initiatives yet. Create one with New initiative, then set its budget in its details.</p>'+capsHTML();
  const now=mk(today),YT=yrTag(),yAll=all.reduce((s,x)=>s+yrBud(x),0);let tB=0,tP=0,tA=0,tC=0;
  // Planned to date runs to the last month with actual spend (each initiative's own, else the latest across all), so plan and actuals cover the same closed months.
  const hasS=(x,k)=>{const v=x.act?.[k]?.s;return v!=null&&v!==''},lastA=x=>Object.keys(x.act||{}).filter(k=>inYr(k)&&k<=now&&hasS(x,k)).sort().at(-1)||null,closed=all.map(lastA).filter(Boolean).sort().at(-1)||null;
  const rows=all.map(x=>{const pl=planFor(x),lx=lastA(x),upTo=lx||closed||now,miss=[];let p=0,a=0,an=false,b=0;for(const k of pl.ms){if(!inYr(k))continue;b+=pl.spend[k]||0;if(hasS(x,k)){a+=+x.act[k].s;an=true;p+=pl.spend[k]}else if(k<=upTo){if(lx&&pl.spend[k]>0)miss.push(k);else if(!lx)p+=pl.spend[k]}}const life=+x.budget||0,left=b-a;tB+=b;tP+=p;tA+=a;tC+=life;return'<tr><td><button class="link" data-open="'+esc(x.id)+'">'+esc(x.name)+'</button><br><span class="muted">'+(isBAU(x)?'Business as usual · ':'')+esc(brandL(x))+' · '+esc(x.status||'Draft')+(lx?' · actuals to '+mLabel(lx)+(miss.length?'; no actual for '+miss.map(mLabel).join(', ')+' (left out)':''):closed?' · no actuals yet':'')+'</span></td><td>'+RF(b)+'</td><td>'+RF(p)+'</td><td>'+(an?RF(a):'–')+'</td><td'+(left<0?' class="warn"':'')+'>'+RF(left)+'</td><td>'+(yAll?Math.round(b/yAll*100)+'%':'')+'</td><td class="muted">'+RF(life)+'</td></tr>'}).join('');
  const cp=compute(all,'quarter'),cats=CATS.map(c=>[c,Object.values(cp.spend[c.k]||{}).reduce((s,v)=>s+v,0)]).filter(z=>z[1]>0),cT=cats.reduce((s,z)=>s+z[1],0);
- return'<h2>Budgets</h2><p class="note" style="margin:0 0 10px">All shown plans'+(st.brand?' for '+esc(BRANDS[st.brand]||'brand not set'):'')+'. Budget: '+(st.bt?esc(btL(st.bt))+' where an initiative has that option, otherwise its chosen option':'the option chosen on each initiative')+'. Hidden initiatives are left out. Figures are for '+esc(YT)+', the year picked at the top; Whole plan is each initiative\'s full budget across all its months. '+(closed?'Planned to date counts months up to the last month with actual spend ('+mLabel(closed)+', or an initiative\'s own last month where it is earlier), so plan and actuals cover the same closed months. Where an initiative has actuals, only months with an actual entered count (a typed 0 counts; a missing month is left out, not taken as zero). Months after that are still plan only':'No actual spend yet, so Planned to date counts months up to '+mLabel(now))+'; actuals come from each initiative\'s Budget tab.</p>'+
+ return'<p class="note" style="margin:0 0 10px">All shown plans'+(st.brand?' for '+esc(BRANDS[st.brand]||'brand not set'):'')+'. Budget: '+(st.bt?esc(btL(st.bt))+' where an initiative has that option, otherwise its chosen option':'the option chosen on each initiative')+'. Hidden initiatives are left out. Figures are for '+esc(YT)+', the year picked at the top; Whole plan is each initiative\'s full budget across all its months. '+(closed?'Planned to date counts months up to the last month with actual spend ('+mLabel(closed)+', or an initiative\'s own last month where it is earlier), so plan and actuals cover the same closed months. Where an initiative has actuals, only months with an actual entered count (a typed 0 counts; a missing month is left out, not taken as zero). Months after that are still plan only':'No actual spend yet, so Planned to date counts months up to '+mLabel(now))+'; actuals come from each initiative\'s Budget tab.</p>'+
  '<div class="scroll"><table class="stack bud"><thead><tr><th>Initiative</th><th>Budget '+esc(YT)+'</th><th>Planned to date</th><th>Actual to date</th><th>Left in '+esc(YT)+'</th><th>Share</th><th>Whole plan</th></tr></thead><tbody>'+rows+'<tr class="tot"><td>Total, '+all.length+' initiative'+(all.length>1?'s':'')+'</td><td>'+RF(tB)+'</td><td>'+RF(tP)+'</td><td>'+(tA?RF(tA):'–')+'</td><td>'+RF(tB-tA)+'</td><td>'+(tB?'100%':'')+'</td><td class="muted">'+RF(tC)+'</td></tr></tbody></table></div>'+bvaHTML(all)+
  (cats.length?'<h3 style="margin-top:22px">Planned spend by category</h3><div class="scroll"><table class="stack bud"><thead><tr><th>Category</th><th>Planned spend</th><th>Share</th></tr></thead><tbody>'+cats.map(([c,v])=>'<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+c.c+';margin-right:6px"></i>'+esc(c.l)+'</td><td>'+RF(v)+'</td><td>'+Math.round(v/cT*100)+'%</td></tr>').join('')+'<tr class="tot"><td>Total</td><td>'+RF(cT)+'</td><td>100%</td></tr></tbody></table></div>':'')+btCompareHTML()+btypesHTML()+capsHTML()}
 function btCompareHTML(){const xs=[...st.inits.values()].filter(x=>!x.hidden&&(!st.brand||(x.brand||'none')===st.brand)).sort((a,b)=>a.launch<b.launch?-1:1);if(!xs.length)return'';
@@ -810,7 +774,7 @@ const initOpts=(sel,extra)=>(extra||'')+[...st.inits.values()].filter(x=>!x.hidd
 const allSrcNames=()=>[...new Set(profs().flatMap(p=>(p.srcs||[]).map(s=>s.n)).filter(Boolean))].sort();
 function actualsHTML(){const R=arules(),S=st.aspend,L=st.aleads,P=actPlan(),fm=v=>RF(v),when=d=>d?.at?new Date(d.at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  const F=actFrom(),sMs=[...new Set((S?.rows||[]).map(r=>r.m))].filter(m=>m>=F).sort(),lMs=[...new Set((L?.rows||[]).map(r=>r.m))].filter(m=>m>=F).sort(),cats=[...new Set((S?.rows||[]).map(r=>r.cat))].sort(),bus=[...new Set((L?.rows||[]).map(r=>r.bu))].sort(),srcs=[...new Set((L?.rows||[]).map(r=>r.src))].sort(),pS=allSrcNames();
- let h='<h2>Actuals</h2><p class="note">Bring in actuals each month from two workbooks. They are read in your browser: only monthly totals are saved in the planner, never names or contact details. Rules below say which initiative, spend type and source each line belongs to, and are kept for next month.</p><div class="row"><label>Save actuals from<input type="month" data-afrom="1" value="'+F+'" aria-label="First month to save actuals for"></label><span class="muted">Earlier months in the files are left alone.</span></div>';
+ let h='<p class="note">Bring in actuals each month from two workbooks. They are read in your browser: only monthly totals are saved in the planner, never names or contact details. Rules below say which initiative, spend type and source each line belongs to, and are kept for next month.</p><div class="row"><label>Save actuals from<input type="month" data-afrom="1" value="'+F+'" aria-label="First month to save actuals for"></label><span class="muted">Earlier months in the files are left alone.</span></div>';
  h+=syncHTML();
  // 1. finance spend
  h+='<div class="card" style="margin:12px 0;padding:14px"><h3 style="margin-top:0">1. Spend from finance</h3><p class="note" style="margin-top:0">The Marketing Spend Transactions workbook (Account Transactions sheet: Date, Category, Supplier, Campaign, Activity, Amount (ZAR)). Payees that are not on the Suppliers and partners list are saved as "Other payees", so personal names (such as referral payouts) are not kept. Descriptions are not kept.</p><div class="row"><input type="file" id="act-sf" accept=".xlsx" aria-label="Marketing Spend Transactions workbook"><span class="muted" id="act-smsg" role="status">'+(S?esc(S.file)+' · '+S.rows.length+' lines from '+S.n+' transactions · '+(sMs.length?mLabel(sMs[0])+' to '+mLabel(sMs.at(-1)):'no months from '+mLabel(F))+' · read '+when(S):'No file read yet.')+'</span></div>';
@@ -1074,7 +1038,7 @@ function deckShow(){const d=$('deck');if(!d)return;const sl=[...d.querySelectorA
 function closeDeck(){const d=$('deck');if(d){d.hidden=true;d.innerHTML=''}document.body.classList.remove('decking');if(document.fullscreenElement)document.exitFullscreen?.()}
 function printDeck(){openDeck(0);document.body.classList.add('deckprint');setTimeout(()=>{try{window.print()}catch(_){}setTimeout(()=>{document.body.classList.remove('deckprint');closeDeck()},500)},300)}
 function reportsHTML(){const m=st.rm||repMonthDefault(),k=['perf','pack','pres'].includes(st.rk)?st.rk:'budget',title=(k==='budget'?'Monthly budget reconciliation':'Monthly performance reconciliation')+', '+mLabel(m);
- return'<div class="row noprint" style="align-items:flex-end"><div class="seg2" role="group" aria-label="Report"><button data-rk="budget" aria-pressed="'+(k==='budget')+'">Budget reconciliation</button><button data-rk="perf" aria-pressed="'+(k==='perf')+'">Performance reconciliation</button><button data-rk="pack" aria-pressed="'+(k==='pack')+'">Finance and project pack</button><button data-rk="pres" aria-pressed="'+(k==='pres')+'">Executive presentation</button></div>'+(k==='pack'?'</div>'+packHTML():k==='pres'?'</div>'+presentHTML():'<label>Month<input type="month" id="r-m" value="'+m+'"></label><span style="flex:1"></span><button data-act="rprint">Print or save as PDF</button><button data-act="rcsv">Download for Excel</button></div>'+
+ return'<div class="tabs noprint" role="group" aria-label="Report"><button data-rk="budget" aria-pressed="'+(k==='budget')+'">Budget reconciliation</button><button data-rk="perf" aria-pressed="'+(k==='perf')+'">Performance reconciliation</button><button data-rk="pack" aria-pressed="'+(k==='pack')+'">Finance and project pack</button><button data-rk="pres" aria-pressed="'+(k==='pres')+'">Executive presentation</button></div><div class="row noprint" style="margin-top:0;align-items:flex-end">'+(k==='pack'?'</div>'+packHTML():k==='pres'?'</div>'+presentHTML():'<label>Month<input type="month" id="r-m" value="'+m+'"></label><span style="flex:1"></span><button data-act="rprint">Print or save as PDF</button><button data-act="rcsv">Download for Excel</button></div>'+
   '<h2 id="r-title">'+esc(title)+'</h2><p class="note" id="r-scope" style="font-weight:600;margin-bottom:2px">'+esc(scopeText(true).replace(' · '+yrTag(),''))+'</p><p class="note">Year to date runs from '+mLabel(fyStart(m))+'. Prepared '+fmtD(today)+'.</p>'+(k==='budget'?budgetRep(m):perfRep(m)))}
 function renderReports(){const p=$('reports');if(!p)return;if((document.querySelector('main')?.dataset.tab||'')!=='reports')return;if(p.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return;const y=scrollY;p.innerHTML=reportsHTML();scrollTo(0,y)}
 function repCSV(){const p=$('reports');if(!p)return;const q=v=>'"'+String(v??'').replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',out=[[q($('r-title')?.textContent||'Report')],[q($('r-scope')?.textContent||'')]];
@@ -1111,7 +1075,7 @@ function libFiltered(){const f=st.libF||{},q=(f.q||'').toLowerCase();return libI
  .sort((a,b)=>(a.series||'~').localeCompare(b.series||'~')||(a.ep??999)-(b.ep??999)||a.name.localeCompare(b.name)||['Full','Cutdown','Teaser','CTA',''].indexOf(a.cut||'')-['Full','Cutdown','Teaser','CTA',''].indexOf(b.cut||''))}
 function libraryHTML(){const all=libItems(),L=libFiltered(),f=st.libF||{},inits=[...st.inits.values()].filter(x=>!x.hidden).sort((a,b)=>a.name.localeCompare(b.name)),iname=id=>st.inits.get(id)?.name||'',pl=plats(),sel=(id,lab,opts,v,attr)=>'<select id="'+id+'" '+attr+' aria-label="'+lab+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
  const cnt=k=>all.filter(i=>i.stt===k).length;
- let h='<h2>Content library</h2><p class="note">Finished and in-production assets: what each one is, which initiative and channels it is for, and where the file is kept. Picking files reads their name, size, length and shape on this computer; the files themselves are not uploaded.</p>'+
+ let h='<p class="note">Picking files reads their name, size, length and shape on this computer; the files themselves are not uploaded.</p>'+
   '<div class="row"><label class="btnlike" style="cursor:pointer">Add files…<input type="file" id="lib-files" multiple accept="video/*,image/*,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.html,.htm,.txt,.md" hidden></label>'+sel('lib-ninit','Initiative for new files',[['','New files: no initiative yet'],...inits.map(x=>[x.id,'New files: '+x.name])],st.libInit||'','')+'<button data-act="libnew">Add an item without a file</button></div>'+(st.libMsg?'<p class="note" role="status">'+esc(st.libMsg)+'</p>':'');
  if(!all.length)return h+'<p class="muted">The library is empty. Add files to start it.</p>';
  h+='<p class="note">'+all.length+' items · '+LSTT.map(k=>cnt(k)+' '+k.toLowerCase()).filter(z=>!/^0 /.test(z)).join(' · ')+' · '+all.filter(i=>!i.url).length+' without a link</p>'+
@@ -1198,13 +1162,13 @@ function actMdHTML(x){const a=x.act||{},ks=Object.keys(a).filter(k=>inYr(k)&&(a[
  if(rows.length)h+='<table class="bud"><thead><tr><th>Platform</th><th>Spend</th><th>Clicks</th><th>Cost per click</th><th>Platform conversions</th><th>Cost per conversion</th></tr></thead><tbody>'+rows.map(([p,z])=>'<tr><td>'+esc(p)+'</td><td>'+RF(z.s)+'</td><td>'+N0(z.c)+'</td><td>'+cpx(z.s,z.c)+'</td><td>'+N0(z.v)+'</td><td>'+cpx(z.s,z.v)+'</td></tr>').join('')+'<tr class="tot"><td>Total</td><td>'+RF(T.s)+'</td><td>'+N0(T.c)+'</td><td>'+cpx(T.s,T.c)+'</td><td>'+N0(T.v)+'</td><td>'+cpx(T.s,T.v)+'</td></tr></tbody></table><p class="note" style="margin:4px 0">Platform conversions are what each platform counts; they are not CRM leads.</p>';
  if(w.ss)h+='<table class="bud"><thead><tr><th>Website channel</th><th>Sessions</th><th>Share</th></tr></thead><tbody>'+Object.entries(w.ch).sort((p,q)=>q[1]-p[1]).map(([c,n])=>'<tr><td>'+esc(c)+'</td><td>'+N0(n)+'</td><td>'+Math.round(n/w.ss*100)+'%</td></tr>').join('')+'<tr class="tot"><td>Total</td><td>'+N0(w.ss)+'</td><td>'+N0(w.kv)+' key events ('+(w.kv/w.ss*100).toFixed(1)+'%)</td></tr></tbody></table>';
  return h}
-function renderBudgets(){const p=$('budgets');if(!p)return;if((document.querySelector('main')?.dataset.tab||'budgets')!=='budgets')return;if(p.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;p.innerHTML=budgetsHTML()+finHTML();p.querySelector('h2')?.insertAdjacentHTML('afterend','<p class="note" style="margin:0 0 4px;font-weight:600">'+esc(scopeText(true))+'</p>')}
+function renderBudgets(){const p=$('budgets');if(!p)return;if((document.querySelector('main')?.dataset.tab||'budgets')!=='budgets')return;if(p.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;p.innerHTML='<p class="note" style="margin:0 0 4px;font-weight:600">'+esc(scopeText(true))+'</p>'+budgetsHTML()+finHTML()}
 /* ---------- Month close: one place to close a month ----------
    State lives in settings/closes and changes only through POST /api/close (the server checks who may do what).
    Figures come from the same sources as Reports: plan from each initiative, actuals from act[m]. */
 const CSTEPS=[['scope','Month and scope'],['data','Bring in data'],['map','Review mappings'],['rec','Reconcile'],['review','Review and approve'],['pub','Publish and export']];
 const CLOCK=['Approved','Published'];
-const clMonth=()=>st.cm||(st.cm=repMonthDefault());
+const clMonth=()=>st.clm||(st.clm=repMonthDefault());
 const clState=m=>st.closes?.[m]||{m,status:'Draft',ver:1,acc:{},snaps:[],log:[]};
 const clRole=()=>window.__me?.role||'viewer';
 const clWho=e=>e||'someone';
@@ -1248,14 +1212,14 @@ function clRows(rows){return'<div class="scroll"><table class="bud rep"><thead><
 function closeHTML(){const m=clMonth(),c=clState(m),L=clLive(m),S=clSources(m),E=clExc(m,L,S),role=clRole(),me=window.__me?.email||'',lock=CLOCK.includes(c.status),snap=lock?(c.snaps||[]).at(-1)||c.snap:null,V=snap||L;
  const acc=k=>c.acc?.[k],blk=E.filter(e=>e.b&&!acc(e.k)),step=CSTEPS.some(s=>s[0]===st.cstep)?st.cstep:'scope',canEdit=role!=='viewer',appr=['admin','finance'].includes(role),mine=c.submittedBy===me||c.preparer===me;
  const stepE=k=>E.filter(e=>e.step===k&&e.b&&!acc(e.k)).length;
- let h='<h2>Month close</h2><div class="clhead"><label>Month<input type="month" id="cl-m" value="'+m+'" max="'+mk(today)+'"></label><div><b>'+esc(L.scope)+'</b><br><span class="muted">Budget: '+esc(st.bt?(btypes().find(b=>b.k===st.bt)?.l||st.bt):'as chosen on each initiative')+' · ZAR · cut-off '+esc(clCut(m))+'</span></div>'+
+ let h='<div class="clhead"><label>Month<input type="month" id="cl-m" value="'+m+'" max="'+mk(today)+'"></label><div><b>'+esc(L.scope)+'</b><br><span class="muted">Budget: '+esc(st.bt?(btypes().find(b=>b.k===st.bt)?.l||st.bt):'as chosen on each initiative')+' · ZAR · cut-off '+esc(clCut(m))+'</span></div>'+
   '<div><span class="clst clst-'+c.status.replace(/\s/g,'')+'">'+esc(c.status)+'</span> <span class="muted">version '+(c.ver||1)+'</span><br><span class="muted">'+(c.log?.length?'Last saved '+clWhen(c.log.at(-1).at):'Not started')+(c.preparer?' · prepared by '+esc(c.preparer):'')+'</span></div></div>';
  if(st.cmsg)h+='<p class="note" role="status" style="font-weight:600;color:'+(st.cmsg[0]==='ok'?'#1f9e74':'var(--bad,#c4123f)')+'">'+esc(st.cmsg[1])+'</p>';
  if(lock&&snap){const d=L.act-snap.act;if(Math.round(d)||L.plan!==snap.plan)h+='<p class="note" style="color:var(--bad,#c4123f);font-weight:600">Saved figures have changed since this month was approved: actual spend is now '+RF(L.act)+' against '+RF(snap.act)+' approved. The approved version below is unchanged. Reopen the month to close it again.</p>'}
  // summary strip
  h+='<div class="clsum" role="list">'+[['Planned budget',RF(V.plan),mLabel(m)],['Actual spend',V.cov.n?RF(V.act):'none saved',V.cov.n+' of '+V.cov.N+' initiatives'],['Remaining budget',RS(V.rem),'planned − actual'+(V.rem<0?' (overspend)':'')],['Spend variance',V.cov.n?(V.varc>0?'+':'')+RS(V.varc):'–','actual − planned, where actuals exist'],['Data coverage',S.fin.ok?'Finance file':'Missing',(V.cov.N?Math.round(V.cov.n/V.cov.N*100):0)+'% of initiatives have actuals']].map(([l,v,s])=>'<div class="clfig" role="listitem"><span class="muted">'+l+'</span><b>'+esc(v)+'</b><span class="muted">'+esc(s)+'</span></div>').join('')+'</div>';
  // stepper
- h+='<ol class="clsteps" aria-label="Month close steps">'+CSTEPS.map(([k,l],i)=>{const n=stepE(k);return'<li><button data-cstep="'+k+'" aria-current="'+(k===step?'step':'false')+'">'+(i+1)+'. '+l+(n?' <span class="clbad">'+n+'</span>':'')+'</button></li>'}).join('')+'</ol>';
+ h+='<ol class="clsteps tabs" aria-label="Month close steps">'+CSTEPS.map(([k,l],i)=>{const n=stepE(k);return'<li><button data-cstep="'+k+'" aria-current="'+(k===step?'step':'false')+'">'+(i+1)+'. '+l+(n?' <span class="clbad">'+n+'</span>':'')+'</button></li>'}).join('')+'</ol>';
  h+='<div class="clgrid"><div class="card clpanel">';
  const next=k=>{const i=CSTEPS.findIndex(s=>s[0]===k);return i<CSTEPS.length-1?'<div class="row" style="margin-top:12px"><button class="primary" data-cstep="'+CSTEPS[i+1][0]+'">Next: '+CSTEPS[i+1][1]+'</button></div>':''};
  if(step==='scope'){h+='<h3>1. Month and scope</h3><p>Closing <b>'+mLabel(m)+'</b> for <b>'+esc(L.scope)+'</b>. Change the scope with the brand and budget filters at the top of the page; hidden initiatives are left out.</p>'+
@@ -1312,11 +1276,11 @@ $('close').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='approve'){if(!confirm('Approve '+mLabel(m)+' (version '+(clState(m).ver||1)+')? The figures are frozen as they were sent for review.'))return;clPost({action:'approve'});return}
  clPost({action:a,reason})});
 $('close').addEventListener('change',e=>{const t=e.target;
- if(t.dataset.rnote){const k=t.dataset.rnote,v=t.value.trim().slice(0,4000);st.rnotes={...(st.rnotes||{})};if(v)st.rnotes[k]=v;else delete st.rnotes[k];saveSetting('settings/rnotes',st.rnotes,'the report commentary');return}if(t.id==='cl-m'&&/^\d{4}-\d{2}$/.test(t.value)){st.cm=t.value;st.cmsg=null;t.blur();renderClose()}});
+ if(t.dataset.rnote){const k=t.dataset.rnote,v=t.value.trim().slice(0,4000);st.rnotes={...(st.rnotes||{})};if(v)st.rnotes[k]=v;else delete st.rnotes[k];saveSetting('settings/rnotes',st.rnotes,'the report commentary');return}if(t.id==='cl-m'&&/^\d{4}-\d{2}$/.test(t.value)){st.clm=t.value;st.cmsg=null;t.blur();renderClose()}});
 
 function renderEditor(){renderPartners();renderBudgets();renderActuals();renderReports();renderLibrary();renderClose();const el=$('editor');if(el.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
  if(st.sel==='all'){const all=[...st.inits.values()].filter(x=>!st.brand||(x.brand||'none')===st.brand).sort((a,b)=>a.launch<b.launch?-1:1),hid=all.filter(x=>x.hidden),xs=all.filter(x=>!x.hidden||st.showHidden);
-  el.innerHTML='<div class="chead"><h2>Initiatives</h2>'+(hid.length?'<button class="ghost" data-act="showhid" aria-pressed="'+!!st.showHidden+'">'+(st.showHidden?'Hide hidden':'Show hidden ('+hid.length+')')+'</button>':'')+'</div>'+(xs.length?'<div class="inits" style="margin-top:12px">'+xs.map(x=>{const it=x.items||[];return'<div class="card'+(x.hidden?' ishid':'')+'"><h3>'+esc(x.name)+'</h3><span>'+badge(x)+'</span><span class="muted">'+(isBAU(x)?'<span class="tag">BAU</span> ':'')+esc(PRESETS[x.prop]?.l||x.prop)+(x.bopts?' · '+optKeys(x).length+' budget options':'')+'</span><span>'+fmtD(P(x.launch))+(x.ongoing?', ongoing':' to '+fmtD(P(x.end)))+'</span><span><b>'+RF(x.budget)+'</b>'+(x.target?' · '+x.target.toLocaleString('en-ZA')+' '+esc(x.unit):'')+'</span><span class="muted">'+it.filter(i=>i.s==='Done').length+' of '+it.length+' items done</span><label class="cbrand">Brand <select id="cb-'+esc(x.id)+'" data-cbrand="'+esc(x.id)+'"><option value="">Not set</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'"'+(x.brand===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><div class="row" style="margin:0"><button data-open="'+esc(x.id)+'">Open and edit</button><button class="ghost" data-hide="'+esc(x.id)+'">'+(x.hidden?'Unhide':'Hide')+'</button></div></div>'}).join('')+'</div>':'<div class="card empty"><h3>No initiatives yet</h3><p class="muted">Create one with a name and a launch date. Set the rest in its details.</p><button class="primary" data-act="new">New initiative</button></div>')+
+  el.innerHTML='<div class="chead"><h2>'+xs.length+' initiative'+(xs.length===1?'':'s')+'</h2>'+(hid.length?'<button class="ghost" data-act="showhid" aria-pressed="'+!!st.showHidden+'">'+(st.showHidden?'Hide hidden':'Show hidden ('+hid.length+')')+'</button>':'')+'</div>'+(xs.length?'<div class="inits" style="margin-top:12px">'+xs.map(x=>{const it=x.items||[];return'<div class="card'+(x.hidden?' ishid':'')+'"><h3>'+esc(x.name)+'</h3><span>'+badge(x)+'</span><span class="muted">'+(isBAU(x)?'<span class="tag">BAU</span> ':'')+esc(PRESETS[x.prop]?.l||x.prop)+(x.bopts?' · '+optKeys(x).length+' budget options':'')+'</span><span>'+fmtD(P(x.launch))+(x.ongoing?', ongoing':' to '+fmtD(P(x.end)))+'</span><span><b>'+RF(x.budget)+'</b>'+(x.target?' · '+x.target.toLocaleString('en-ZA')+' '+esc(x.unit):'')+'</span><span class="muted">'+it.filter(i=>i.s==='Done').length+' of '+it.length+' items done</span><label class="cbrand">Brand <select id="cb-'+esc(x.id)+'" data-cbrand="'+esc(x.id)+'"><option value="">Not set</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'"'+(x.brand===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><div class="row" style="margin:0"><button data-open="'+esc(x.id)+'">Open and edit</button><button class="ghost" data-hide="'+esc(x.id)+'">'+(x.hidden?'Unhide':'Hide')+'</button></div></div>'}).join('')+'</div>':'<div class="card empty"><h3>No initiatives yet</h3><p class="muted">Create one with a name and a launch date. Set the rest in its details.</p><button class="primary" data-act="new">New initiative</button></div>')+
   (hid.length&&!st.showHidden?'<p class="note">'+hid.length+' hidden initiative'+(hid.length>1?'s are':' is')+' left out of the totals, chart and calendar.</p>':'')+'<p class="note">Totals use '+(st.bt?'the '+esc(btL(st.bt))+' option where there is one, otherwise ':'')+'each initiative\'s chosen budget option. Compare options on the Budgets tab. Budget caps are on the Budgets tab.</p>'+tplList();return}
  const x=st.inits.get(st.sel);if(!x){el.innerHTML='';return}const pl=planFor(x),pr=PRESETS[x.prop],tab=TABS.some(t=>t[0]===st.tab)?st.tab:'overview';
  const body={overview:overviewHTML,audience:audienceHTML,plan:planTabHTML,revenue:revenueHTML,gates:gatesHTML,work:workHTML,advanced:advancedHTML}[tab](x,pl);
@@ -1672,7 +1636,8 @@ $('pickp').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();pickOpen(false,
 $('pickb').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();pickOpen(true)}};
 document.addEventListener('click',e=>{const w=document.querySelector('.pickw');if(w&&!e.composedPath().includes(w)&&!$('pickp').hidden)pickOpen(false)});
 document.addEventListener('focusin',e=>{const w=document.querySelector('.pickw');if(w&&e.target!==document.body&&!w.contains(e.target)&&!$('pickp').hidden)pickOpen(false)});
-$('views').onclick=e=>{const b=e.target.closest('button[data-view]');if(!b)return;st.vtab=b.dataset.view;render()};
+AppNav.go=id=>{if(!PAGES[id])return false;st.vtab=id;render();scrollTo(0,0);$('ptitle').focus({preventScroll:true});return true};
+addEventListener('popstate',()=>{if(PAGES[TAB()]){st.vtab=TAB();render()}});
 function applyAQ(){const q=(st.aq||'').trim().toLowerCase();for(const c of document.querySelectorAll('[data-an]'))c.hidden=!!q&&!c.dataset.an.includes(q);for(const g of document.querySelectorAll('.agrp'))g.hidden=![...g.querySelectorAll('[data-an]')].some(c=>!c.hidden)}
 $('editor').addEventListener('input',e=>{if(e.target.id!=='a-q')return;st.aq=e.target.value;applyAQ()});
 $('yt').onchange=e=>{st.yt=e.target.value;if(st.yr!=='all')st.yr=st.yt==='cy'?today.getFullYear():fq(today).fy;st.per=null;render()};
@@ -2008,14 +1973,11 @@ function serverDb(){const revisions=new Map(),cache=new Map(),subs=new Set();let
   for(const d of snap.docs){const v=d.data(),o={...JSON.parse(JSON.stringify(v)),id:d.id};if(o.bv||o.bopts){const nm=optName(o,bvOf(o));if(nm&&nm!==o.name)o.name=nm}next.set(d.id,o)}
   for(const[id,x]of st.inits){const rec=st.saving.get(id);if(rec&&(rec.pending||rec.busy))next.set(id,x)}
   st.inits=next;if(!snap.docs.length&&!snap.metadata?.fromCache&&!st.showNew){st.showNew=true}
-  $('sub').textContent='Spend, content and martech by week, month and fiscal quarter. Saved for everyone with access.';render()},err=>{clearTimeout(timer);$('sub').textContent='Could not load saved initiatives: '+(err?.message||'error')})})();
+  $('sub').textContent='';render()},err=>{clearTimeout(timer);$('sub').textContent='Could not load saved initiatives: '+(err?.message||'error')})})();
 }
 </script>
-<style>#who a,#who a:visited{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}#who a:hover{color:var(--hot);text-decoration-color:currentColor}#who a:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:2px}<</style>
 <script>
 fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(me=>{if(!me)return;window.__me=me;
- const w=document.getElementById('who'),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- w.innerHTML=e(me.name||me.email)+' · '+(me.role==='admin'?'<a href="/people">People</a> · <a href="/history">History</a>':'<a href="/people">Password</a>')+' · <a href="/api/export">Export</a> · <a href="/logout">Sign out</a>';
  if(me.role==='viewer'){const bn=document.getElementById('banner');bn.hidden=false;bn.textContent='View only: you can look around, but changes are not saved. Ask an admin for edit access.';
   const nb=document.getElementById('newbtn');if(nb)nb.hidden=true}
  if(me.role==='finance'){const bn=document.getElementById('banner');bn.hidden=false;bn.textContent='Finance editor: you can change budgets, budget options, caps, budget types and actuals. Other changes are not saved. Ask an editor or admin for those.';

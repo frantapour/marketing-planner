@@ -8,6 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const v5 = require('./v5');
 const stage5 = process.env.V5_STAGING === '1';
+const shell = require('./ui/shell');
 const STAGE_LABEL = stage5 ? 'V5 · STAGING · TEST DATA' : 'V5';
 if (process.env.STAGING_PASSWORD && !stage5) throw Error('Set V5_STAGING for the isolated deployment.');
 if (stage5 && process.env.RAILWAY_PROJECT_ID && (process.env.RAILWAY_ENVIRONMENT_NAME !== 'staging' || process.env.RAILWAY_VOLUME_MOUNT_PATH !== '/measurement')) throw Error('Check staging environment and storage.');
@@ -512,17 +513,18 @@ const server = http.createServer(async (req, res) => {
       return html(res, 200, pages.login('', ''));
     }
     const role = users[me].role;
+    const framed = (file, active) => html(res, 200, shell.fill(fs.readFileSync(file, 'utf8'), active, { name: users[me].name || me, role }, STAGE_LABEL));
 
     if (p === '/' || p === '/index.html') {
-      const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8')).replace('<!--STAGE_LABEL-->',STAGE_LABEL);
-      return html(res,200,page);
+      const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8'));
+      return html(res,200,shell.fill(page,'overview',{name:users[me].name||me,role},STAGE_LABEL));
     }
-    if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
+    if (p === '/people') return framed(ADMIN_FILE, 'people');
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
     if (p === '/api/v5') return await scenarioApi(req,res,me,role,url);
     if (p === '/api/measurement') return measurementApi(req, res, role);
-    if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16)));
-    if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE, 'utf8').replace('<!--STAGE_LABEL-->', STAGE_LABEL));
+    if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16), { name: users[me].name || me, role }, url.searchParams.get('view') || 'multi'));
+    if (p === '/media') return framed(MEDIA_PAGE, 'media');
     if (p === '/media-data.json') {
       // Browsers keep a copy but check it each time (ETag), so a rebuilt data file shows straight after a deploy
       const tag = '"' + fs.statSync(MEDIA_DATA).mtimeMs.toString(36) + '"', cc = { 'Cache-Control': 'private, no-cache', ETag: tag };
@@ -590,7 +592,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // --- history (admins only) ---
-    if (p === '/history') return isAdmin(me) ? html(res, 200, fs.readFileSync(HIST_PAGE)) : redirect(res, '/');
+    if (p === '/history') return isAdmin(me) ? framed(HIST_PAGE, 'history') : redirect(res, '/');
     if (p.startsWith('/api/history')) {
       if (!isAdmin(me)) return json(res, 403, { error: 'Only admins can see history.' });
       const hist = readHistory(), firstAt = hist.reduce((m, e) => (!m || e.at < m ? e.at : m), null);

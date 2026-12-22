@@ -3,30 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wetility Group Marketing Planner: media planner</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Media planner · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--soft:light-dark(#4a6470,#9fbdc9);--panel:light-dark(#fff,#0c2f3d);--line:light-dark(#b9d6e1,#1d4a5b);--hot:#e0186a;--hotbg:light-dark(#ffe0ec,#4a1027);--bar:light-dark(#0e7c9b,#5cc7e6);--bar2:light-dark(#b8c9d1,#3d6474);--ok:light-dark(#0b6b3a,#7fe0a8);--bad:light-dark(#b0103a,#ff8fae)}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--ink);color:var(--bg)}
-header a{color:inherit}h1{font-size:21px;margin:0}h2{font-size:18px;margin:0}h3{font-size:15px;margin:0}
-main{max-width:1400px;margin:0 auto;padding:18px 24px 48px;display:grid;gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}.card>*,[data-p]{min-width:0}
-p{margin:0}.soft{color:var(--soft)}.small{font-size:13px}
-label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--soft)}
-input,select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:40px}
-input[type=checkbox]{min-height:auto;width:18px;height:18px;padding:0;accent-color:var(--hot)}
-button{cursor:pointer;font-weight:600}button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+/* Media planner only. Shared styles are in ui/app.css. */
+main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.pagehead{margin-bottom:2px}
+.card{display:grid;gap:12px;min-width:0}.card>*,[data-p]{min-width:0}
+.soft{color:var(--soft)}.small{font-size:13px}
+label{display:grid;gap:4px}.tabs{margin:0}h2{font-size:18px}
 button.sm{min-height:32px;padding:3px 9px;font-size:13px}button.on{background:var(--hotbg);border-color:var(--hot)}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.grow{flex:1}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--soft)}
-.tabs button[aria-selected=true]{border-bottom-color:var(--hot);color:var(--ink)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:38px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label:not([style]){flex:1 1 145px}td button{white-space:nowrap}.row>label.grow{flex-grow:2}
 .tw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:8px}
-table{border-collapse:collapse;width:100%}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
 thead th{position:sticky;top:0;background:var(--panel);font-size:12px;color:var(--soft);z-index:1}
 th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -35,35 +22,33 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi{border:1px solid var(--line);border-radius:8px;padding:10px}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--soft)}
 .two{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:16px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
-.bar{height:10px;border-radius:3px;background:var(--bar);display:inline-block;vertical-align:middle}.bar.b2{background:var(--bar2)}
-.tag{font-size:12px;padding:0 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--soft)}
-.msg{min-height:1.4em;font-weight:500;font-size:14px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
-.stage{font-size:12px;font-weight:600;letter-spacing:.08em;color:color-mix(in srgb,var(--bg) 75%,transparent)}.note a{color:inherit}
-@media(max-width:700px){main{padding:14px 12px 40px}main,.card,[data-p]>*{grid-template-columns:minmax(0,1fr)}label,label select,label input{max-width:100%;min-width:0}.row>*{max-width:100%!important}.row>label.grow{flex-basis:100%}.seg{flex-wrap:wrap}}
+.bar{height:10px;border-radius:3px;background:var(--bar);display:inline-block;vertical-align:middle}.bar.b2{background:light-dark(#b8c9d1,#3d6474)}
+.note a{color:inherit}
+@media(max-width:700px){main,.card,[data-p]>*{grid-template-columns:minmax(0,1fr)}label,label select,label input{max-width:100%;min-width:0}.row>*{max-width:100%!important}.row>label.grow{flex-basis:100%}.seg{flex-wrap:wrap}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .note{font-size:13px;color:var(--soft);border-left:3px solid var(--line);padding-left:10px}
 </style>
 </head>
 <body>
-<header><div><h1>Media planner</h1><span class="stage"><!--STAGE_LABEL--></span></div><div><a href="/">Back to planner</a> · <a href="/portfolio">Product portfolio</a> · <span id="who"></span> <a href="/logout">Sign out</a></div></header>
-<main>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1>Media planner</h1><p>Choose areas and media for an initiative, then cost the plan against its budget.</p></div><div class="actions"><button id="delplan">Delete plan</button><button id="newplan" class="primary">New media plan</button></div></div>
 <section class="card">
  <div class="row">
   <label class="grow" style="max-width:300px">Media plan<select id="plan"></select></label>
-  <button id="newplan">New media plan</button>
   <label class="grow" style="max-width:300px">Name<input id="pname" maxlength="80"></label>
   <label style="max-width:320px">Initiative it belongs to<select id="pinit"></select></label>
   <label>Target market (BrandMapp)<select id="pseg"></select></label>
   <label>From<input type="month" id="pfrom"></label>
   <label>To<input type="month" id="pto"></label>
-  <button id="delplan" class="sm">Delete plan</button>
  </div>
  <p class="msg" id="msg" role="status"></p>
+</section>
  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="areas">1. Areas</button><button role="tab" data-t="media">2. Media</button><button role="tab" data-t="plan">3. Plan and costs</button><button role="tab" data-t="aud">Audience (BrandMapp)</button><button role="tab" data-t="src">Data sources</button></div>
 
  <div data-p="areas">
   <div class="two">
-   <div style="display:grid;gap:10px;min-width:0">
+   <div class="card" style="align-content:start">
     <div class="row">
      <div><span class="small soft" style="display:block;font-weight:600">Level</span><div class="seg" id="lvl"></div></div>
      <label>Province<select id="aprov"><option value="">All</option></select></label>
@@ -81,7 +66,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
     <label>Estimated eligible share (%) <input id="v5-share" type="number" min="0" max="100" step="any"></label>
     <div class="row"><button id="v5-size">Save market estimate</button><button id="v5-clear">Clear estimate</button></div>
     <p id="v5-info" class="note" role="status"></p>
-    <p class="note">Use distinct areas at one geographic level and link one initiative. The share is your assumption. Open Model this month from the <a href="/">group planner</a> to use the saved estimate.</p>
+    <p class="note">Use distinct areas at one geographic level and link one initiative. The share is your assumption. Open Model this month from the <a href="/?tab=overview">Overview</a> to use the saved estimate.</p>
     <h3>Language at home (selected municipalities, Census 2022)</h3>
     <div id="alang" class="small"></div>
     <p class="note">Opportunity, NLI 7-10 (households earning about R51 700+ a month) and credit come from GeoTerra 2022 and cover scored areas only. Census, TAM and language figures are by municipality. Areas at different levels can overlap, so totals across levels may double count.</p>
@@ -89,7 +74,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
   </div>
  </div>
 
- <div data-p="media" hidden>
+ <div data-p="media" class="card" hidden>
   <div class="row">
    <div class="chips" id="mch"></div>
    <label style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--ink)"><input type="checkbox" id="mcover" checked> Only media that cover my areas</label>
@@ -100,7 +85,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
   <p class="note">"Target market uses it" is the share of the chosen BrandMapp target market (households with no solar yet) who use that media; existing solar is the same for homes that already have solar. Index compares the target market with homes that already have solar (100 = same; above 100 = the target market uses it more). Regional stations (*) are a share of people in that province who listen to regional radio. Audience is the vehicle's own measure (see Data sources).</p>
  </div>
 
- <div data-p="plan" hidden>
+ <div data-p="plan" class="card" hidden>
   <div class="kpis" id="pkpi"></div>
   <div class="row"><button id="addline">Add a line</button><button id="pcsv">Download CSV</button><span class="grow"></span><span class="small soft">Type the cost of each line per month. Target audience is your target market (areas and segment) who use the medium. Cost per thousand is the average monthly cost per 1 000 of it.</span></div>
   <div class="tw"><table id="ptab"><thead id="phead"></thead><tbody id="prows"></tbody><tfoot id="pfoot"></tfoot></table></div>
@@ -109,7 +94,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
   <p class="note">Media lines count as Digital (Digital channel) or Traditional media (Radio, TV, Out-of-home, Print, Cinema). The initiative's budget is its monthly spend in the planner split by its spend-type percentages.</p>
  </div>
 
- <div data-p="aud" hidden>
+ <div data-p="aud" class="card" hidden>
   <div class="row">
    <label>Section<select id="bsec"></select></label>
    <label class="grow">Question<select id="bq"></select></label>
@@ -120,8 +105,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
   <p class="note">BrandMapp 2023 (adults in households earning R10K+ a month with internet). Each pack compares people with no solar yet (target market) with people who already have solar. Questions marked * in BrandMapp are asked only of people who answered a previous question, so they are a share of that group.</p>
  </div>
 
- <div data-p="src" hidden><div id="srcs"></div></div>
-</section>
+ <div data-p="src" class="card" hidden><div id="srcs"></div></div>
 </main>
 <script>
 'use strict';
@@ -143,7 +127,7 @@ function msg(t,c){const m=$('msg');m.textContent=t;m.className='msg'+(c?' '+c:''
 async function load(){
  const [me,ch,dat]=await Promise.all([fetch('/api/me').then(r=>r.ok?r.json():null),fetch('/api/changes?since=0',{cache:'no-store'}).then(r=>r.ok?r.json():null),fetch('/media-data.json').then(r=>r.ok?r.json():null)]);
  if(!me||!ch||!dat){msg('Could not load. Reload the page or sign in again.','bad');return}
- st.role=me.role;$('who').textContent=(me.name||me.email)+' ·';D=dat;
+ st.role=me.role;D=dat;
  for(const c of ch.changes)if(c.data)st.docs.set(c.path,c.data);
  D.muniBy=new Map(D.muni.map(m=>[m.n.toLowerCase(),m]));D.bq=new Map(D.bmq.map(q=>[q.id,q]));
  $('pseg').innerHTML=D.bseg.map(([k,l])=>'<option value="'+k+'">'+esc(l)+'</option>').join('');

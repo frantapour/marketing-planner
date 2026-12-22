@@ -65,6 +65,7 @@ const tag = (t, c = "") => `<span class="tag ${c}">${E(t)}</span>`,
   seg = (arr, val, fn) =>
     `<div class="seg">${arr.map((t, i) => btn(t, fn(i), "", i === val ? "on" : "")).join("")}</div>`,
   next = (n = "Continue") => btn(n, "changeStep(1)", "arrow-right", "primary"),
+  tabs = (arr, val, fn) => seg(arr, val, fn).replace("seg", "tabs"),
   goLink = (t, p) => btn(t, `nav('${p}')`, "arrow-right", "link"),
   rows = (a, html) => a.map(html).join("");
 let bindings = [];
@@ -572,7 +573,7 @@ function product() {
       b.list.map((a, i) => [i, a.name || "Unnamed product"]),
       pIndex,
       "pfNav(this.value,pStep)",
-    )}${field(p, "enabled", "Include product", "checkbox")}</div></div><div class="steps">${seg(["Offer & targets", "Channels & funnel", "Audience & message", "Duplication", "Qualification", "Pre-test", "Offer evaluation", "Journey & learning"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
+    )}${field(p, "enabled", "Include product", "checkbox")}</div></div><div class="steps">${tabs(["Offer & targets", "Channels & funnel", "Audience & message", "Duplication", "Qualification", "Pre-test", "Offer evaluation", "Journey & learning"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
   s += ready
     ? grid(
         stat("Recommended media", R(r.spend), E(p.name)) +
@@ -993,6 +994,12 @@ function remember() {
   if (page !== "creatives") url.searchParams.delete("asset");
   if (url.href !== location.href) history.pushState(null, "", url);
 }
+if (window.AppNav)
+  AppNav.go = (view) => {
+    if (!Object.hasOwn(pageTitles, view)) return false;
+    nav(view);
+    return true;
+  };
 addEventListener("popstate", () => {
   const view = new URLSearchParams(location.search).get("view") || "multi";
   if (!Object.hasOwn(pageTitles, view)) return;
@@ -1001,13 +1008,34 @@ addEventListener("popstate", () => {
   if (page !== view) remember();
 });
 const pageTitles = {
-  multi: "Portfolio",
-  product: "Product plan",
-  tracking: "Product results",
-  creatives: "Creatives",
-  mix: "Mix data",
-  analysis: "Marketing mix modelling",
-  connectors: "Connectors",
+  multi: [
+    "Product portfolio",
+    "Split one month's budget across products. Changes stay in this tab until you save a shared scenario.",
+  ],
+  product: [
+    "Product plan",
+    "The offer, channels and evidence behind one product. Changes stay in this tab until you save a shared scenario.",
+  ],
+  tracking: [
+    "Product results",
+    "Compare a saved baseline with what happened. Changes stay in this tab until you save a shared scenario.",
+  ],
+  creatives: [
+    "Creatives",
+    "What each creative cost and delivered, by placement. Saved for the team.",
+  ],
+  mix: [
+    "Mix data",
+    "Weekly spend and outcomes that feed the marketing mix model. Saved for the team.",
+  ],
+  analysis: [
+    "Marketing mix modelling",
+    "Estimate what each channel adds, and test a different split.",
+  ],
+  connectors: [
+    "Connectors",
+    "Pull weekly totals from your other systems. No customer details are kept.",
+  ],
 };
 function render() {
   let sections = Array.from(
@@ -1015,13 +1043,17 @@ function render() {
     (el) => el.dataset.section,
   );
   bindings = [];
-  const t = pageTitles;
-  $("heading").textContent = t[page];
+  $("heading").textContent = pageTitles[page][0];
+  $("pagenote").textContent = pageTitles[page][1];
   document.body.dataset.page = page;
-  $("nav").innerHTML = Object.entries(t)
-    .map(([k, v]) => btn(v, `nav('${k}')`, "", page === k ? "on" : ""))
-    .join("");
-  $("nav").querySelector(".on").setAttribute("aria-current", "page");
+  // The planner's shared navigation, or plain tabs in the offline preview.
+  if (window.AppNav) AppNav.set(page);
+  else {
+    $("nav").innerHTML = Object.entries(pageTitles)
+      .map(([k, v]) => btn(v[0], `nav('${k}')`, "", page === k ? "on" : ""))
+      .join("");
+    $("nav").querySelector(".on").setAttribute("aria-current", "page");
+  }
   $("dirty").hidden = true;
   try {
     $("body").innerHTML = {
@@ -1044,7 +1076,7 @@ function render() {
   document
     .querySelectorAll("details[data-section]")
     .forEach((z) => (z.open = sections.includes(z.dataset.section)));
-  for (const el of document.querySelectorAll(".seg button"))
+  for (const el of document.querySelectorAll(".seg button, .tabs button"))
     el.setAttribute("aria-pressed", el.classList.contains("on"));
   for (const el of document.querySelectorAll(".scroll")) {
     const tbl = el.querySelector("table");

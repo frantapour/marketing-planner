@@ -212,12 +212,6 @@ const Team = (() => {
   }
   async function init() {
     if (!root) return;
-    fetch("/api/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((me) => {
-        if (me.email) $("who").textContent = (me.name || me.email) + " · ";
-      })
-      .catch(() => {});
     try {
       catalog = await api();
       window.v5Assets = catalog.library;

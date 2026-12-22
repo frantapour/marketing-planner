@@ -15,7 +15,6 @@
     utility: 4,
     rewards: 5,
   };
-  const links = `<div class="v5links"><a href="/portfolio">Product portfolio</a><a href="/portfolio?view=creatives">Creatives</a><a href="/portfolio?view=mix">Mix data</a><a href="/portfolio?view=analysis">Marketing mix modelling</a><a href="/portfolio?view=connectors">Connectors</a></div>`;
   async function refresh() {
     const r = await fetch("/api/v5", { cache: "no-store" });
     if (!r.ok) throw Error("Sign in again to access shared scenarios.");
@@ -80,7 +79,7 @@
     ${count ? `<details id="setupGaps" ${root.querySelector("#setupGaps[open]") ? "open" : ""}><summary>Review missing inputs</summary>${gaps.map(({ x, missing }) => `<p><button class="ghost" data-review="1" data-open="${esc(x.id)}">Review ${esc(x.name || "initiative")}</button> ${esc(missing.join(" · "))}</p>`).join("")}</details>` : ""}<div class="note">You can model a draft. Product economics and conversion assumptions are checked separately in the portfolio.</div></div>`
       : "";
 
-    root.innerHTML = `<div class="chead"><h2 style="margin:0">Investment decision</h2>${links}</div>
+    root.innerHTML = `<h2 style="margin:0">Investment decision</h2>
    ${
      period
        ? `<div class="row" style="gap:10px 16px">

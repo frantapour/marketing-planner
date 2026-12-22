@@ -357,17 +357,29 @@ test("a controlled channel test changes the mix, preserves the baseline and reje
     assert.equal(x.optimise(budget, 25, { ...trial, ...change }).error, true);
 });
 
-test("portfolio pages share the group planner's colours, light and dark", () => {
+test("every page uses the one shared header, navigation and stylesheet", () => {
   const fs = require("node:fs"),
     path = require("node:path");
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-  const token = (css, name) =>
-    css
-      .match(new RegExp("--" + name + ":\\s*(light-dark\\([^)]*\\)|#\\w+)"))[1]
-      .replaceAll(" ", "")
-      .replaceAll("#ffffff", "#fff");
-  const portfolio = read("portfolio/style.css");
-  for (const file of ["public/index.html", "public/media.html"])
-    for (const name of ["bg", "ink", "soft", "panel", "line", "hotbg"])
-      assert.equal(token(portfolio, name), token(read(file), name), name);
+  const { fill, NAV, ADMIN } = require("./ui/shell");
+  const me = { name: "<b>Ann</b>", role: "admin" };
+  for (const name of ["index", "media", "people", "history"]) {
+    const source = read(`public/${name}.html`);
+    assert.doesNotMatch(source, /--ink:|<header/, name + " sets its own frame");
+    const page = fill(source, "budgets", me, "V5");
+    assert.equal(page.match(/<header/g).length, 1, name);
+    assert.doesNotMatch(page, /APP_HEAD|<b>Ann/, name);
+    assert.equal(page.match(/ aria-current="page">Budgets</g).length, 1, name);
+  }
+  assert.doesNotMatch(read("portfolio/style.css"), /--ink:/);
+  const editor = fill("<!--APP_HEADER-->", "media", { ...me, role: "editor" });
+  assert.doesNotMatch(editor, /\/history/);
+  // Each planner and portfolio address in the navigation is a view that page knows.
+  const planner = read("public/index.html"),
+    screen = read("portfolio/screen.js");
+  for (const [, pages] of [...NAV, ADMIN])
+    for (const [id, , href] of pages) {
+      if (href.startsWith("/?tab=")) assert.match(planner, new RegExp("\\b" + id + ":\\['"));
+      if (href.startsWith("/portfolio")) assert.match(screen, new RegExp("\\n  " + id + ": \\["));
+    }
 });

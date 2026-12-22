@@ -3,44 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wetility Group Marketing Planner: history</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>History · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0f1a20);--card:light-dark(#fff,#16252d);--ink:light-dark(#13242e,#e7f0f4);--mute:light-dark(#4a5d68,#a9bcc6);--line:light-dark(#c9d6dd,#2c3f49);--hot:#e0186a;--ok:light-dark(#0b6b3a,#7fe0a8);--bad:light-dark(#b0103a,#ff8fae);--hi:light-dark(#fff4d6,#3a3216)}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}
-header a{color:inherit}
-main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:24px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px}
-h1{font-size:22px;margin:0}h2{font-size:19px;margin:0}
-p{margin:0;color:var(--mute)}
+/* History page only. Shared styles are in ui/app.css. */
+main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.pagehead{margin-bottom:2px}
+.card{display:grid;gap:12px}.card p,.sub{color:var(--soft)}.sub{font-size:13px}
 form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-label{display:grid;gap:4px;font-weight:500;font-size:14px}
-input,select,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:transparent;color:inherit}
-button{cursor:pointer;font-weight:600}
-button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+label{display:grid;gap:4px}
 button.small{min-height:36px;padding:4px 10px;font-size:14px}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.table{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:760px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
-th{font-size:13px;color:var(--mute);font-weight:600}
-td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.diff td{background:var(--hi)}
-.tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.msg{min-height:1.5em;font-weight:500}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.table{overflow-x:auto}.table table{min-width:760px}
+td{vertical-align:top}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.diff td{background:var(--warnbg)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:24px;max-width:560px;width:calc(100% - 32px)}
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:20px;max-width:560px;width:calc(100% - 32px)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 dialog form{display:grid;gap:12px;align-items:stretch}
 dialog ul{margin:0;padding-left:20px}
-textarea{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:transparent;color:inherit;min-height:72px;resize:vertical}
 </style>
 </head>
 <body>
-<header><h1>Wetility Group Marketing Planner: history</h1><div><a href="/">Back to planner</a> · <a href="/people">People</a> · <a href="/logout">Sign out</a></div></header>
-<main>
-<section>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1>History</h1><p>See, undo or restore any saved change, and who made it.</p></div></div>
+<section class="card">
  <h2>See the plans at a past time</h2>
  <p>Pick a date and time to see how every plan looked then, compared with now. You can put everything back to that moment, or just one item. Restoring is saved as a new change, so you can undo it too.</p>
  <form id="atf">
@@ -55,7 +41,7 @@ textarea{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--
   <div class="table" style="margin-top:12px"><table><thead><tr><th>Item</th><th>Then</th><th>Now</th><th></th></tr></thead><tbody id="atrows"></tbody></table></div>
  </div>
 </section>
-<section>
+<section class="card">
  <h2>Import plan data</h2>
  <p>Load a prepared import file (.json), for example budgets and actuals from a finance workbook. You see what will change before anything is saved. The import is saved as changes you can undo below.</p>
  <form id="impf"><label>Import file<input type="file" id="impfile" accept=".json,application/json" required></label><button class="primary">Check file</button></form>
@@ -79,14 +65,14 @@ textarea{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--
   <div class="bar"><button class="primary" id="cf-go" value="go">Confirm</button><button id="cf-no" value="no" formnovalidate>Cancel</button></div>
  </form>
 </dialog>
-<section>
+<section class="card">
  <h2>Recent changes</h2>
  <p>Every saved change, newest first. Undo puts that one item back as it was just before the change.</p>
  <p class="msg" id="cmsg" role="status"></p>
  <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Change</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
  <div><button id="more" hidden>Show older changes</button></div>
 </section>
-<section>
+<section class="card">
  <h2>People and access log</h2>
  <p>Who added, changed, turned off or removed access, issued links, restored or imported, and every month close step. Passwords and link addresses are never recorded.</p>
  <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and imports</option><option value="close">Month close</option></select></label></div>
@@ -114,7 +100,7 @@ function ask(title,bodyHTML,go,needReason){return new Promise(res=>{const d=$('c
  d.oncancel=e=>{e.preventDefault();done(null)};d.showModal();(needReason?$('cf-reason'):$('cf-go')).focus()})}
 const ME=fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
 function desc(s){if(!s)return'<span class="muted">Not there</span>';let h='<strong>'+esc(s.label)+'</strong>';
- if(s.budget!=null)h+='<br><span style="color:var(--mute);font-size:14px">'+R(s.budget)+' · '+esc(s.version)+' · '+esc(s.status)+(s.launch?' · starts '+esc(s.launch):'')+(s.hidden?' · hidden':'')+'</span>';return h}
+ if(s.budget!=null)h+='<br><span class="sub">'+R(s.budget)+' · '+esc(s.version)+' · '+esc(s.status)+(s.launch?' · starts '+esc(s.launch):'')+(s.hidden?' · hidden':'')+'</span>';return h}
 let atISO=null;
 function atTime(){return new Date($('d').value+'T'+$('t').value)}
 $('atf').onsubmit=async e=>{e.preventDefault();const dt=atTime();if(isNaN(dt)){say('amsg','Pick a date and time.');return}
@@ -124,7 +110,7 @@ let lastAt=null;
 function show(r){lastAt=r;$('atres').hidden=false;const only=$('onlydiff').checked,rows=r.diff.filter(d=>!only||!d.same);
  $('atsum').textContent=r.changed?r.changed+' item'+(r.changed>1?'s are':' is')+' different now from '+when(r.at)+'.':'Nothing has changed since '+when(r.at)+'.';
  $('restoreall').hidden=!r.changed;
- $('atrows').innerHTML=rows.length?rows.map(d=>'<tr'+(d.same?'':' class="diff"')+'><td><span class="tag">'+esc(d.kind)+'</span></td><td>'+desc(d.then)+'</td><td>'+desc(d.now)+'</td><td>'+(d.same?'<span style="color:var(--mute)">Same</span>':'<button class="small" data-one="'+esc(d.path)+'">Restore this</button>')+'</td></tr>').join(''):'<tr><td colspan="4">No differences.</td></tr>'}
+ $('atrows').innerHTML=rows.length?rows.map(d=>'<tr'+(d.same?'':' class="diff"')+'><td><span class="tag">'+esc(d.kind)+'</span></td><td>'+desc(d.then)+'</td><td>'+desc(d.now)+'</td><td>'+(d.same?'<span class="sub">Same</span>':'<button class="small" data-one="'+esc(d.path)+'">Restore this</button>')+'</td></tr>').join(''):'<tr><td colspan="4">No differences.</td></tr>'}
 $('onlydiff').onchange=()=>lastAt&&show(lastAt);
 function impact(diff){const ch=diff.filter(d=>!d.same),add=ch.filter(d=>d.then&&!d.now),del=ch.filter(d=>!d.then&&d.now),mod=ch.filter(d=>d.then&&d.now);
  const li=(n,t,xs)=>n?'<li><strong>'+n+'</strong> '+t+(xs.length?': '+xs.slice(0,6).map(d=>esc((d.then||d.now).label)).join(', ')+(xs.length>6?' and '+(xs.length-6)+' more':''):'')+'</li>':'';
@@ -139,7 +125,7 @@ async function refreshAt(){if(!atISO)return;try{show(await api('/api/history/at?
 let oldest=null;
 async function loadChanges(reset){try{const r=await api('/api/history?limit=100'+(reset||!oldest?'':'&before='+oldest));
  const me=await ME;rows=reset||!oldest?r.changes:rows.concat(r.changes);
- const html=r.changes.map(c=>'<tr><td class="num">'+when(c.at)+'</td><td>'+esc(c.by||'')+'</td><td><span class="tag">'+esc(c.kind)+'</span> '+esc(c.label)+(c.version&&c.version!=='Base'?' <span style="color:var(--mute)">('+esc(c.version)+')</span>':'')+'</td><td>'+esc(c.change)+(c.note&&c.note!=='starting point'?'<br><span style="color:var(--mute);font-size:14px">'+esc(c.note.replace(/restored to (\S+?)(:|$)/,(m,t,x)=>'restored to '+when(t)+x))+'</span>':'')+'</td><td>'+(c.change==='starting point'?'':'<button class="small" data-undo="'+c.rev+'"'+(c.by&&c.by!==me.email?' data-other="1"':'')+'>Undo</button>')+'</td></tr>').join('');
+ const html=r.changes.map(c=>'<tr><td class="num">'+when(c.at)+'</td><td>'+esc(c.by||'')+'</td><td><span class="tag">'+esc(c.kind)+'</span> '+esc(c.label)+(c.version&&c.version!=='Base'?' <span class="sub">('+esc(c.version)+')</span>':'')+'</td><td>'+esc(c.change)+(c.note&&c.note!=='starting point'?'<br><span class="sub">'+esc(c.note.replace(/restored to (\S+?)(:|$)/,(m,t,x)=>'restored to '+when(t)+x))+'</span>':'')+'</td><td>'+(c.change==='starting point'?'':'<button class="small" data-undo="'+c.rev+'"'+(c.by&&c.by!==me.email?' data-other="1"':'')+'>Undo</button>')+'</td></tr>').join('');
  if(reset||!oldest)$('crows').innerHTML=html||'<tr><td colspan="5">No changes yet.</td></tr>';else $('crows').insertAdjacentHTML('beforeend',html);
  if(r.first){$('since').textContent='History is kept from '+when(r.first)+'.';$('d').min=r.first.slice(0,10)}
  if(r.changes.length)oldest=r.changes.at(-1).rev;$('more').hidden=!r.more}catch(err){say('cmsg',err.message)}}
@@ -160,7 +146,7 @@ $('askgo').onclick=()=>{if(!imp)return;for(const s of document.querySelectorAll(
 async function checkImport(items,name){$('impres').hidden=true;$('impask').hidden=true;
  try{const r=await api('/api/history/import','POST',{items});imp={items,name};
   if(r.asks&&r.asks.length){const opt=(a)=>'<option value="">Pick…</option>'+(a.canCreate?'<option value="__new">Create it as a new plan</option>':'')+r.plans.map(p=>'<option value="'+esc(p.path)+'">'+esc(p.name)+(p.scen!=='Base'?' · '+esc(p.scen):'')+'</option>').join('');
-   $('askrows').innerHTML=r.asks.map(a=>'<tr data-name="'+esc(a.name.toLowerCase()+'|'+a.scen)+'"><td><strong>'+esc(a.name)+'</strong>'+(a.scen!=='Base'?' · '+esc(a.scen):'')+(a.field==='from'?'<br><span style="color:var(--mute);font-size:14px">plan to copy new budget versions from</span>':'')+'</td><td><select data-item="'+a.item+'" data-field="'+a.field+'" aria-label="Plan for '+esc(a.name)+'">'+opt(a)+'</select></td></tr>').join('');
+   $('askrows').innerHTML=r.asks.map(a=>'<tr data-name="'+esc(a.name.toLowerCase()+'|'+a.scen)+'"><td><strong>'+esc(a.name)+'</strong>'+(a.scen!=='Base'?' · '+esc(a.scen):'')+(a.field==='from'?'<br><span class="sub">plan to copy new budget versions from</span>':'')+'</td><td><select data-item="'+a.item+'" data-field="'+a.field+'" aria-label="Plan for '+esc(a.name)+'">'+opt(a)+'</select></td></tr>').join('');
    $('impask').hidden=false;say('imsg',r.asks.length+' item'+(r.asks.length>1?'s need':' needs')+' a plan picked.',false);return}
   const ch=r.preview.filter(x=>!x.same);
   $('improws').innerHTML=r.preview.map(x=>'<tr'+(x.same?'':' class="diff"')+'><td><span class="tag">'+(x.same?'no change':x.action==='create'?'new':'update')+'</span></td><td>'+desc(x.before)+'</td><td>'+desc(x.after)+'</td></tr>').join('');
@@ -174,7 +160,7 @@ $('impgo').onclick=async()=>{if(!imp)return;const n=document.querySelectorAll('#
 const ACT={'person added':'people','set-up link issued':'people','reset link issued':'people','role changed':'people','name changed':'people','access off':'people','access on':'people','person removed':'people','undo':'restore','restore item':'restore','restore all':'restore','import':'restore'};
 let audits=[];
 function showAudit(){const f=$('afilt').value,xs=audits.filter(a=>!f||(ACT[a.action]||(/^month close/.test(a.action)?'close':''))===f);
- $('arows').innerHTML=xs.length?xs.map(a=>'<tr><td class="num">'+when(a.at)+'</td><td>'+esc(a.by)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target)+(a.detail?'<br><span style="color:var(--mute);font-size:14px">'+esc(a.detail.replace(/^to (\S+)$/,(m,t)=>'to '+when(t)))+'</span>':'')+'</td><td>'+esc(a.result)+(a.reason?'<br><span style="color:var(--mute);font-size:14px">Reason: '+esc(a.reason)+'</span>':'')+'</td></tr>').join(''):'<tr><td colspan="5">Nothing logged yet. Logging started with this release.</td></tr>'}
+ $('arows').innerHTML=xs.length?xs.map(a=>'<tr><td class="num">'+when(a.at)+'</td><td>'+esc(a.by)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target)+(a.detail?'<br><span class="sub">'+esc(a.detail.replace(/^to (\S+)$/,(m,t)=>'to '+when(t)))+'</span>':'')+'</td><td>'+esc(a.result)+(a.reason?'<br><span class="sub">Reason: '+esc(a.reason)+'</span>':'')+'</td></tr>').join(''):'<tr><td colspan="5">Nothing logged yet. Logging started with this release.</td></tr>'}
 async function loadAudit(){try{audits=(await api('/api/history/audit?limit=500')).events;showAudit()}catch(err){say('lmsg',err.message)}}
 $('afilt').onchange=showAudit;
 const _lc=loadChanges;loadChanges=async r=>{await _lc(r);loadAudit()};

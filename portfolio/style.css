@@ -1,114 +1,12 @@
-/* Portfolio pages. Same tokens, type and controls as the group planner (public/index.html)
-   and the media planner (public/media.html). Change a shared value in all three. */
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#dff1f7, #06222e);
-  --ink: light-dark(#06222e, #e6f4f9);
-  --soft: light-dark(#4a6470, #9fbdc9);
-  --panel: light-dark(#ffffff, #0c2f3d);
-  --line: light-dark(#b9d6e1, #1d4a5b);
-  --tint: color-mix(in srgb, var(--line) 22%, transparent);
-  --hot: #e0186a;
-  --hotbg: light-dark(#ffe0ec, #4a1027);
-  --bar: light-dark(#0e7c9b, #5cc7e6);
-  --bar2: light-dark(#b81354, #ff8fae);
-  --okbg: light-dark(#cdeedd, #123f2c);
-  --okink: light-dark(#0b5a37, #a5ebc6);
-  --warnbg: light-dark(#fff0c2, #43350a);
-  --warnink: light-dark(#5c4200, #ffe08a);
-  --warnline: light-dark(#e8c766, #7d6620);
-  --bad: light-dark(#b0103a, #ff8fae);
-}
-* {
-  box-sizing: border-box;
-  min-width: 0;
-}
-[hidden] {
-  display: none !important;
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font:
-    15px/1.5 Inter,
-    system-ui,
-    -apple-system,
-    Segoe UI,
-    sans-serif;
-  overflow-x: clip;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3,
-.title,
-.amount,
+/* Portfolio pages only. Shared colours, type, navigation and controls are in ui/app.css. */
+.title, .amount,
 .metricLine b {
   font-family: "Space Grotesk", Inter, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-h1 {
-  font-size: 28px;
-  line-height: 1.15;
-}
-h2 {
-  font-size: 20px;
-}
-h3 {
-  font-size: 16px;
-}
-a {
-  color: inherit;
-  text-underline-offset: 3px;
-}
-a:hover {
-  color: var(--hot);
-}
-:focus-visible {
-  outline: 3px solid var(--hot);
-  outline-offset: 2px;
-}
-#heading:focus {
-  outline: none;
-}
-
-/* Page frame */
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px max(4vw, 16px);
-  background: var(--ink);
-  color: var(--bg);
-}
-.top a:hover {
-  color: inherit;
-  text-decoration-thickness: 2px;
-}
-.title {
-  font-size: 22px;
-  line-height: 1.2;
-}
-.stage {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--bg) 75%, transparent);
-}
 main {
-  padding: 14px max(4vw, 16px) 110px;
-}
-.pagehead {
-  margin: 16px 0;
+  padding-bottom: 110px;
 }
 #body {
   display: grid;
@@ -140,91 +38,25 @@ main {
   color: var(--soft);
 }
 
-/* Tabs, for the pages and for the steps of a product plan */
-#nav,
-[data-page="product"] #body .steps .seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-#nav button,
-[data-page="product"] #body .steps .seg button {
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--soft);
-  font-weight: 400;
-  padding: 8px 12px;
-}
-#nav button.on,
-[data-page="product"] #body .steps .seg button.on {
-  border-bottom-color: var(--hot);
-  color: var(--ink);
-  font-weight: 600;
-}
-#nav button:hover,
-[data-page="product"] #body .steps .seg button:hover {
-  color: var(--ink);
-}
-
 /* Controls */
-button,
-select,
-input,
-textarea,
 .upload {
-  font: inherit;
-  color: var(--ink);
+  font-weight: 500;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   min-height: 40px;
-  max-width: 100%;
-}
-button,
-.upload,
-summary,
-select {
   cursor: pointer;
-}
-button,
-.upload {
-  font-weight: 500;
-}
-.upload {
   display: inline-flex;
   align-items: center;
 }
-button:hover,
 .upload:hover {
   border-color: var(--soft);
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 #actions button {
   font-size: 14px;
   min-height: 36px;
   padding: 5px 12px;
-}
-.primary,
-.pink {
-  background: var(--hot);
-  border-color: var(--hot);
-  color: #fff;
-  font-weight: 600;
-}
-.primary:hover,
-.pink:hover {
-  border-color: var(--hot);
-  background: color-mix(in srgb, var(--hot) 88%, #000);
 }
 .link {
   border-color: transparent;
@@ -236,49 +68,14 @@ button:disabled {
   border-color: transparent;
   color: var(--hot);
 }
-.seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--panel);
-}
-.seg button {
-  border: 0;
-  border-radius: 0;
-}
-.seg button.on {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 600;
-}
-.seg button:focus-visible,
-#nav button:focus-visible {
-  outline-offset: -3px;
-}
 label {
   display: grid;
   gap: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--soft);
 }
 label input,
 label select,
 label textarea {
   width: 100%;
-  font-size: 15px;
-  font-weight: 400;
-}
-::placeholder {
-  color: var(--soft);
-  opacity: 0.85;
-}
-textarea {
-  min-height: 74px;
-  resize: vertical;
 }
 .full {
   grid-column: 1/-1;
@@ -287,11 +84,7 @@ label.check {
   color: var(--ink);
 }
 .check input {
-  accent-color: var(--hot);
   width: 18px;
-  height: 18px;
-  min-height: 0;
-  flex: none;
 }
 .fields,
 .studioFields {
@@ -361,22 +154,6 @@ select[aria-invalid="true"] {
   font-size: clamp(20px, 2.2vw, 28px);
   line-height: 1.25;
 }
-.tag {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 999px;
-  padding: 2px 10px;
-  background: var(--tint);
-}
-.tag.ok {
-  background: var(--okbg);
-  color: var(--okink);
-}
-.tag.warn {
-  background: var(--warnbg);
-  color: var(--warnink);
-}
 .notice {
   font-size: 14px;
   padding: 10px 14px;
@@ -427,9 +204,6 @@ select[aria-invalid="true"] {
 #formReadiness {
   grid-column: 1/-1;
 }
-summary {
-  font-weight: 500;
-}
 details p {
   margin: 12px 0;
 }
@@ -456,21 +230,11 @@ form.row {
   margin-top: 14px;
 }
 table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: right;
-  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 th,
 td {
-  padding: 8px;
-  border-bottom: 1px solid var(--line);
-}
-th {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--soft);
+  text-align: right;
 }
 th:first-child,
 td:first-child {
@@ -776,10 +540,6 @@ td input {
   }
 }
 @media print {
-  :root {
-    color-scheme: light;
-  }
-  .top,
   #nav,
   #actions,
   #dirty,
@@ -787,14 +547,8 @@ td input {
   button:not(.link) {
     display: none !important;
   }
-  body {
-    background: #fff;
-  }
   .card,
   tr {
     break-inside: avoid;
-  }
-  main {
-    padding: 0;
   }
 }
