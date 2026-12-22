@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const css = fs.readFileSync(path.join(__dirname, 'app.css'), 'utf8');
 const client = fs.readFileSync(path.join(__dirname, 'nav.js'), 'utf8');
+const helpCss = fs.readFileSync(path.join(__dirname, 'help.css'), 'utf8');
+const helpClient = fs.readFileSync(path.join(__dirname, 'help.js'), 'utf8');
+const { guidesFor } = require('./guides');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const plan = (id, label) => [id, label, '/?tab=' + id];
@@ -20,7 +23,7 @@ const NAV = [
 const ADMIN = ['Admin', [['people', 'People', '/people'], ['history', 'History', '/history']]];
 
 const FONTS = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
-const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}</style>`;
+const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}${helpCss}</style>`;
 
 const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand"><b>Wetility Group Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
 
@@ -33,9 +36,17 @@ function header(active, me, stage) {
   return `<a class="skip" href="#main">Skip to content</a><header class="appbar">${brand(stage, true)}
 <button type="button" class="appmenu" aria-expanded="false" aria-controls="appnav">Menu</button>
 <nav class="appnav" id="appnav" aria-label="Main">${groups.map(([name, pages]) => `<a class="appgroup${on(pages) ? ' on' : ''}" href="${pages[0][2]}" data-nav="${pages[0][0]}" data-group="${name}">${name}</a>`).join('')}</nav>
+<button type="button" class="apphelp" aria-haspopup="dialog">Help</button>
 <div class="appuser"><a href="/people"${me.role === 'admin' ? '' : ' data-nav="people"'} title="Your account and password">${esc(me.name)}</a><a href="/api/export" title="Download all plans as a file">Export</a><a href="/logout">Sign out</a></div></header>
 <nav class="appsub" aria-label="Pages in this section">${groups.map(([name, pages]) => `<div data-group="${name}"${on(pages) ? ' class="on"' : ''}><span>${name}</span>${pages.map(p => link(p)).join('')}</div>`).join('')}</nav>
-<script>${client}</script>`;
+<script>${client}</script>${help(groups, me.role)}`;
+}
+
+// The guides this person can use, and where each page is. "<" is escaped so the text cannot end the script.
+function help(groups, role) {
+  const pages = Object.fromEntries(groups.flatMap(([, list]) => list.map(([id, label, href]) => [id, { label, href }])));
+  const data = JSON.stringify({ guides: guidesFor(role), pages }).replace(/</g, '\\u003c');
+  return `<script type="application/json" id="helpdata">${data}</script><script>addEventListener('DOMContentLoaded',()=>{${helpClient}});</script>`;
 }
 
 const fill = (page, active, me, stage) => String(page).replace('<!--APP_HEAD-->', () => head()).replace('<!--APP_HEADER-->', () => header(active, me, stage));

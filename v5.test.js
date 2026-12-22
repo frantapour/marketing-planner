@@ -383,3 +383,30 @@ test("every page uses the one shared header, navigation and stylesheet", () => {
       if (href.startsWith("/portfolio")) assert.match(screen, new RegExp("\\n  " + id + ": \\["));
     }
 });
+
+test("help guides point at real pages and only offer what the person may do", () => {
+  const { fill, NAV, ADMIN } = require("./ui/shell");
+  const { GUIDES, NEED, guidesFor } = require("./ui/guides");
+  const pages = (groups) => groups.flatMap(([, list]) => list.map(([id]) => id));
+  assert.equal(new Set(GUIDES.map((g) => g.id)).size, GUIDES.length);
+  assert.equal(GUIDES[0].id, "tour");
+  for (const g of GUIDES) {
+    const reach = pages(g.need === "admin" ? [...NAV, ADMIN] : NAV);
+    for (const s of g.steps) {
+      assert.ok(reach.includes(s.page), g.id + " uses unknown page " + s.page);
+      assert.ok(s.at && s.title && s.text, g.id + " has an incomplete step");
+    }
+    for (const x of [g, ...g.steps]) assert.ok(!x.need || NEED[x.need], g.id + " has unknown access");
+  }
+  const ids = (role) => guidesFor(role).map((g) => g.id);
+  assert.deepEqual(ids("admin"), GUIDES.map((g) => g.id));
+  for (const id of ["share-scenario", "new-initiative", "close-month", "add-person"]) assert.ok(!ids("viewer").includes(id), id);
+  assert.ok(ids("finance").includes("close-month") && !ids("finance").includes("new-initiative"));
+  assert.ok(!ids("editor").includes("add-person"));
+  const viewer = fill("<!--APP_HEADER-->", "media", { name: "Ann", role: "viewer" });
+  const data = JSON.parse(viewer.match(/id="helpdata">(.*?)<\/script>/)[1]);
+  assert.deepEqual(data.guides.map((g) => g.id), ids("viewer"));
+  assert.ok(!data.pages.people && data.pages.multi.href);
+  // Sign-in pages and the offline preview have no help.
+  assert.doesNotMatch(fill("<!--APP_HEADER-->", "", null), /helpdata/);
+});
