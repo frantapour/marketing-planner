@@ -5,6 +5,7 @@ const Team = (() => {
     opened = null,
     name = "",
     notice = "",
+    restored = false,
     busy = false;
   const q = new URLSearchParams(location.search);
   async function api(query = "", payload) {
@@ -80,6 +81,26 @@ const Team = (() => {
     notice =
       "Budget and targets copied from the group planner. Verify outcome definitions, market, rates, overlap and capacity before relying on the forecast.";
   }
+  // Opens a shared version. Edits made earlier in this tab are kept, not overwritten.
+  function openCase(keepDraft) {
+    const draft = keepDraft ? sessionStorage.getItem(cache) : null;
+    setMonth(opened.month, structuredClone(opened.plan));
+    restored = false;
+    if (draft && draft !== JSON.stringify(d)) {
+      try {
+        loadPilot(JSON.parse(draft));
+        store();
+        restored = true;
+      } catch {
+        setMonth(opened.month, structuredClone(opened.plan));
+      }
+    }
+    notice = restored
+      ? "Your unsaved edits in this tab are shown. Save them as a new version to share them."
+      : opened.changed
+        ? "Source data has changed since this version was saved."
+        : "Working copy of a shared version. Save changes as a new version.";
+  }
   function setMonth(month, b) {
     loadPilot({ multi: { month, periods: { [month]: b } } });
     store();
@@ -127,8 +148,13 @@ const Team = (() => {
     root.innerHTML = `<section class="card"><div class="between"><h2>${opened ? "Scenario · " + E(opened.name) : "Investment scenarios"}</h2>
    <div class="row">${editable ? `<input maxlength="90" type="text" id="teamName" aria-label="Scenario name" placeholder="Scenario name" value="${E(name)}"><button class="primary" id="saveCase" ${stale || busy ? "disabled" : ""}>Save shared scenario</button>` : tag("Read and compare")}</div></div>
    <p class="small gap">Each save creates a separate version for the team. Budgets and month close stay unchanged. <a href="/">Review shared scenarios</a></p>
-   ${notice ? '<p role="status" class="gap">' + E(notice) + "</p>" : ""}
+   ${notice ? '<p role="status" class="gap">' + E(notice) + (restored ? ' <button type="button" class="link" id="savedCase">Discard edits and show the saved version</button>' : "") + "</p>" : ""}
    ${stale ? note("An initiative or media plan changed. Reopen the month from the group planner before saving.", "warn") : ""}${compare}</section>`;
+    if ($("savedCase"))
+      $("savedCase").onclick = () => {
+        openCase(false);
+        render();
+      };
     if (editable) {
       $("teamName").oninput = (e) => {
         name = e.target.value;
@@ -153,7 +179,15 @@ const Team = (() => {
           busy = true;
           $("saveCase").disabled = true;
           const saved = await api("", { name, month: d.multi.month, plan: b });
-          opened = saved;
+          opened = { ...saved, plan: structuredClone(b) };
+          restored = false;
+          // Later edits belong to the version just saved, also after a reload.
+          const url = new URL(location.href);
+          url.searchParams.delete("import");
+          url.searchParams.set("case", saved.key);
+          history.replaceState(null, "", url);
+          cache = cache.slice(0, cache.lastIndexOf(".") + 1) + saved.key;
+          store();
           api()
             .then((fresh) => {
               catalog = fresh;
@@ -178,17 +212,19 @@ const Team = (() => {
   }
   async function init() {
     if (!root) return;
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((me) => {
+        if (me.email) $("who").textContent = (me.name || me.email) + " · ";
+      })
+      .catch(() => {});
     try {
       catalog = await api();
       window.v5Assets = catalog.library;
       window.v5Tests = catalog.tests;
       if (q.has("case")) {
-        const entry = await api("?case=" + encodeURIComponent(q.get("case")));
-        opened = entry;
-        setMonth(entry.month, entry.plan);
-        notice = entry.changed
-          ? "Source data has changed since this version was saved."
-          : "Working copy of a shared version. Save changes as a new version.";
+        opened = await api("?case=" + encodeURIComponent(q.get("case")));
+        openCase(true);
       } else if (q.has("import")) {
         const key = "v5-transfer-" + q.get("import");
         const source = sessionStorage.getItem(key);
@@ -207,7 +243,12 @@ const Team = (() => {
         offer: 6,
         journey: 7,
       };
-      if (Object.hasOwn(steps, view)) pfNav(0, steps[view]);
+      if (Object.hasOwn(steps, view)) {
+        const url = new URL(location.href);
+        url.searchParams.set("view", "product");
+        history.replaceState(null, "", url);
+        pfNav(0, steps[view]);
+      }
       if (
         [
           "analysis",
@@ -241,6 +282,7 @@ const Team = (() => {
   function clear() {
     opened = null;
     name = notice = "";
+    restored = false;
   }
   return { show, init, clear };
 })();

@@ -15,7 +15,7 @@
     utility: 4,
     rewards: 5,
   };
-  const links = `<div class="row" style="gap:15px;flex-wrap:wrap"><a href="/portfolio">Product portfolio</a><a href="/portfolio?view=creatives">Creatives</a><a href="/portfolio?view=mix">Mix data</a><a href="/portfolio?view=analysis">Marketing mix modelling</a><a href="/portfolio?view=connectors">Connectors</a></div>`;
+  const links = `<div class="v5links"><a href="/portfolio">Product portfolio</a><a href="/portfolio?view=creatives">Creatives</a><a href="/portfolio?view=mix">Mix data</a><a href="/portfolio?view=analysis">Marketing mix modelling</a><a href="/portfolio?view=connectors">Connectors</a></div>`;
   async function refresh() {
     const r = await fetch("/api/v5", { cache: "no-store" });
     if (!r.ok) throw Error("Sign in again to access shared scenarios.");
@@ -76,22 +76,22 @@
     const gaps = audit.filter((a) => a.missing.length),
       count = gaps.reduce((s, a) => s + a.missing.length, 0);
     const status = selected.length
-      ? `<div role="status" style="padding:12px 15px;border-radius:9px;margin:10px 0;background:${count ? "#fff1dc;color:#793906" : "#ddf4ed;color:#104d43"}"><b>Initiative setup · ${count ? count + " outstanding checks across " + gaps.length + " of " + audit.length + " initiatives" : "All setup checks complete"}</b>
-    ${count ? `<details id="setupGaps" ${root.querySelector("#setupGaps[open]") ? "open" : ""}><summary style="cursor:pointer">Review missing inputs</summary>${gaps.map(({ x, missing }) => `<p><button class="ghost" data-review="1" data-open="${esc(x.id)}">Review ${esc(x.name || "initiative")}</button> ${esc(missing.join(" · "))}</p>`).join("")}</details>` : ""}<div class="note">You can model a draft. Product economics and conversion assumptions are checked separately in the portfolio.</div></div>`
+      ? `<div role="status" class="v5setup${count ? " todo" : ""}"><b>Initiative setup · ${count ? count + " outstanding checks across " + gaps.length + " of " + audit.length + " initiatives" : "All setup checks complete"}</b>
+    ${count ? `<details id="setupGaps" ${root.querySelector("#setupGaps[open]") ? "open" : ""}><summary>Review missing inputs</summary>${gaps.map(({ x, missing }) => `<p><button class="ghost" data-review="1" data-open="${esc(x.id)}">Review ${esc(x.name || "initiative")}</button> ${esc(missing.join(" · "))}</p>`).join("")}</details>` : ""}<div class="note">You can model a draft. Product economics and conversion assumptions are checked separately in the portfolio.</div></div>`
       : "";
 
     root.innerHTML = `<div class="chead"><h2 style="margin:0">Investment decision</h2>${links}</div>
    ${
      period
-       ? `<div class="row" style="gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0">
+       ? `<div class="row" style="gap:10px 16px">
    <select aria-label="Investment month" id="v5-period">${choices.map((m) => `<option value="${m}" ${m === period ? "selected" : ""}>${mLabel(m)}</option>`).join("")}</select>
    <strong>${RF(total)} planned</strong><span>${RF(media)} media and field</span><span>${RF(total - media)} reserved</span>
    <button id="v5-model" class="primary">Model this month</button></div>
    <div class="note">${active.length} selected initiative${active.length === 1 ? "" : "s"} · Tests the monthly mix without changing the budget. The portfolio uses illustrative rates until you replace them.</div>`
        : '<p class="note">Add an initiative with a monthly budget or target, or open Product portfolio to explore the example.</p>'
    }
-   ${status}<p role="alert" id="v5-error" style="color:var(--bad)">${esc(error)}</p>
-   <details ${root.querySelector("details:not(#setupGaps)[open]") ? "open" : ""}><summary style="cursor:pointer">Shared investment scenarios (${cases.length})</summary>
+   ${status}<p role="alert" id="v5-error" class="warn">${esc(error)}</p>
+   <details ${root.querySelector("details:not(#setupGaps)[open]") ? "open" : ""}><summary>Shared investment scenarios (${cases.length})</summary>
    ${cases.length ? `<div class="scroll"><table><thead><tr><th>Snapshot</th><th>Month</th><th>Total spend</th><th>Net contribution</th><th>Saved by</th><th>Source check</th></tr></thead><tbody>${cases.map((c) => `<tr><td><a href="/portfolio?case=${encodeURIComponent(c.key)}">${esc(c.name)}</a>${c.illustrative ? " · Illustrative" : ""}</td><td>${esc(c.month)}</td><td>${RF(c.summary.total)}</td><td>${RF(c.summary.net)}</td><td>${esc(c.by)} · ${esc(c.at.slice(0, 10))}</td><td>${c.changed ? "Recheck changes" : c.links.length ? "Linked" : "Independent"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Use Save shared scenario in the portfolio to keep a version here. Scenarios are proposals, separate from budget approvals.</p>'}
    <button id="v5-refresh" class="ghost">Refresh scenarios</button></details>`;
   }

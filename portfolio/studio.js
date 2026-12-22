@@ -631,7 +631,7 @@ const Studio = (() => {
               .slice(0, 15)
               .map((row) => row.map((v) => (v === "" ? "—" : E(v)))),
           )}</details>
-  <p class="small gap">Blank cells mean unknown. Missing channels become zero only for confirmed weeks. Spend is in rand. Use the placement export for creative and flight details. Use Mix analysis to test weekly response patterns, then validate with controlled experiments.</p>`,
+  <p class="small gap">Blank cells mean unknown. Missing channels become zero only for confirmed weeks. Spend is in rand. Use the placement export for creative and flight details. Use Marketing mix modelling to test weekly response patterns, then validate with controlled experiments.</p>`,
       ) +
       card(
         "Verified outcomes and controls",
@@ -740,7 +740,7 @@ const Studio = (() => {
       card(
         "Read-only connections",
         "Choose a completed Monday–Sunday week. Use scoped test credentials. Each pull keeps aggregate results and delivery identifiers. Names, messages and customer records are discarded.",
-        `<label>Reporting week<input type="date" value="${E(reportWeek)}" onchange="Studio.week(this.value)"></label>`,
+        `<label class="weekPick">Reporting week<input type="date" value="${E(reportWeek)}" onchange="Studio.week(this.value)"></label>`,
       ) +
       `<div class="studioSources">${configs}</div>` +
       signalCard() +

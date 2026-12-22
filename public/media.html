@@ -38,12 +38,14 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
 .bar{height:10px;border-radius:3px;background:var(--bar);display:inline-block;vertical-align:middle}.bar.b2{background:var(--bar2)}
 .tag{font-size:12px;padding:0 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--soft)}
 .msg{min-height:1.4em;font-weight:500;font-size:14px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.stage{font-size:12px;font-weight:600;letter-spacing:.08em;color:color-mix(in srgb,var(--bg) 75%,transparent)}.note a{color:inherit}
+@media(max-width:700px){main{padding:14px 12px 40px}main,.card,[data-p]>*{grid-template-columns:minmax(0,1fr)}label,label select,label input{max-width:100%;min-width:0}.row>*{max-width:100%!important}.row>label.grow{flex-basis:100%}.seg{flex-wrap:wrap}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .note{font-size:13px;color:var(--soft);border-left:3px solid var(--line);padding-left:10px}
 </style>
 </head>
 <body>
-<header><h1>Media planner</h1><div><a href="/">Back to planner</a> · <span id="who"></span> <a href="/logout">Sign out</a></div></header>
+<header><div><h1>Media planner</h1><span class="stage"><!--STAGE_LABEL--></span></div><div><a href="/">Back to planner</a> · <a href="/portfolio">Product portfolio</a> · <span id="who"></span> <a href="/logout">Sign out</a></div></header>
 <main>
 <section class="card">
  <div class="row">
@@ -77,7 +79,7 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
     <div id="alist" class="chips"></div>
     <h3>Eligible households for the portfolio</h3>
     <label>Estimated eligible share (%) <input id="v5-share" type="number" min="0" max="100" step="any"></label>
-    <button id="v5-size">Save market estimate</button> <button id="v5-clear">Clear estimate</button>
+    <div class="row"><button id="v5-size">Save market estimate</button><button id="v5-clear">Clear estimate</button></div>
     <p id="v5-info" class="note" role="status"></p>
     <p class="note">Use distinct areas at one geographic level and link one initiative. The share is your assumption. Open Model this month from the <a href="/">group planner</a> to use the saved estimate.</p>
     <h3>Language at home (selected municipalities, Census 2022)</h3>
@@ -136,7 +138,7 @@ try{const t=localStorage.getItem('mp-media-tab');if(t)st.tab=t;st.cur=localStora
 const LV=[['prov','Province'],['muni','Municipality'],['mp','Main place'],['sp','Sub place'],['sub','Suburb']];
 const rowsOf=l=>{const x=D[l];if(Array.isArray(x))return x;return x._o||(x._o=x.r.map(r=>Object.fromEntries(x.k.map((k,i)=>[k,r[i]]))))};
 const keyOf=(l,a)=>l+'|'+a.n+'|'+(a.up_||a.p);
-const plan=()=>st.plan,canEdit=()=>st.role!=='viewer';
+const plan=()=>st.plan,canEdit=()=>['admin','editor'].includes(st.role);
 function msg(t,c){const m=$('msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
 async function load(){
  const [me,ch,dat]=await Promise.all([fetch('/api/me').then(r=>r.ok?r.json():null),fetch('/api/changes?since=0',{cache:'no-store'}).then(r=>r.ok?r.json():null),fetch('/media-data.json').then(r=>r.ok?r.json():null)]);

@@ -17,10 +17,10 @@ const AnalysisView = (() => {
       y = (n) => 136 - (n / yMax) * 120;
     const points = (k) => history.map((r, i) => x(i) + "," + y(r[k])).join(" ");
     return `<div class="modelLegend"><span>● Actual</span><span>◆ Modelled</span></div><svg class="modelChart" viewBox="0 0 820 166" role="img" aria-label="Actual and modelled outcomes for the final twelve weeks. Data follows in the weekly breakdown.">
-  ${[16, 46, 76, 106, 136].map((a) => `<path d="M12 ${a} H808" stroke="#d9e7e9"/>`).join("")}
-  <polyline points="${points(2)}" stroke="#b81354" fill="none" stroke-dasharray="6 4" stroke-width="2.5"/>
-  <polyline points="${points(1)}" stroke="#116f70" fill="none" stroke-width="2.8"/>
-  ${history.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[1])}" r="4.8" fill="#116f70"/><rect x="${x(i) - 3.2}" y="${y(r[2]) - 3.2}" width="6.4" height="6.4" transform="rotate(45 ${x(i)} ${y(r[2])})" fill="#b81354"/><text x="${x(i)}" y="156" text-anchor="middle" font-size="12" fill="#335962">${r[0].slice(5)}</text>`).join("")}</svg>`;
+  ${[16, 46, 76, 106, 136].map((a) => `<path d="M12 ${a} H808" class="rule"/>`).join("")}
+  <polyline points="${points(2)}" class="fitted" fill="none" stroke-dasharray="6 4" stroke-width="2.5"/>
+  <polyline points="${points(1)}" class="actual" fill="none" stroke-width="2.8"/>
+  ${history.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[1])}" r="4.8"/><rect x="${x(i) - 3.2}" y="${y(r[2]) - 3.2}" width="6.4" height="6.4" transform="rotate(45 ${x(i)} ${y(r[2])})"/><text x="${x(i)}" y="156" text-anchor="middle" font-size="12">${r[0].slice(5)}</text>`).join("")}</svg>`;
   }
   function method() {
     return `<details class="card" data-section="analysis-method"><summary>How to interpret the model</summary>
@@ -52,7 +52,7 @@ const AnalysisView = (() => {
         ? "The modelled change is smaller than the average four-week forecast error. Treat the direction as uncertain."
         : "The result is a test hypothesis. Validate it with comparable territories before changing the plan.";
     return (
-      `<section class="pfHero"><div class="pfo">${sample ? "ILLUSTRATION ONLY · " : ""}FOUR-WEEK COMPARISON</div>
+      `<section class="pfHero"><div class="pfo">${sample ? "Illustration only · " : ""}Four-week comparison</div>
   <h2>What if we moved ${R(value)} from ${E(from)} to ${E(to)}?</h2>
   <p>Keep total media spend at ${R(result.total)} over four weeks, based on the last four weeks of delivery. The initial comparison screens transfers of up to 10% of each source budget.</p>
   <form class="shiftInputs" onsubmit="event.preventDefault();AnalysisView.run(this)">
@@ -171,7 +171,7 @@ const AnalysisView = (() => {
             "Test allocation",
             "Change",
             "Allowed range",
-            "Outcomes / last R1k¹",
+            "Outcomes / last R1 000¹",
           ],
           out.detail.map((r, i) => [
             E(x.channels[i].name),
@@ -182,7 +182,7 @@ const AnalysisView = (() => {
             valid(r.marginal) ? r.marginal.toFixed(3) : "—",
           ]),
         ) +
-        '<p class="small">¹ Estimated local response from removing up to 5% of one channel’s weekly spend, scaled to R1,000. A dash means the channel is at its observed minimum.</p>' +
+        '<p class="small">¹ Estimated local response from removing up to 5% of one channel’s weekly spend, scaled to R1 000. A dash means the channel is at its observed minimum.</p>' +
         '<details data-section="response-details"><summary>Channel response curves</summary><p>Each cell shows spend and predicted total outcomes with all other channels at the proposed level. Columns step from the allowed minimum to maximum. Total spend varies across these sensitivity tests.</p>' +
         table(
           ["Channel", "Minimum", "25%", "50%", "75%", "Maximum"],

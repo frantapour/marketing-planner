@@ -367,7 +367,7 @@ function multi() {
   ];
   let s =
     pfTop(b) +
-    `<section class="pfHero"><div class="between"><div><div class="pfo">MONTHLY INVESTMENT</div><h2>${t ? "What will our targets cost?" : "Where should we invest?"}</h2></div>${seg(["Maximise contribution", "Cost my targets"], +t, (i) => 'multiState().mode="' + (i ? "target" : "value") + '";save()')}</div>
+    `<section class="pfHero"><div class="between"><div><div class="pfo">Monthly investment</div><h2>${t ? "What will our targets cost?" : "Where should we invest?"}</h2></div>${seg(["Maximise contribution", "Cost my targets"], +t, (i) => 'multiState().mode="' + (i ? "target" : "value") + '";save()')}</div>
  <p>${t ? "Find the least media spend that delivers all targets. Budget is a reference. If constrained, meet the same maximum share of each target." : "Allocate for the highest expected incremental contribution after costs. Product targets are reference points."}</p>
  <div class="pfControls">${field(b, "budget", t ? "Reference budget (R)" : "Monthly budget (R)", "number") + field(b, "reserve", "Committed non-media (R)", "number") + field(b, "hours", "Available sales hours", "number") + btn(t ? "Cost targets" : "Optimise mix", "render();Ready.check()", "chart-no-axes-combined", "pink")}</div></section>`;
   if (!w.issues.length) {
@@ -572,7 +572,7 @@ function product() {
       b.list.map((a, i) => [i, a.name || "Unnamed product"]),
       pIndex,
       "pfNav(this.value,pStep)",
-    )}${field(p, "enabled", "Include product", "checkbox")}</div>${seg(["Offer & targets", "Channels & funnel", "Audience & message", "Duplication", "Qualification", "Pre-test", "Offer evaluation", "Journey & learning"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
+    )}${field(p, "enabled", "Include product", "checkbox")}</div></div><div class="steps">${seg(["Offer & targets", "Channels & funnel", "Audience & message", "Duplication", "Qualification", "Pre-test", "Offer evaluation", "Journey & learning"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
   s += ready
     ? grid(
         stat("Recommended media", R(r.spend), E(p.name)) +
@@ -953,7 +953,7 @@ let d = {},
   timer;
 const teamRoot = $("team"),
   params5 = new URLSearchParams(location.search);
-const cache = teamRoot
+let cache = teamRoot
   ? "wetility.v5." +
     teamRoot.dataset.account +
     "." +
@@ -980,25 +980,42 @@ function nav(key) {
   if (key !== page && !Studio.leave()) return;
   if (key === "connectors") Studio.shared();
   page = key;
+  remember();
   render();
   scrollTo(0, 0);
   $("heading").focus({ preventScroll: true });
 }
+// Keep the open page in the address, so reload and the browser's Back button work.
+function remember() {
+  const url = new URL(location.href);
+  if (page === "multi") url.searchParams.delete("view");
+  else url.searchParams.set("view", page);
+  if (page !== "creatives") url.searchParams.delete("asset");
+  if (url.href !== location.href) history.pushState(null, "", url);
+}
+addEventListener("popstate", () => {
+  const view = new URLSearchParams(location.search).get("view") || "multi";
+  if (!Object.hasOwn(pageTitles, view)) return;
+  nav(view);
+  // An unsaved record can keep the person on the page they were on.
+  if (page !== view) remember();
+});
+const pageTitles = {
+  multi: "Portfolio",
+  product: "Product plan",
+  tracking: "Product results",
+  creatives: "Creatives",
+  mix: "Mix data",
+  analysis: "Marketing mix modelling",
+  connectors: "Connectors",
+};
 function render() {
   let sections = Array.from(
     document.querySelectorAll("details[open]"),
     (el) => el.dataset.section,
   );
   bindings = [];
-  const t = {
-    multi: "Product portfolio",
-    product: "Product plan",
-    tracking: "Product results",
-    creatives: "Creatives",
-    mix: "Mix data",
-    analysis: "Marketing mix modelling",
-    connectors: "Connectors",
-  };
+  const t = pageTitles;
   $("heading").textContent = t[page];
   document.body.dataset.page = page;
   $("nav").innerHTML = Object.entries(t)
@@ -1272,7 +1289,7 @@ $("restore").onchange = async (e) => {
   }
 };
 $("reset").onclick = () => {
-  if (confirm("Replace the entire staging session with illustrative inputs?")) {
+  if (confirm("Replace everything in this tab with the example?")) {
     window.v5Clear?.();
     d = {};
     multiState();

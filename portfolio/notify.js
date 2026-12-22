@@ -81,7 +81,7 @@ const Ready = (() => {
           ),
         "pfNav(" + which(5) + ",5)",
       ) +
-      goLink("Check mix data", "analysis") +
+      goLink("Marketing mix modelling", "analysis") +
       "</div>"
     );
   }
@@ -168,7 +168,6 @@ const Ready = (() => {
         el.removeAttribute("aria-describedby");
       }
     }
-    box.classList.toggle("example", !tracking && (review || b.demo));
     box.classList.toggle(
       "needs",
       !!bad.length || summary.startsWith("Calculation"),
@@ -227,7 +226,6 @@ const Ready = (() => {
     const summary = issues.length
       ? issues.length + " missing or invalid inputs"
       : msg || "All " + required.length + " required record inputs complete";
-    box.classList.toggle("example", !tracking && (review || b.demo));
     box.classList.toggle("needs", !!issues.length || !!msg || !!gaps.length);
     const label = (el) =>
       el.parentElement.firstChild.textContent.replace(" *", "").trim();

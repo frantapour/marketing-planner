@@ -356,3 +356,18 @@ test("a controlled channel test changes the mix, preserves the baseline and reje
   ])
     assert.equal(x.optimise(budget, 25, { ...trial, ...change }).error, true);
 });
+
+test("portfolio pages share the group planner's colours, light and dark", () => {
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
+  const token = (css, name) =>
+    css
+      .match(new RegExp("--" + name + ":\\s*(light-dark\\([^)]*\\)|#\\w+)"))[1]
+      .replaceAll(" ", "")
+      .replaceAll("#ffffff", "#fff");
+  const portfolio = read("portfolio/style.css");
+  for (const file of ["public/index.html", "public/media.html"])
+    for (const name of ["bg", "ink", "soft", "panel", "line", "hotbg"])
+      assert.equal(token(portfolio, name), token(read(file), name), name);
+});
