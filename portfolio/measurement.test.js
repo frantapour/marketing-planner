@@ -171,6 +171,11 @@ test("respond.io uses read-only pagination and drops identity fields", async () 
   const r = await pull("respond", week, env, async (u, o) => {
     assert.equal(u.pathname, "/v2/contact/list");
     assert.equal(o.headers.Authorization, "Bearer private");
+    if (i === 0) {
+      const sent = JSON.parse(o.body);
+      assert.equal(sent.search, "");
+      assert.match(sent.filter.$and[0].value.from, /^\d{4}-\d\d-\d\d 00:00$/);
+    }
     return mock({
       items: [{ id: ++i, created_at: Date.parse(date), email: "private" }],
       pagination: {

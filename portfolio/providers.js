@@ -59,8 +59,7 @@ async function pull(id, week, env = process.env, request = fetch) {
   );
   check(monday(week), "Choose a Monday.");
   const end = offset(week, 6),
-    startTime = week + "T00:00:00+02:00",
-    endTime = offset(week, 7) + "T00:00:00+02:00";
+    startTime = week + "T00:00:00+02:00";
   check(end < day(Date.now()), "Choose a completed reporting week.");
   let deadline = Date.now() + 65000;
   async function query(base, params = {}, headers = {}, body) {
@@ -311,6 +310,8 @@ async function pull(id, week, env = process.env, request = fetch) {
           cursor || { limit: 100 },
           { Authorization: "Bearer " + env.RESPOND_API_TOKEN },
           {
+            // The API needs a search value, even an empty one, and local times without an offset.
+            search: "",
             timezone: "Africa/Johannesburg",
             filter: {
               $and: [
@@ -318,7 +319,10 @@ async function pull(id, week, env = process.env, request = fetch) {
                   category: "contactField",
                   field: "createdAt",
                   operator: "isTimestampBetween",
-                  value: { from: startTime, to: endTime },
+                  value: {
+                    from: week + " 00:00",
+                    to: offset(week, 7) + " 00:00",
+                  },
                 },
               ],
             },
