@@ -6,11 +6,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const v5 = require('./v5');
+const stage5 = process.env.V5_STAGING === '1';
+if (process.env.STAGING_PASSWORD && !stage5) throw Error('Set V5_STAGING for the isolated deployment.');
+if (stage5 && process.env.RAILWAY_PROJECT_ID && (process.env.RAILWAY_ENVIRONMENT_NAME !== 'staging' || process.env.RAILWAY_VOLUME_MOUNT_PATH !== '/measurement')) throw Error('Check staging environment and storage.');
 const pages = require('./pages');
 const syncMod = require('./sync');
 
 const PORT = +process.env.PORT || 3000;
-const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const DATA_DIR = stage5 && process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const measurementApi = require('./portfolio/registry')(DATA_DIR);
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -62,7 +66,7 @@ let store = readJson(DATA_FILE);
 if (store) console.log('Loaded', Object.keys(store.docs).length, 'documents, rev', store.rev);
 else {
   store = { rev: 0, docs: {} };
-  const seed = readJson(SEED_FILE) || {};
+  const seed = stage5 ? v5.seed() : readJson(SEED_FILE) || {};
   const now = new Date().toISOString();
   for (const [p, data] of Object.entries(seed)) if (PATH_RE.test(p)) store.docs[p] = { data, updatedAt: now, by: 'seed', rev: ++store.rev };
   console.log('Seeded', store.rev, 'documents');
@@ -344,7 +348,13 @@ function planImport(items) {
 
 // ---------- people ----------
 // users: email -> { name, role, hash, salt, sv, created, lastLogin, link:{hash,exp}, disabled }
+const firstBoot = !fs.existsSync(USERS_FILE);
 let users = readJson(USERS_FILE) || {};
+const pilotUser = 'planner@staging.invalid';
+if (stage5 && firstBoot && process.env.STAGING_PASSWORD?.length >= 24) {
+  const u = {name:'Staging editor',role:'editor',created:new Date().toISOString()};
+  setPw(u,process.env.STAGING_PASSWORD); users[pilotUser]=u;
+}
 for (const e of ADMIN_EMAILS) {
   if (!users[e]) users[e] = { name: '', role: 'admin', sv: 1, created: new Date().toISOString() };
   users[e].role = 'admin'; users[e].disabled = false;
@@ -420,7 +430,7 @@ function send(res, code, body, type, extra) {
   const ae = (res.req && res.req.headers['accept-encoding']) || '';
   if (body && !h['Content-Encoding'] && /\bgzip\b/.test(ae) && /^(text\/|application\/json|image\/svg)/.test(h['Content-Type']) && Buffer.byteLength(body) > 1024) {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
-    const key = /^text\/html/.test(h['Content-Type']) && buf.length > 100000 ? buf.length + ':' + buf.subarray(0, 64).toString('hex') + buf.subarray(-64).toString('hex') : null;
+    const key = /^text\/html/.test(h['Content-Type']) && buf.length > 100000 ? sha(buf) : null;
     let gz = key && gzCache.get(key);
     if (!gz) { gz = zlib.gzipSync(buf, { level: 6 }); if (key) { if (gzCache.size > 8) gzCache.clear(); gzCache.set(key, gz); } }
     body = gz; h['Content-Encoding'] = 'gzip'; h.Vary = 'Accept-Encoding';
@@ -449,6 +459,7 @@ function sameOrigin(req) {
 const linkUrl = (req, t) => (secure(req) ? 'https://' : 'http://') + req.headers.host + '/set-password?t=' + t;
 
 // ---------- routes ----------
+const scenarioApi=v5.api({store,put,json,body});
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname, m = req.method;
@@ -459,7 +470,7 @@ const server = http.createServer(async (req, res) => {
 
     // --- sign in ---
     if (p === '/login' && m === 'POST') {
-      const f = await form(req), email = (f.get('email') || '').trim().toLowerCase(), pw = f.get('password') || '';
+      const f = await form(req), userLogin = (f.get('email') || '').trim().toLowerCase(), email = stage5 && userLogin==='planner' ? pilotUser : userLogin, pw = f.get('password') || '';
       if (throttled(ipOf(req), email)) return html(res, 429, pages.login('Too many tries. Wait 15 minutes.', email));
       const u = users[email];
       if (!u || u.disabled || !checkPw(u, pw)) { failed(ipOf(req), email); return html(res, 401, pages.login('Wrong email or password.', email)); }
@@ -501,11 +512,15 @@ const server = http.createServer(async (req, res) => {
     }
     const role = users[me].role;
 
-    if (p === '/' || p === '/index.html') return html(res, 200, fs.readFileSync(PAGE_FILE));
+    if (p === '/' || p === '/index.html') {
+      const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8')).replace('<!--STAGE_LABEL-->',stage5?'V5 · STAGING · TEST DATA':'V5');
+      return html(res,200,page);
+    }
     if (p === '/people') return html(res, 200, fs.readFileSync(ADMIN_FILE));
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
+    if (p === '/api/v5') return await scenarioApi(req,res,me,role,url);
     if (p === '/api/measurement') return measurementApi(req, res, role);
-    if (p === '/portfolio') return html(res, 200, require('./portfolio/page')());
+    if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16)));
     if (p === '/media') return html(res, 200, fs.readFileSync(MEDIA_PAGE));
     if (p === '/media-data.json') {
       // Browsers keep a copy but check it each time (ETag), so a rebuilt data file shows straight after a deploy
@@ -518,7 +533,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/changes' && m === 'GET') {
       const since = Math.max(0, +url.searchParams.get('since') || 0), changes = [];
-      for (const [k, d] of Object.entries(store.docs)) if (d.rev > since) changes.push({ path: k, data: d.data, updatedAt: d.updatedAt, by: d.by || '' });
+      for (const [k, d] of Object.entries(store.docs)) if (d.rev > since) changes.push({ path: k, rev: d.rev, data: d.data, updatedAt: d.updatedAt, by: d.by || '' });
       return json(res, 200, { rev: store.rev, changes });
     }
     if (p.startsWith('/api/doc/')) {
@@ -526,6 +541,7 @@ const server = http.createServer(async (req, res) => {
       if (!PATH_RE.test(docPath)) return json(res, 400, { error: 'Bad path.' });
       if (m === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
       if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
+      if (docPath.startsWith(v5.prefix)) return json(res,403,{error:'Save a new scenario version through the portfolio.'});
       if (docPath === CLOSE_DOC) return json(res, 403, { error: 'Month close is changed from the Month close tab only.' });
       if (m === 'PUT') {
         const d = await body(req); if (!d) return json(res, 400, { error: 'Expected an object.' });
@@ -706,7 +722,7 @@ const server = http.createServer(async (req, res) => {
 
 mergeVersions();
 const sync = syncMod.create({ put, get: p => (store.docs[p] && store.docs[p].data) || null });
-sync.schedule();
+if(!stage5)sync.schedule();
 server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);

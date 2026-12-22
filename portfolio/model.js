@@ -31,7 +31,10 @@ function solveMix(A, b, utility) {
     T.forEach((r, h) => {
       if (r[j] > 1e-11) {
         let q = r[N] / r[j];
-        if (q < best - 1e-9 || (Math.abs(q - best) <= 1e-9 && basis[h] < basis[i])) {
+        if (
+          q < best - 1e-9 ||
+          (Math.abs(q - best) <= 1e-9 && basis[h] < basis[i])
+        ) {
           i = h;
           best = q;
         }
@@ -407,7 +410,10 @@ function newPeriod(demo) {
   };
 }
 function multiState() {
-  let x = (d.multi ??= { month: "2027-03", periods: { "2027-03": newPeriod(true) } });
+  let x = (d.multi ??= {
+    month: "2027-03",
+    periods: { "2027-03": newPeriod(true) },
+  });
   return x.periods[x.month];
 }
 function v4Check(x) {
@@ -415,7 +421,8 @@ function v4Check(x) {
   const obj = (a) => a && typeof a === "object" && !Array.isArray(a),
     n = (a, m = 1e10) => a == null || (valid(a) && a >= 0 && a <= m);
   const dateOK = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
-  if (!obj(x.periods) || !dateOK(x.month) || !Object.hasOwn(x.periods, x.month)) throw Error();
+  if (!obj(x.periods) || !dateOK(x.month) || !Object.hasOwn(x.periods, x.month))
+    throw Error();
   for (let [m, b] of Object.entries(x.periods)) {
     if (
       !dateOK(m) ||
@@ -430,7 +437,9 @@ function v4Check(x) {
       b.baseline &&
       (!Array.isArray(b.baseline.rows) ||
         b.baseline.rows.length !== b.list.length ||
-        b.baseline.rows.some((y) => !obj(y) || !valid(y.out) || !valid(y.spend)))
+        b.baseline.rows.some(
+          (y) => !obj(y) || !valid(y.out) || !valid(y.spend),
+        ))
     )
       throw Error();
     for (let p of b.list) {
@@ -440,7 +449,15 @@ function v4Check(x) {
         !Array.isArray(p.channels) ||
         !p.channels.length ||
         p.channels.length > 10 ||
-        !["minutes", "value", "cost", "capacity", "market", "goal", "limit"].every((k) => n(p[k])) ||
+        ![
+          "minutes",
+          "value",
+          "cost",
+          "capacity",
+          "market",
+          "goal",
+          "limit",
+        ].every((k) => n(p[k])) ||
         !["spend", "out", "kept", "resp"].every((k) => n(p.actual[k]))
       )
         throw Error();
@@ -448,13 +465,22 @@ function v4Check(x) {
         if (
           !obj(c) ||
           !["price", "volume"].every((k) => n(c[k])) ||
-          !["q", "s", "f", "inc", "overlap"].every((k) => n(c[k], 100))
+          !["q", "s", "f", "inc", "overlap"].every((k) => n(c[k], 100)) ||
+          (c.pairs && (!Array.isArray(c.pairs) || c.pairs.length > 10)) ||
+          (c.gates &&
+            (!Array.isArray(c.gates) ||
+              c.gates.length !== 5 ||
+              c.gates.some((g) => !obj(g)))) ||
+          (c.tests &&
+            (!Array.isArray(c.tests) ||
+              c.tests.length !== 2 ||
+              c.tests.some((t) => !obj(t))))
         )
           throw Error();
     }
   }
 }
-function pfSolve(b) {
+function solvePlan(b, loss) {
   let target = b.mode === "target",
     issues = [],
     lines = [],
@@ -470,9 +496,15 @@ function pfSolve(b) {
       channels: [],
     }));
   const ok = (x, min = 0) => valid(x) && x >= min && x <= 1e10;
-  if (![b.budget, b.reserve, b.hours].every((x) => ok(x)) || b.reserve > b.budget)
-    issues.push("Enter a valid budget, reserve within budget and shared sales hours.");
-  if (!b.list.some((p) => p.enabled)) issues.push("Include at least one product.");
+  if (
+    ![b.budget, b.reserve, b.hours].every((x) => ok(x)) ||
+    b.reserve > b.budget
+  )
+    issues.push(
+      "Enter a valid budget, reserve within budget and shared sales hours.",
+    );
+  if (!b.list.some((p) => p.enabled))
+    issues.push("Include at least one product.");
   let seen = new Set();
   all.forEach((r, i) => {
     let p = r.p;
@@ -481,14 +513,36 @@ function pfSolve(b) {
         .trim()
         .toLowerCase(),
       id = p.name || "Product " + (i + 1);
-    if (!key || seen.has(key) || !p.unit || !p.accept || !p.finish || !p.capacityLabel || !p.definition)
-      issues.push(id + " · Set a unique product name, all stage labels and the completion rule.");
+    if (
+      !key ||
+      seen.has(key) ||
+      !p.unit ||
+      !p.accept ||
+      !p.finish ||
+      !p.capacityLabel ||
+      !p.definition
+    )
+      issues.push(
+        id +
+          " · Set a unique product name, all stage labels and the completion rule.",
+      );
     seen.add(key);
     if (
-      ![p.value, p.cost, p.minutes, p.goal, p.capacity, p.market, p.limit].every((x) => ok(x)) ||
+      ![
+        p.value,
+        p.cost,
+        p.minutes,
+        p.goal,
+        p.capacity,
+        p.market,
+        p.limit,
+      ].every((x) => ok(x)) ||
       ![p.goal, p.capacity, p.market].every(Number.isInteger)
     )
-      issues.push(id + " · Complete economics, whole-number targets, audience and capacity.");
+      issues.push(
+        id +
+          " · Complete economics, whole-number targets, audience and capacity.",
+      );
     if (
       !ok(p.booked) ||
       p.booked > p.capacity ||
@@ -497,27 +551,49 @@ function pfSolve(b) {
       p.maturity > 100
     )
       issues.push(id + " · Verify existing commitments and timing.");
-    if (!p.channels.some((c) => c.enabled)) issues.push(id + " · Include a channel or exclude the product.");
+    if (!p.channels.some((c) => c.enabled))
+      issues.push(id + " · Include a channel or exclude the product.");
     p.channels.forEach((raw, j) => {
-      let c = raw;
-      if (!c.enabled) return;
+      if (!raw.enabled) return;
+      const problem = labIssue(p, j);
+      if (problem) {
+        issues.push(id + " · " + raw.channel + " · " + problem);
+        return;
+      }
+      const pilot = raw.useTest && raw.tests[raw.useTest === "A" ? 0 : 1];
+      const input = {
+        ...raw,
+        price: pilot ? pilot.cost / pilot.responses : raw.price,
+        q: raw.screening ? qualify(raw).passed : raw.q,
+        overlap: p.matrix ? loss[i][j] : raw.overlap,
+      };
+      let c = input;
       if (
         !c.channel ||
         !c.route ||
         !ok(c.price, 0.01) ||
         !ok(c.volume) ||
         !ok(c.premium) ||
-        ![c.base, c.q, c.s, c.f, c.overlap, c.inc].every((x) => ok(x) && x <= 100)
+        ![c.base, c.q, c.s, c.f, c.overlap, c.inc].every(
+          (x) => ok(x) && x <= 100,
+        )
       )
-        issues.push(id + " · Check channel " + (j + 1) + " costs, destination and rates.");
+        issues.push(
+          id + " · Check channel " + (j + 1) + " costs, destination and rates.",
+        );
       for (const [tier, share, factor] of [
         ["Base", c.base / 100, 1],
         ["Higher", 1 - c.base / 100, 1 + c.premium / 100],
       ]) {
         if (!share) continue;
-        let source = raw;
-        c = { ...source, price: source.price * factor, volume: source.volume * share };
-        let eventual = ((((((1 - c.overlap / 100) * c.q) / 100) * c.s) / 100) * c.f) / 100,
+        let source = input;
+        c = {
+          ...source,
+          price: source.price * factor,
+          volume: source.volume * share,
+        };
+        let eventual =
+            ((((((1 - c.overlap / 100) * c.q) / 100) * c.s) / 100) * c.f) / 100,
           k = (eventual * p.maturity) / 100,
           lift = (k * c.inc) / 100,
           margin = lift * (p.value - p.cost) - c.price,
@@ -573,7 +649,10 @@ function pfSolve(b) {
   cap((z) => z.effort, b.hours);
   all.forEach(({ p }, i) => {
     if (!p.enabled) return;
-    cap((z) => (z.i === i ? z.k : 0), Math.min(p.capacity - p.booked, target ? p.goal : Infinity));
+    cap(
+      (z) => (z.i === i ? z.k : 0),
+      Math.min(p.capacity - p.booked, target ? p.goal : Infinity),
+    );
     cap((z) => (z.i === i ? z.eventual : 0), p.market);
     if (target && p.goal) cap((z) => (z.i === i ? -z.k : 0), 0, p.goal);
   });
@@ -584,15 +663,23 @@ function pfSolve(b) {
         A,
         B,
         target
-          ? [lines.map(() => 0).concat(1), lines.map((z) => -z.c.price).concat(0)]
+          ? [
+              lines.map(() => 0).concat(1),
+              lines.map((z) => -z.c.price).concat(0),
+            ]
           : b.mode === "volume"
-            ? [lines.map((z) => z.k), lines.map((z) => z.margin), lines.map((z) => -z.c.price)]
+            ? [
+                lines.map((z) => z.k),
+                lines.map((z) => z.margin),
+                lines.map((z) => -z.c.price),
+              ]
             : [lines.map((z) => z.margin), lines.map((z) => -z.c.price)],
       )
     : [];
   if (
     x.length &&
-    (!x.every(Number.isFinite) || A.some((v, i) => v.reduce((a, n, j) => a + n * x[j], 0) > B[i] + 1e-4))
+    (!x.every(Number.isFinite) ||
+      A.some((v, i) => v.reduce((a, n, j) => a + n * x[j], 0) > B[i] + 1e-4))
   )
     throw Error("Constraint check failed.");
   lines.forEach((z, j) => {
@@ -614,19 +701,40 @@ function pfSolve(b) {
     spend = total("spend"),
     net = total("net") - b.reserve,
     hours = total("hours");
-  return { issues, all, spend, net, hours, balance: ceiling - spend, attain: target ? x.at(-1) || 0 : null };
+  return {
+    issues,
+    all,
+    spend,
+    net,
+    hours,
+    balance: ceiling - spend,
+    attain: target ? x.at(-1) || 0 : null,
+  };
 }
 
 function stressCases(b) {
   const items = [
-    ["Media costs +10%", (c) => (c.price *= 1.1)],
+    [
+      "Media costs +10%",
+      (c) => {
+        c.price *= 1.1;
+        c.tests?.forEach((t) => (t.cost *= 1.1));
+      },
+    ],
     ["Acceptance −10%", (c) => (c.s *= 0.9)],
-    ["Duplication +10 pp", (c) => (c.overlap = Math.min(100, c.overlap + 10))],
+    [
+      "Duplication +10 pp",
+      (c) => {
+        c.overlap = Math.min(100, c.overlap + 10);
+        if (c.pairs) c.pairs = c.pairs.map((x) => Math.min(100, x + 10));
+      },
+    ],
     ["Incremental share −15 pp", (c) => (c.inc = Math.max(0, c.inc - 15))],
     [
       "Cost +10%, acceptance −10%",
       (c) => {
         c.price *= 1.1;
+        c.tests?.forEach((t) => (t.cost *= 1.1));
         c.s *= 0.9;
       },
     ],
@@ -639,4 +747,184 @@ function stressCases(b) {
 }
 
 if (typeof module !== "undefined" && module.exports)
-  module.exports = { pfSolve, newPeriod, productTemplate, stressCases, v4Check };
+  module.exports = {
+    pfSolve,
+    newPeriod,
+    productTemplate,
+    stressCases,
+    v4Check,
+  };
+
+// V5. Each gate's denominator is the number still eligible after the previous gate.
+function qualify(c, n = 100) {
+  let passed = n,
+    nurture = 0,
+    excluded = 0;
+  const steps = (c.gates || []).map((g) => {
+    const entered = passed;
+    passed = (entered * g.pass) / 100;
+    const wait = ((entered - passed) * g.later) / 100,
+      lost = entered - passed - wait;
+    nurture += wait;
+    excluded += lost;
+    return { entered, passed, wait, lost };
+  });
+  return { passed, nurture, excluded, steps };
+}
+function pretest(t) {
+  const { sample, stop, hold, act, brand, usp, trust, fit } = t;
+  if (
+    ![sample, stop, hold, act, brand, usp, trust, fit].every(
+      (v) => Number.isInteger(v) && v >= 0 && v <= sample && v <= 1e9,
+    ) ||
+    !sample ||
+    hold > stop ||
+    act > hold ||
+    fit > act
+  )
+    return null;
+  const z = 1.96,
+    q = fit / sample,
+    a = (z * z) / sample,
+    d = 1 + a,
+    mid = (q + a / 2) / d,
+    h = (z * Math.sqrt((q * (1 - q) + a / 4) / sample)) / d;
+  return {
+    stop: stop / sample,
+    hold: stop ? hold / stop : null,
+    act: hold ? act / hold : null,
+    brand: brand / sample,
+    usp: usp / sample,
+    trust: trust / sample,
+    fit: q,
+    low: Math.max(0, mid - h),
+    high: Math.min(1, mid + h),
+  };
+}
+function labIssue(p, j) {
+  const c = p.channels[j],
+    percent = (x) => Number.isFinite(x) && x >= 0 && x <= 100;
+  if (
+    c.screening &&
+    (!Array.isArray(c.gates) ||
+      c.gates.length !== 5 ||
+      c.gates.some(
+        (g) => !g?.label?.trim() || !percent(g.pass) || !percent(g.later),
+      ))
+  )
+    return "Enter all five checks and their pass and nurture rates.";
+  if (
+    p.matrix &&
+    (!Number.isInteger(c.reach) ||
+      c.reach <= 0 ||
+      c.reach > p.pool ||
+      !Number.isInteger(p.pool) ||
+      p.pool < 1 ||
+      p.pool > 1e10 ||
+      !Number.isFinite(c.freq) ||
+      c.freq < 1 ||
+      c.freq > 1e5 ||
+      !percent(c.repeat) ||
+      !Array.isArray(c.pairs) ||
+      p.channels.slice(0, j).some((x, k) => x.enabled && !percent(c.pairs[k])))
+  )
+    return "Check audience size, reach, frequency and pairwise overlap.";
+  if (
+    c.tests &&
+    (!Array.isArray(c.tests) ||
+      c.tests.length !== 2 ||
+      c.tests.some((t) => !t || typeof t !== "object"))
+  )
+    return "Check the two creative variants.";
+  if (c.useTest) {
+    const t =
+      ["A", "B"].includes(c.useTest) && c.tests?.[c.useTest === "A" ? 0 : 1];
+    if (
+      !t ||
+      !pretest(t) ||
+      !t.id?.trim() ||
+      !t.proof?.trim() ||
+      !Number.isInteger(t.responses) ||
+      t.responses < 1 ||
+      !Number.isFinite(t.cost) ||
+      t.cost <= 0 ||
+      t.cost / t.responses < 0.01
+    )
+      return "Check the field pilot ID, evidence, spend, responses and pre-test counts.";
+  }
+  return "";
+}
+// Inputs are percentage intersections of the smaller of each pair of funded reaches.
+// The conditional-independence approximation avoids subtracting a triple intersection twice.
+function audience(p, qty) {
+  let unique = 0,
+    gross = 0,
+    impressions = 0;
+  const rows = [];
+  p.channels.forEach((c, j) => {
+    const reach =
+      c.enabled && c.volume > 0 ? c.reach * Math.min(1, qty[j] / c.volume) : 0;
+    let free = 1;
+    if (reach)
+      rows.forEach((a, k) => {
+        if (a.reach)
+          free *= 1 - ((c.pairs[k] / 100) * Math.min(a.reach, reach)) / reach;
+      });
+    const fresh = Math.min(
+      Math.max(0, p.pool - unique),
+      Math.max(reach - unique, reach * free),
+    );
+    const repeated = Math.max(0, reach - fresh);
+    unique += fresh;
+    gross += reach;
+    impressions += reach * c.freq;
+    rows.push({
+      reach,
+      fresh,
+      repeated,
+      loss: reach ? (repeated / reach) * c.repeat : 0,
+    });
+  });
+  return { unique, gross, impressions, rows };
+}
+function pfSolve(b) {
+  const needs = b.list.some((p) => p.enabled && p.matrix);
+  if (!needs) return solvePlan(b);
+  let loss = b.list.map((p) => p.channels.map(() => 0)),
+    w;
+  for (let round = 0; round < 14; round++) {
+    w = solvePlan(b, loss);
+    if (w.issues.length) return w;
+    let diff = 0;
+    for (const [i, r] of w.all.entries()) {
+      const p = r.p;
+      if (!p.enabled || !p.matrix) continue;
+      const qty = p.channels.map((c, j) =>
+        r.channels.reduce((s, z) => s + (z.j === j ? z.qty : 0), 0),
+      );
+      r.audience = audience(p, qty);
+      // Quote unfunded channels at their full potential reach against the funded mix.
+      p.channels.forEach((c, j) => {
+        if (!c.enabled) return;
+        const next =
+          qty[j] > 1e-7
+            ? r.audience.rows[j].loss
+            : audience(
+                p,
+                qty.map((v, k) => (k === j ? c.volume : v)),
+              ).rows[j].loss;
+        diff = Math.max(diff, Math.abs(next - loss[i][j]));
+        loss[i][j] = next;
+      });
+    }
+    if (diff < 0.01) return w;
+  }
+  return {
+    ...w,
+    issues: [
+      "The proposed mix keeps switching channels as reach changes. Review the intersection rates or use measured duplicate responses.",
+    ],
+  };
+}
+if (typeof module !== "undefined")
+  Object.assign(module.exports, { audience, pretest, qualify });

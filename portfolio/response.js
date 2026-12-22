@@ -343,7 +343,90 @@ const ResponseModel = (() => {
         delta: sum(test) - sum(reference),
       };
     };
-    return { ...info, validation, channels, moves, compare };
+    // Same four-week flight as the manual comparison. Spend is level by week.
+    // Bounds combine the observed range with a user-selected change limit.
+    function optimise(budget, limit = 25) {
+      if (
+        !Number.isFinite(limit) ||
+        limit < 0 ||
+        limit > 100 ||
+        !Number.isFinite(budget) ||
+        budget < 0
+      )
+        throw Error("Check the budget and movement limit.");
+      const lo = channels.map((c) =>
+        Math.max(c.min, c.weekly * (1 - limit / 100)),
+      );
+      const hi = channels.map((c) =>
+        Math.min(c.max, c.weekly * (1 + limit / 100)),
+      );
+      const min = sum(lo) * 4,
+        max = sum(hi) * 4;
+      if (budget < min - 1e-6 || budget > max + 1e-6)
+        return { min, max, error: true };
+      const x = forward.slice(),
+        score = (v) => sum(run(v));
+      let gap = budget / 4 - sum(x);
+      const direction = Math.sign(gap);
+      const bounds = direction > 0 ? hi : lo,
+        room = x.map((v, i) => Math.abs(bounds[i] - v));
+      if (Math.abs(gap) > 1e-7)
+        room.forEach((v, i) => (x[i] += (gap * v) / sum(room)));
+      // Coordinate exchange over diminishing steps. Never take a worse move.
+      let best = score(x);
+      for (let step = Math.max(1, budget / 40); step > 0.02; step /= 2) {
+        for (let pass = 0; pass < 50; pass++) {
+          let next = null;
+          for (let i = 0; i < x.length; i++)
+            for (let j = 0; j < x.length; j++) {
+              if (i === j) continue;
+              const shift = Math.min(step, x[i] - lo[i], hi[j] - x[j]);
+              if (shift < 0.001) continue;
+              const t = x.slice();
+              t[i] -= shift;
+              t[j] += shift;
+              const s = score(t);
+              if (s > best + 1e-8) {
+                next = t;
+                best = s;
+              }
+            }
+          if (!next) break;
+          x.splice(0, x.length, ...next);
+        }
+      }
+      const referenceTotal = sum(reference),
+        delta = best - referenceTotal;
+      const detail = x.map((v, i) => {
+        const curve = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+          const t = x.slice();
+          t[i] = lo[i] + f * (hi[i] - lo[i]);
+          return [t[i] * 4, score(t)];
+        });
+        const dec = Math.min(v - channels[i].min, Math.max(1, v * 0.05)),
+          t = x.slice();
+        t[i] -= dec;
+        return {
+          curve,
+          from: 4 * forward[i],
+          to: 4 * v,
+          lower: 4 * lo[i],
+          upper: 4 * hi[i],
+          marginal: dec > 1e-6 ? ((best - score(t)) * 1000) / (4 * dec) : null,
+        };
+      });
+      return {
+        detail,
+        referenceTotal,
+        budget,
+        total: best,
+        delta,
+        min,
+        max,
+        baseline: sum(forward) * 4,
+      };
+    }
+    return { ...info, validation, channels, moves, compare, optimise };
   }
   // Separate from the user's register. Synthetic series exercises seasonal, lag and saturation effects.
   function example() {

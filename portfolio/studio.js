@@ -726,6 +726,11 @@ const Studio = (() => {
       demo = !demo;
       render();
     },
+    async linkAsset(initial){
+      demo=false;reset();if(!db)await request();nav("creatives");
+      if(db?.edit) start("placements",-1,initial);
+      else toast("Editor access is required to add a placement.");
+    },
     shared() {
       demo = false;
     },

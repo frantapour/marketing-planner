@@ -143,7 +143,7 @@ function pfNav(i = 0, k = 0) {
 }
 function pfGo(m) {
   if (Object.hasOwn(d.multi.periods, m)) {
-    d.multi.month = m;
+    window.v5Clear?.();d.multi.month = m;
     pIndex = pStep = 0;
     store();
     nav("multi");
@@ -157,7 +157,7 @@ function pfNew(clone) {
   let b = clone ? structuredClone(multiState()) : newPeriod(false);
   delete b.trial;
   b.baseline = null;
-  b.list.forEach((p) => (p.actual = {}));
+  b.list.forEach(p=>{p.actual={}; for(const k of Object.keys(p))if(k.startsWith("origin"))delete p[k]});
   d.multi.periods[m] = b;
   pfGo(m);
   store("New portfolio month " + m);
@@ -236,6 +236,7 @@ function oneProductCard(b) {
   const cost = p.goal > 0 ? pfSolve({ ...input, mode: "target" }) : null;
   const funded = best.all[0];
   let title = `<div class="between gap"><div class="row">${sel("Compare one product", choices, comparisonIndex, "comparisonIndex=Number(this.value);render()")}${btn("Edit target & channels", "pfNav(" + comparisonIndex + ")", "", "link")}</div><b>${unit} · target ${num(p.goal)}</b></div>`;
+  if(best.issues.length||cost?.issues.length)return card("Compare one product","",title+note(E((best.issues[0]||cost.issues[0])),"warn"));
   let rows = [
     [
       "Maximise volume",
@@ -468,7 +469,7 @@ function pfMethod() {
  <p class="gap"><b>Outcomes.</b> Paid responses × (1 − duplicate share) × qualification × acceptance × completion × in-month share. Each product has its own addressable customer and delivery caps. Deduplicate response estimates against other concurrent activity. Revisit overlap when the mix changes.</p>
  <p class="gap"><b>Value.</b> Expected outcomes × incremental share × (12-month gross benefit − variable cost) less media spend and shared commitments. Benefit and costs must use the same time horizon. Product values should include retention, default risk and any subsidy. Use incremental margin from behaviour change for rewards. Avoid assigning the same margin to two products.</p>
  <p class="gap"><b>Limits.</b> Each route has a maximum volume, two price bands and fixed conversion rates. The eligible market caps eventual completions. Only the in-month share counts towards targets, returns and cost limits. Deferred demand is shown separately, without future credit. The model excludes routes that breach the incremental cost limit or generate no positive net contribution. Shared hours cover qualified enquiries. Enter gross fulfilment slots and existing bookings separately. Allocate shared crew capacity before entering product limits. No month-to-month carryover is assumed.</p>
- <p class="gap">Fractional outcomes represent expected volume. These are planning assumptions, not measured causal lift. This staging model uses session-only data. It never writes to the finance ledger or CRM. Record each expense only once.</p></details>`;
+ <p class="gap">Fractional outcomes represent expected volume. These are planning assumptions, not measured causal lift. Drafts stay in this tab until shared or exported. It never writes to the finance ledger or CRM. Record each expense only once.</p></details>`;
 }
 function pfCAdd() {
   let p = multiState().list[pIndex];
@@ -483,7 +484,7 @@ function pfCAdd() {
 function pfDrop(j) {
   let p = multiState().list[pIndex];
   if (p.channels.length > 1 && confirm("Remove this channel?")) {
-    p.channels.splice(j, 1);
+    p.channels.splice(j, 1);p.channels.forEach(c=>c.pairs?.splice(j,1));
     save();
   }
 }
@@ -527,7 +528,7 @@ function pfFunnel(p, r, ready) {
           c,
           j,
         ) => `<section class="card pfRoute"><div class="between"><h2>${j + 1} · ${E(c.channel || "New channel")}</h2><div class="row">${field(c, "enabled", "Include route", "checkbox")}${p.channels.length > 1 ? btn("Remove", "pfDrop(" + j + ")", "x") : ""}</div></div>
- <div class="gap">${fields(c, [["channel", "Media source"], ["route", "Single destination"], ["role", "Role in the journey"], N("price", "Cost per response (R)"), N("volume", "Maximum paid responses"), P("base", "Volume at base price"), N("premium", "Price increase beyond base (%)"), P("overlap", "Duplicate responses"), P("q", "Unique to qualified"), P("s", "Qualified → " + p.accept), P("f", p.accept + " → " + p.finish), P("inc", "Incremental share of outcomes"), ["filter", "Screening message"], ["message", "Channel copy & next step"]])}</div>
+ <div class="gap">${fields(c, [["channel", "Media source"], ["route", "Single destination"], ["role", "Role in the journey"], N("price", c.useTest?"Manual cost · inactive":"Cost per response (R)"), N("volume", "Maximum paid responses"), P("base", "Volume at base price"), N("premium", "Price increase beyond base (%)"), P("overlap", p.matrix?"Manual duplicates · inactive":"Duplicate responses"), P("q", c.screening?"Manual qualification · inactive":"Unique to qualified"), P("s", "Qualified → " + p.accept), P("f", p.accept + " → " + p.finish), P("inc", "Incremental share of outcomes"), ["filter", "Screening message"], ["message", "Channel copy & next step"]])}</div>
  <p class="small gap">Use response cost and conversion rates with the screening message in place. Incremental share is the portion that would not occur without this campaign.</p></section>`,
       )
       .join("")
@@ -556,7 +557,7 @@ function product() {
       b.list.map((a, i) => [i, a.name || "Unnamed product"]),
       pIndex,
       "pfNav(this.value,pStep)",
-    )}${field(p, "enabled", "Include product", "checkbox")}</div>${seg(["Offer & targets", "Channels & funnel", "Audience & message"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
+    )}${field(p, "enabled", "Include product", "checkbox")}</div>${seg(["Offer & targets", "Channels & funnel", "Audience & message","Duplication","Qualification","Pre-test"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
   s += ready
     ? grid(
         stat("Recommended media", R(r.spend), E(p.name)) +
@@ -611,6 +612,7 @@ function product() {
           ),
       );
   else if (pStep === 1) s += pfFunnel(p, r, ready);
+  else if(pStep>=3)s+=Lab.show(p,r,ready,pStep);
   else
     s +=
       card(
@@ -640,7 +642,7 @@ function product() {
       );
   return (
     s +
-    `<div class="between"><div>${b.baseline ? "" : btn("Remove product", "pfRemove()", "x")}</div><div class="row">${btn("Recalculate", "render()", "chart-no-axes-combined") + btn(pStep === 2 ? "Return to allocation" : "Continue", pStep === 2 ? "nav('multi')" : "pfNav(pIndex," + (pStep + 1) + ")", "arrow-right", "primary")}</div></div>` +
+    `<div class="between"><div>${b.baseline ? "" : btn("Remove product", "pfRemove()", "x")}</div><div class="row">${btn("Recalculate", "render()", "chart-no-axes-combined") + btn(pStep === 5 ? "Return to allocation" : "Continue", pStep === 5 ? "nav('multi')" : "pfNav(pIndex," + (pStep + 1) + ")", "arrow-right", "primary")}</div></div>` +
     pfMethod()
   );
 }
@@ -930,7 +932,8 @@ function pfCsv() {
 let d = {},
   page = "multi",
   timer;
-const cache = "wetility.pilot.v4.1";
+const teamRoot=$("team"),params5=new URLSearchParams(location.search);
+const cache = teamRoot?"wetility.v5."+teamRoot.dataset.account+"."+(params5.get("import")||params5.get("case")||"draft"):"wetility.pilot.v4.1";
 function toast(msg) {
   $("status").textContent = msg;
   clearTimeout(timer);
@@ -968,7 +971,7 @@ function render() {
     tracking: "Product results",
     creatives: "Creatives",
     mix: "Mix data",
-    analysis: "Mix analysis",
+    analysis: "Marketing mix modelling",
     connectors: "Connectors",
   };
   $("heading").textContent = t[page];
@@ -995,6 +998,7 @@ function render() {
     );
     throw e;
   }
+  window.v5Show?.();
   document
     .querySelectorAll("details[data-section]")
     .forEach((z) => (z.open = sections.includes(z.dataset.section)));
@@ -1227,17 +1231,17 @@ $("restore").onchange = async (e) => {
     });
     if (!confirm("Replace this tab’s portfolio with the selected backup?"))
       return;
-    loadPilot(obj);
+    loadPilot(obj);window.v5Clear?.();
     store();
     nav("multi");
     toast("Portfolio restored");
   } catch {
-    toast("Invalid backup. Select a Version 4 portfolio JSON file.");
+    toast("Invalid backup. Select a V4 or V5 portfolio JSON file.");
   }
 };
 $("reset").onclick = () => {
   if (confirm("Replace the entire staging session with illustrative inputs?")) {
-    d = {};
+    window.v5Clear?.();d = {};
     multiState();
     pIndex = pStep = 0;
     store();

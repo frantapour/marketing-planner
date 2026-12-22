@@ -174,7 +174,7 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
 </head>
 <body>
 <header class="band top">
-  <div><h1>Wetility Group Marketing Planner</h1><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
+  <div><h1>Wetility Group Marketing Planner</h1><span style="color:var(--soft);font-size:12px;font-weight:700;letter-spacing:.08em"><!--STAGE_LABEL--></span><p id="sub">Spend, content and martech by week, month and fiscal quarter.</p></div>
   <div class="ctrls">
     <select id="pick" aria-label="Initiative" hidden tabindex="-1"></select>
     <div class="pickw"><button id="pickb" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickp"><span id="pickl">All initiatives</span><span aria-hidden="true">▾</span></button><div id="pickp" class="pickp" hidden role="dialog" aria-label="Choose an initiative, or hide and show initiatives"></div></div>
@@ -193,6 +193,7 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
   <section id="print" class="card" hidden></section>
   <section id="newform" class="card" hidden></section>
   <div class="tabs" id="views" role="tablist" aria-label="Views"><button role="tab" data-view="overview">Overview</button><button role="tab" data-view="calendar">Calendar</button><button role="tab" data-view="initiatives" id="vt-ini">Initiatives</button><button role="tab" data-view="budgets">Budgets</button><button role="tab" data-view="partners">Suppliers and partners</button><button role="tab" data-view="actuals">Actuals</button><button role="tab" data-view="close">Month close</button><button role="tab" data-view="reports">Reports</button><button role="tab" data-view="library">Content library</button><a href="/portfolio" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Product portfolio ↗</a><a href="/media" style="align-self:center;padding:8px 12px;color:var(--soft);text-decoration:none;font-weight:500">Media planner ↗</a></div>
+  <section id="v5-month" data-in="overview budgets initiatives" class="card" style="margin:12px 0;overflow-wrap:anywhere"></section>
   <p id="scope" class="note" data-in="overview" style="margin:0 0 6px"></p>
   <div id="figs" class="figs" data-in="overview" role="list" aria-label="Key figures"></div>
   <section class="chartbox" data-in="overview">
@@ -246,6 +247,9 @@ const PRESETS={
  affiliate:{l:'Affiliate partnership',prep:4,weeks:12,unit:'installs',src:'From the Santam referral pilot (R165k): owned and partner channels only, no paid media.',split:{digital:0,trad:17,inperson:21,copy:3,design:33,martech:0,agency:0,rewards:17,cont:9},items:[C('copy','Launch email and WhatsApp for the partner to send (4Ps)',-2),C('copy','Intranet article and Teams post',-1),C('copy','Sales call script and objection sheet (FAB)',-1),C('design','Intranet banner, Teams card, email headers',-1),C('design','Poster and desk card with QR code',-1),C('design','Pull-up banner for info sessions',-1),C('design','Staff story video, 30 s and 15 s',-1),C('design','Info session slides',-1),C('inperson','Demo kit: panel, battery, app on a tablet',-1),C('copy','Reminder emails and WhatsApp nudges',0),C('inperson','Office info sessions with a consultant',1),C('inperson','Stand at a staff wellness day',3),C('copy','"Share with family" WhatsApp message (BAB)',4),C('design','Share card for WhatsApp status',4),M('src and QR tracking on every link',-2),M('FreshSales tag, owner and 2-day call-back alert',-2),M('WhatsApp follow-up for call-back leads',-1),M('Weekly pilot dashboard, anonymous totals for the partner',1),M('Referral link or code per staff member',3)]},
  bau:{l:'All products (mixed)',prep:0,weeks:52,unit:'installs',src:'Always-on Wetility marketing, so launches can be seen against it and set to cannibalise it. Paid ads ran at about R890k a month in Jun–Nov 2026 across all products (LUXE V3 plan, Windsor.ai). Set price and sales to see revenue.',split:{digital:100},prof:{digital:'even'},items:[]},
  mass:{l:'Mass market solar',prep:12,weeks:13,unit:'installs',src:'From the LUXE V3 plan, Phase 1 (R600k): geo-fenced social, community radio, field agents and demo units.',split:{digital:38,trad:17,inperson:18,copy:5,design:15,martech:3,agency:0,rewards:4,cont:0},items:[C('copy','Message house: promise, 3 proof points, glossary',-10),C('copy','One-page offer explainer, read aloud in 2 minutes (FAB)',-10),C('copy','Field agent script and objection answers (FAB)',-8),C('design','Name and visual identity',-6),C('copy','Short ad copy sets, 5 per segment (PAS)',-3),C('copy','Landing page and WhatsApp welcome flow (4Ps)',-3),C('design','Display and token guide icons',-3),C('copy','Translations: isiZulu, Sesotho, Setswana',-2),C('copy','Radio live-read scripts, 30 s (PAS)',-2),C('design','Leaflet, A-frame, posters, shop stickers',-2),C('design','Demo unit wrap and stand',-2),C('design','Social ad templates: static, carousel, 9:16',-2),C('inperson','Activation playbook',-2),C('inperson','Demo kit, gazebo, agent clothing',-1),C('inperson','Launch event at a pilot shop with local radio',12),C('digital','Merchant story videos',12),C('trad','Taxi rank and spaza posters',12),M('WhatsApp flows: lead capture, FAQ, voice notes, referral codes',-6),M('FreshSales lead tracking with UTM and referral source',-6),M('Geo-fenced campaign audiences',-3),M('App token and prepayment tracking',-3),M('KPI dashboard: leads, installs, 90-day top-ups',-2)]}};
+for (const [key,l,unit] of [['service','Service plan','active paid plans'],['water','Water backup','commissioned systems'],['utility','Utility solutions','billed accounts'],['rewards','Rewards','transacting members']]){
+ PRESETS[key]={...PRESETS.tbc,l,unit,src:'Set the budget mix, audience and delivery assumptions for this product.',items:[]};
+}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
@@ -548,7 +552,7 @@ function audienceHTML(x){const a=x.aud||[],used=new Set(a.map(e=>e.a)),q=st.aq||
  return'<p class="note">Add attributes one at a time, then set the values. Must have, Nice to have and Exclude group them in the brief.</p><div class="aud"><div>'+pick+'</div><div><div class="row" style="margin:0 0 10px"><b>'+a.length+' attribute'+(a.length===1?'':'s')+'</b><span style="flex:1"></span>'+(others.length?'<select id="a-from" aria-label="Copy audience from"><option value="">Copy from another initiative…</option>'+others.map(y=>'<option value="'+esc(y.id)+'">'+esc(y.name)+'</option>').join('')+'</select>':'')+'<button class="primary" data-act="acopy">Copy brief for agency</button><button data-act="adl">Download brief</button></div><label class="full">Summary<textarea id="e-aud" data-x="audience" rows="2" placeholder="One or two lines on who this is for">'+esc(x.audience||'')+'</textarea></label>'+cards+'<div id="abrief" hidden><p class="note">Copy was blocked here. The brief is selected below: press Ctrl+C.</p><textarea rows="12" readonly id="abrieft"></textarea></div></div></div>'}
 async function saveAttr(t){if(!st.db)return;try{const{id,...d}=t;await st.db.doc('attributes/'+id).set(JSON.parse(JSON.stringify(d)))}catch(e){$('sub').textContent='Could not save attribute: '+(e?.message||'error')}}
 async function delAttr(id){st.attrs.delete(id);render();if(st.db)try{await st.db.doc('attributes/'+id).delete()}catch(e){}}
-const PUB='https://claude.ai/artifact/QEZjqS5cq2ZHcyshb3XVRk';
+const PUB=location.origin;
 const BRANDS={wetility:'Wetility',versofy:'Versofy',contiva:'Contiva'};
 const brandL=x=>BRANDS[x.brand]||'Brand not set';
 const TIERS={1:{l:'Tier 1: major launch',prep:8,weeks:26,lw:13,gates:[['Go-live',0],['Early read',35],['Mid read',63],['Move to ongoing',91]],items:[C('copy','Key messages and claims check',-6),C('copy','Ad copy set',-4),C('copy','Landing page copy',-4),C('design','Key visual',-6),C('design','Social and ad creative',-3),C('design','Video and cut-downs',-2),C('inperson','Launch event or activation',0),C('trad','Print and outdoor plan',-3),M('Tracking: UTMs, GA4 and FreshSales pipeline',-4),M('Chatbot and WhatsApp flows',-3),M('KPI dashboard',-1)]},
@@ -1121,7 +1125,7 @@ function libraryHTML(){const all=libItems(),L=libFiltered(),f=st.libF||{},inits=
    '<td><input id="lm-'+id+'" type="month" data-li="live" value="'+esc(i.live||'')+'" aria-label="Live from" style="width:130px"></td>'+
    '<td style="min-width:200px"><input id="lu-'+id+'" type="url" data-li="url" value="'+esc(i.url||'')+'" placeholder="https://… (SharePoint, Drive)" aria-label="Link to the file">'+(/^https:\/\//.test(i.url||'')?'<a href="'+esc(i.url)+'" target="_blank" rel="noopener" style="font-size:12px">Open ↗</a>':'')+'</td>'+
    '<td><input id="lt-'+id+'" data-li="note" value="'+esc(i.note||'')+'" maxlength="300" aria-label="Note" style="min-width:160px"></td>'+
-   '<td><button class="ghost" data-libdel="'+id+'">'+(st.libdel===i.id?'Click again to remove':'Remove')+'</button></td></tr>'}
+   '<td><a class="ghost" href="/portfolio?asset='+encodeURIComponent(id)+'">Track placement</a> <button class="ghost" data-libdel="'+id+'">'+(st.libdel===i.id?'Click again to remove':'Remove')+'</button></td></tr>'}
  return h+'</tbody></table></div>'}
 function renderLibrary(){const p=$('library');if(!p)return;if((document.querySelector('main')?.dataset.tab||'')!=='library')return;const a=document.activeElement;if(p.contains(a)&&['INPUT','TEXTAREA'].includes(a.tagName)&&a.type!=='file')return;const y=scrollY,fid=a?.id;p.innerHTML=libraryHTML();scrollTo(0,y);if(fid&&p.contains(document.getElementById(fid)))document.getElementById(fid).focus()}
 // how many library items an initiative has on a channel, going live in a month (used by the content plan)
@@ -1633,10 +1637,12 @@ function renderNew(){const f=$('newform');if(!st.showNew){f.hidden=true;return}f
 function render(full){st.lost=lostMap();renderTop();if($('scope'))$('scope').textContent=scopeText(false);const list=visible(),cp=compute(list,st.view);
  const cml=(CM[st.cm]||CM.spend).l;$('ctitle').textContent=st.sel==='all'?cml+' by '+(VL[st.view]||st.view)+', all initiatives':cml+' by '+(VL[st.view]||st.view)+': '+(list[0]?.name||'');for(const b of document.querySelectorAll('#cmodes button'))b.setAttribute('aria-pressed',String(b.dataset.cm===(CM[st.cm]?st.cm:'spend')));{const cs=$('csplit');if(cs){cs.hidden=!((!CM[st.cm]||st.cm==='spend')&&barSeries(cp,'spend'));for(const b of cs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.cs===(st.cs==='init'?'init':'type')))}}$('svg').setAttribute('aria-label',cml+' by '+st.view);
  $('cnote').textContent=cp.pers.length?cp.pers[0].t+' to '+cp.pers.at(-1).t:'';
- renderFigs(list,cp);st.cpNow=cp;renderChart(cp);renderLegend(cp);renderKpi(cp);renderGrid(cp);renderDetail(cp);renderNext(list);renderNew();if(full!==false)renderEditor();
+ if(window.v5Refresh)window.v5Refresh(list);renderFigs(list,cp);st.cpNow=cp;renderChart(cp);renderLegend(cp);renderKpi(cp);renderGrid(cp);renderDetail(cp);renderNext(list);renderNew();if(full!==false)renderEditor();
  try{localStorage.setItem('mp-view',st.view);localStorage.setItem('mp-cm',st.cm||'spend');localStorage.setItem('mp-sel',st.sel);localStorage.setItem('mp-tab',st.vtab);localStorage.setItem('mp-yt',st.yt);localStorage.setItem('mp-yr',String(st.yr))}catch(e){}}
 st.cp=()=>compute(visible(),st.view);
 window.mpExport=()=>JSON.stringify([...st.inits.values()]);
+/*V5_HOME*/
+
 
 function save(id){const x=st.inits.get(id);if(!x)return;try{fitAll(x)}catch(e){console.error(e)}clearTimeout(st.saving.get(id)?.t);const rec=st.saving.get(id)||{};rec.pending=true;rec.t=setTimeout(()=>flush(id),500);st.saving.set(id,rec)}
 async function flush(id){const rec=st.saving.get(id);if(!st.db||!rec)return;if(rec.busy){rec.again=true;return}const x=st.inits.get(id);if(!x){st.saving.delete(id);return}rec.busy=true;rec.pending=false;
@@ -1970,12 +1976,12 @@ render();
 function loadSnapshot(msg){$('sub').textContent=msg;const bn=$('banner');bn.hidden=true;bn.innerHTML='<b>Saving is off here.</b> This is a copy for viewing. Edits are lost when you close it. <a href="'+PUB+'" target="_blank" rel="noopener">Open the online planner to save</a>';{const d=window.PLANNER_SNAPSHOT;if(!d||st.inits.size)return;for(const x of d.initiatives||[])st.inits.set(x.id,JSON.parse(JSON.stringify(x)));st.showNew=false;$('sub').textContent='Snapshot of '+st.inits.size+' initiatives from '+fmtD(P(d.taken))+'. Saving is off here: changes last until you close the page. Use the published planner to save.';render()}}
 $('editor').addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.dro)(st.dro??={})[d.dataset.dro]=d.open;if(d.dataset?.spo)(st.spo??={})[d.dataset.spo]=d.open},true);
 $('editor').addEventListener('input',e=>{const t=e.target;if(t.id!=='aj-n')return;if(st.mode==='pct'){t.value=t.value.replace(/[^\d.,]/g,'');return}const fromEnd=t.value.length-(t.selectionEnd??t.value.length),digits=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,''),v=digits?grp(digits):'';t.value=v;const pos=Math.max(0,v.length-fromEnd);try{t.setSelectionRange(pos,pos)}catch{}});
-function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
+function serverDb(){const revisions=new Map(),cache=new Map(),subs=new Set();let rev=0,timer=null;
  const colOf=p=>p.split('/')[0];
  const colSnap=n=>({docs:[...cache].filter(([p])=>colOf(p)===n).map(([p,d])=>({id:p.slice(n.length+1),data:()=>d})),metadata:{fromCache:false}});
  const docSnap=p=>({exists:cache.has(p),data:()=>cache.get(p)});
  const fire=s=>{try{s.cb(s.col?colSnap(s.col):docSnap(s.doc))}catch(e){console.error(e)}};
- const apply=ch=>{const hit=new Set();for(const c of ch){if(c.data==null)cache.delete(c.path);else cache.set(c.path,c.data);hit.add(c.path)}
+ const apply=ch=>{const hit=new Set();for(const c of ch){revisions.set(c.path,c.rev);if(c.data==null)cache.delete(c.path);else cache.set(c.path,c.data);hit.add(c.path)}
   for(const s of subs)if(s.col?[...hit].some(p=>colOf(p)===s.col):hit.has(s.doc))fire(s)};
  const poll=async()=>{clearTimeout(timer);try{const r=await fetch('/api/changes?since='+rev,{credentials:'same-origin',cache:'no-store'});
    if(r.status===401){$('sub').textContent='You are signed out. Reload the page to sign in again.';return}
@@ -1984,10 +1990,10 @@ function serverDb(){const cache=new Map(),subs=new Set();let rev=0,timer=null;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rev)poll()});
  const write=async(p,method,data)=>{const r=await fetch('/api/doc/'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:method==='PUT'?JSON.stringify(data):undefined});
   if(r.status===401)throw new Error('Signed out: reload the page to sign in');if(!r.ok)throw new Error('Save failed ('+r.status+')')};
- const db={doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},
+ const db={revision:p=>revisions.get(p),doc:p=>({set:d=>{cache.set(p,JSON.parse(JSON.stringify(d)));return write(p,'PUT',d)},delete:()=>{cache.delete(p);return write(p,'DELETE')},
    onSnapshot:(cb)=>{const s={doc:p,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}}),
   collection:n=>({onSnapshot:(cb)=>{const s={col:n,cb};subs.add(s);setTimeout(()=>fire(s),0);return()=>subs.delete(s)}})};
- return fetch('/api/changes?since=0',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return null;for(const c of j.changes)if(c.data!=null)cache.set(c.path,c.data);rev=j.rev;timer=setTimeout(poll,3000);return db}).catch(()=>null)}
+ return fetch('/api/changes?since=0',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return null;for(const c of j.changes){revisions.set(c.path,c.rev);if(c.data!=null)cache.set(c.path,c.data)}rev=j.rev;timer=setTimeout(poll,3000);return db}).catch(()=>null)}
 (async()=>{const timer=setTimeout(()=>{if(!st.loaded)$('sub').textContent='Still loading saved initiatives…'},10000);
  const db=await serverDb();
  if(!db){clearTimeout(timer);$('sub').textContent='Could not reach the planner server. Check your connection and reload.';return}

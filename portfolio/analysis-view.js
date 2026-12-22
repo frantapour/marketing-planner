@@ -93,6 +93,81 @@ const AnalysisView = (() => {
     );
   }
 
+  let mixBudget = null,
+    guard = 25,
+    lastMix;
+  function mixModel(x) {
+    const base = total(x.channels.map((c) => c.weekly * 4));
+    const budget = mixBudget ?? base;
+    const out = (lastMix = x.optimise(budget, guard));
+    const form = `<form class="row" onsubmit="event.preventDefault();AnalysisView.fitMix(this)">
+    <label>Four-week budget (R)<input type="number" name="budget" min="0" step="any" required value="${budget}"></label>
+    <label>Max change per channel (%)<input type="number" name="guard" min="0" max="100" step="any" required value="${guard}"></label>
+    <button class="primary">Optimise all channels</button></form>`;
+    const message = out.error
+      ? note(
+          "Choose a total from " +
+            R(Math.ceil(out.min)) +
+            " to " +
+            R(Math.floor(out.max)) +
+            " given these limits, or widen the change limit.",
+          "warn",
+        )
+      : grid(
+          stat(
+            "Current four weeks",
+            R(base),
+            md(out.referenceTotal) + " outcomes",
+          ) +
+            stat("Test budget", R(budget), md(out.total) + " outcomes") +
+            stat("Forecast change", fmtChange(out.delta), E(x.unit)) +
+            stat(
+              "Typical forecast miss",
+              md(x.validation.blockError),
+              "Mean over three 4-week blocks",
+            ),
+        ) +
+        note(
+          Math.abs(out.delta) <= x.validation.blockError
+            ? "The difference is smaller than or equal to the typical forecast miss. Keep the current mix until a controlled test supports a change."
+            : "Verify the difference through a controlled test. A forecast does not demonstrate incremental sales.",
+          "warn",
+        ) +
+        table(
+          [
+            "Channel",
+            "Current",
+            "Test allocation",
+            "Change",
+            "Allowed range",
+            "Outcomes / last R1k¹",
+          ],
+          out.detail.map((r, i) => [
+            E(x.channels[i].name),
+            R(r.from),
+            R(r.to),
+            R(r.to - r.from),
+            R(r.lower) + " – " + R(r.upper),
+            valid(r.marginal) ? r.marginal.toFixed(3) : "—",
+          ]),
+        ) +
+        '<p class="small">¹ Estimated local response from removing up to 5% of one channel’s weekly spend, scaled to R1,000. A dash means the channel is at its observed minimum.</p>' +
+        '<details data-section="response-details"><summary>Channel response curves</summary><p>Each cell shows spend and predicted total outcomes with all other channels at the proposed level. Columns step from the allowed minimum to maximum. Total spend varies across these sensitivity tests.</p>' +
+        table(
+          ["Channel", "Minimum", "25%", "50%", "75%", "Maximum"],
+          out.detail.map((r, i) => [
+            E(x.channels[i].name),
+            ...r.curve.map(([cost, y]) => R(cost) + " · " + md(y)),
+          ]),
+        ) +
+        "</details>" +
+        button("Export mix test", "mixCsv()");
+    return card(
+      "Marketing mix modelling · four-week allocation",
+      "Compare all channels for one market. The search moves spend between channels within the observed ranges and your change limit. It aims to maximise predicted completions with a fixed spend. Check profit and sales capacity in Product portfolio before committing.",
+      form + message,
+    );
+  }
   function analysis(db) {
     const list = sample ? [ResponseModel.example()] : ResponseModel.markets(db);
     const market = list.find((m) => m.key === key) || list[0];
@@ -123,6 +198,8 @@ const AnalysisView = (() => {
         method()
       );
     if (!cache || version !== db.version || key !== market.key) {
+      mixBudget = null;
+      guard = 25;
       key = market.key;
       version = db.version;
       choice = 0;
@@ -171,7 +248,7 @@ const AnalysisView = (() => {
     return (
       intro +
       (v.passed
-        ? scenario(x)
+        ? mixModel(x) + scenario(x)
         : note(
             "The media model did not clear both accuracy thresholds. Keep the current plan under review and collect more independent variation in spend.",
             "warn",
@@ -196,6 +273,31 @@ const AnalysisView = (() => {
   }
   return {
     analysis,
+    fitMix(form) {
+      const fields = new FormData(form);
+      mixBudget = Number(fields.get("budget"));
+      guard = Number(fields.get("guard"));
+      render();
+    },
+    mixCsv() {
+      if (!lastMix || lastMix.error) return;
+      csv(prefix() + "mix-test", [
+        ...meta(),
+        ["Max movement %", guard],
+        ["Current forecast", lastMix.referenceTotal],
+        ["Proposed forecast", lastMix.total],
+        ["Typical 4-week miss", cache.validation.blockError],
+        ["Channel", "Current", "Proposed", "Min", "Max", "Marginal per R1000"],
+        ...lastMix.detail.map((r, i) => [
+          cache.channels[i].name,
+          r.from,
+          r.to,
+          r.lower,
+          r.upper,
+          r.marginal,
+        ]),
+      ]);
+    },
     toggle() {
       sample = !sample;
       key = "";

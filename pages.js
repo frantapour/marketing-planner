@@ -1,5 +1,6 @@
 // Small server-rendered pages: sign in, first admin setup, set password, messages.
 'use strict';
+const stage5=process.env.V5_STAGING==='1';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function shell(title, inner) {
@@ -14,11 +15,11 @@ button{background:var(--hot);color:#fff;border:0;font-weight:600;cursor:pointer}
 }
 
 exports.login = (msg, email) => shell('Wetility Group Marketing Planner: sign in', `<form method="post" action="/login">
-<h1>Wetility Group Marketing Planner</h1><p>Sign in with your email and password.</p>
-<label>Email<input type="email" name="email" value="${esc(email)}" autocomplete="username" required ${email ? '' : 'autofocus'}></label>
+<h1>Wetility Group Marketing Planner</h1><p>${stage5?'<strong>V5 · Staging</strong><br>Use your staging email or the planner test account.':'Sign in with your email and password.'}</p>
+<label>${stage5?'Email or username':'Email'}<input type="${stage5?'text':'email'}" name="email" value="${esc(email)}" autocomplete="username" required ${email ? '' : 'autofocus'}></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required ${email ? 'autofocus' : ''}></label>
 <button>Sign in</button><p class="m" role="alert">${esc(msg)}</p>
-<p style="font-size:14px">No password yet, or forgot it? Ask your admin for a link.</p></form>`);
+<p style="font-size:14px">${stage5?'<a href="/setup">First administrator setup</a> · Test data only':'No password yet, or forgot it? Ask your admin for a link.'}</p></form>`);
 
 exports.setup = msg => shell('Wetility Group Marketing Planner: admin setup', `<form method="post" action="/setup">
 <h1>Admin setup</h1><p>For the admins named in Railway. Use the setup code to choose your password once.</p>

@@ -75,6 +75,11 @@ td input.amt{width:96px;text-align:right;min-height:32px;padding:3px 6px}td inpu
     <h2>Target areas</h2>
     <div class="kpis" id="akpi"></div>
     <div id="alist" class="chips"></div>
+    <h3>Eligible households for the portfolio</h3>
+    <label>Estimated eligible share (%) <input id="v5-share" type="number" min="0" max="100" step="any"></label>
+    <button id="v5-size">Save market estimate</button> <button id="v5-clear">Clear estimate</button>
+    <p id="v5-info" class="note" role="status"></p>
+    <p class="note">Use distinct areas at one geographic level and link one initiative. The share is your assumption. Open Model this month from the <a href="/">group planner</a> to use the saved estimate.</p>
     <h3>Language at home (selected municipalities, Census 2022)</h3>
     <div id="alang" class="small"></div>
     <p class="note">Opportunity, NLI 7-10 (households earning about R51 700+ a month) and credit come from GeoTerra 2022 and cover scored areas only. Census, TAM and language figures are by municipality. Areas at different levels can overlap, so totals across levels may double count.</p>
@@ -178,7 +183,23 @@ function renderAreas(){const l=st.lvl,p=plan(),sel=new Set(p.areas.map(a=>a.key)
   (muni?'<td class="n">'+N(c.core)+'</td><td class="n" title="'+esc(a.tam?a.tam.name+': own-roof pool '+N(a.tam.ownRoof)+', low-risk credit '+N(a.tam.final):'')+'">'+(a.tam?N(a.tam.final):'–')+'</td><td class="small">'+esc(c.lang||'–')+(c.langSh?' '+N(c.langSh*100)+'%':'')+'</td><td class="n">'+(c.net!=null?N(c.net*100)+'%':'–')+'</td>':'')+'</tr>'}).join('');
  renderAreaSum()}
 function areaObj(a){const [l,n,up]=a.key.split('|');return rowsOf(l).find(x=>x.n===n&&(x.up_||x.p)===up)}
-function renderAreaSum(){const p=plan(),objs=p.areas.map(a=>({a,o:areaObj(a)})).filter(x=>x.o),sum=k=>objs.reduce((s,x)=>s+(+x.o[k]||0),0);
+function scopeKey(p){return JSON.stringify([p.init,p.seg,p.areas.map(a=>a.key).sort()])}
+$('v5-size').onclick=()=>{
+ const p=plan(),el=$('v5-share'),share=el.valueAsNumber,rows=p.areas.map(areaObj);
+ if(!canEdit())return;
+ if(!p.init||!rows.length||!rows.every(a=>a&&a.hh>0)||new Set(p.areas.map(a=>a.key.split("|")[0])).size!==1||new Set(p.areas.map(a=>a.key)).size!==rows.length||!Number.isFinite(share)||share>100||share<0){
+ $('v5-info').textContent='Link an initiative, choose distinct scored areas at one level and enter a share from 0 to 100.';return}
+ const base=rows.reduce((s,a)=>s+Number(a.hh),0);
+ p.v5Market={base,share,signature:scopeKey(p),eligible:Math.floor(base*share/100)};
+ persist();renderAreaSum()
+};
+$('v5-clear').onclick=()=>{if(canEdit()){delete plan().v5Market;persist();renderAreaSum()}};
+function renderAreaSum(){
+ const focus=plan(),saved=focus.v5Market;
+ $('v5-share').disabled=$('v5-size').disabled=$('v5-clear').disabled=!canEdit();
+ $('v5-share').value=saved?.share??"";
+ $('v5-info').textContent=!saved?'No estimate saved.':saved.signature!==scopeKey(focus)?'Selection changed. Recalculate before modelling.':N(saved.eligible)+' eligible out of '+N(saved.base)+' scored households.';
+const p=plan(),objs=p.areas.map(a=>({a,o:areaObj(a)})).filter(x=>x.o),sum=k=>objs.reduce((s,x)=>s+(+x.o[k]||0),0);
  const pv=[...new Set(objs.map(x=>x.o.p))];
  const munis=new Map();for(const {a,o}of objs){const [l]=a.key.split('|');const m=l==='muni'?o:l==='prov'?null:D.muniBy.get((o.mu||o.up_||'').toLowerCase());if(m&&m.c)munis.set(m.cg,m)}
  const tam=[...new Map([...munis.values()].filter(m=>m.tam).map(m=>[m.tam.name,m.tam])).values()].reduce((s,t)=>s+(t.final||0),0);
