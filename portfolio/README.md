@@ -1,4 +1,4 @@
-# Portfolio planner · V4.2 staging
+# Portfolio planner · V4.3 staging
 
 Run from this folder with Node 20 or later. Run `npm test`, set a unique `STAGING_PASSWORD` of at least 24 characters in the host environment, then run `npm start`. The username is `planner`. Use HTTPS on Railway. Only GET /healthz is open without authentication. Staging runs preview.js in isolation. Do not copy production variables, volumes or seed files. The separate /portfolio route in the parent app uses its existing sign-in.
 
@@ -38,4 +38,18 @@ Choose a completed week in South African time and compare totals to the native r
 - The preview uses `RAILWAY_VOLUME_MOUNT_PATH` (mounted at `/measurement` in staging). Without a directory, the registry is read-only. The parent app uses its own `DATA_DIR` with its existing authentication. Admins can read, edit, remove and pull. Editors can add and update. Finance and viewer roles can read. Neither interface can modify provider data.
 - Keep one server replica. The register uses atomic replacement, revision checks and a 24 MiB file limit. Use CSV templates for backfill in batches of up to 2,000 new records. A duplicate rejects the entire import. Keep regular exports separately. Portfolio JSON backups and resets apply only to the session scenarios.
 - Before production, add user-level auditing, data retention and recovery procedures, review provider access with the data owners and replace the shared staging login. No automatic budget approvals, customer-level joins or causal impact estimates are made here.
+
+
+## Mix analysis · 4.3
+
+Open **Mix analysis** and select a product and territory. **Try 120-week example** runs a synthetic solar example locally, independently of the four-week register demonstration. It never inserts records. **Use shared records** returns to the staging register.
+
+1. Load the placement and market-result templates from the Creatives and Mix data pages. Include all weeks, even with no spend. Declare media coverage only after reconciliation. The tool treats absent channels as zero only for confirmed weeks.
+2. The pilot screens for 104 consecutive completed weeks, a common outcome definition, two to eight funded channels, a minimum of eight active weeks and four spend levels per channel in training. It flags channel pairs with absolute spend correlation of 0.95 or higher. These are local screening choices. They do not establish identifiability.
+3. The response model uses weekly ZAR spend as an exposure proxy. It standardises on training data, fits a ridge regression with nonnegative media slopes and controls for eligible population, price, promotion, capacity, an independent demand indicator, trend and annual seasonality. The candidate grid uses a common geometric carryover of 0, 0.35 or 0.70 and a slope-one Hill curve with half saturation at 0.5, 1 or 2 times each channel's active-week average spend. The first stock starts at zero. Negative media effects and explicit channel interactions are outside this model.
+4. The penultimate 12 weeks select the transformation by absolute error. The last 12 weeks remain untouched until the forecast check. They use observed spend and contemporaneous controls. The spending comparison appears only if holdout WAPE is at most 25% and improves by more than 5% relative to both a controls-only fit and a fixed prior four-week average. No threshold is a guarantee of a causal effect. The average absolute error across three four-week blocks provides scale for the comparison, not statistical uncertainty.
+5. The model then refits on all closed history. It compares four more weeks at the recent average mix with an equal-budget channel transfer. The first displayed pair has the largest estimated difference among the trial moves of up to 10% of donor spend. Each proposed weekly spend stays within that channel's observed limits. The last recorded controls are held constant except for advancing time and seasonality. Forecasts are capped by weekly capacity and eligible population. The comparison omits later carryover, sales-hour allocation and channel-level acquisition economics. Check those in Product portfolio before considering a test.
+6. Export the comparison and weekly forecast checks. Validate effects through controlled tests and reconcile realised margin before making investment decisions. The model never writes a decision into the portfolio or changes a provider campaign.
+
+Design references include Google Meridian's discussions of [media lag and saturation](https://developers.google.com/meridian/docs/advanced-modeling/media-saturation-lagging) and [model evaluation](https://developers.google.com/meridian/docs/post-modeling/model-fit). This implementation runs its own lightweight model in the browser.
 

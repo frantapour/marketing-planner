@@ -1,6 +1,6 @@
 {
   "name": "wetility-portfolio-preview",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "private": true,
   "scripts": {
     "test": "node --test model.test.js",

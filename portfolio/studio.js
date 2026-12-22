@@ -144,7 +144,8 @@ const Studio = (() => {
             : "Shared register updated.",
         );
       }
-      if (["creatives", "mix", "connectors"].includes(page)) render();
+      if (["creatives", "mix", "connectors", "analysis"].includes(page))
+        render();
     } catch (e) {
       error = e.message || "Unable to load register.";
       if ($("studioError")) $("studioError").textContent = error;
@@ -567,7 +568,7 @@ const Studio = (() => {
         );
     return (
       head +
-      `<div class="between">${filters()}<div class="row">${button("Export model inputs", "exportPanel()", "primary")}${button("Export checks", "checks()")}</div></div>` +
+      `<div class="between">${filters()}<div class="row">${goLink("Test the mix", "analysis") + button("Export model inputs", "exportPanel()", "primary")}${button("Export checks", "checks()")}</div></div>` +
       card(
         "Marketing mix inputs",
         "One row per week, product and territory. Compare each outcome separately. Separate branded and generic search. Include zero-spend weeks to estimate baseline demand.",
@@ -578,7 +579,7 @@ const Studio = (() => {
               .slice(0, 15)
               .map((row) => row.map((v) => (v === "" ? "—" : E(v)))),
           )}</details>
-  <p class="small gap">Blank cells mean unknown. Missing channels become zero only for confirmed weeks. Spend is in rand. Use the placement export for creative and flight details. Estimate carryover and saturation in your modelling software and calibrate against controlled tests.</p>`,
+  <p class="small gap">Blank cells mean unknown. Missing channels become zero only for confirmed weeks. Spend is in rand. Use the placement export for creative and flight details. Use Mix analysis to test weekly response patterns, then validate with controlled experiments.</p>`,
       ) +
       card(
         "Verified outcomes and controls",
@@ -704,6 +705,10 @@ const Studio = (() => {
   return {
     creatives,
     mix,
+    analysis() {
+      if (!db) return top();
+      return AnalysisView.analysis(db);
+    },
     connectors,
     leave() {
       if (form && !confirm("Discard the unsaved record?")) return false;

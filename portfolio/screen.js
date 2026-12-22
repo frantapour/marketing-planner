@@ -451,6 +451,7 @@ function multi() {
           '<div class="row gap">' +
           goLink("Review creative delivery", "creatives") +
           goLink("Check measurement data", "mix") +
+          goLink("Test the mix", "analysis") +
           "</div>",
       );
     s += oneProductCard(b);
@@ -967,6 +968,7 @@ function render() {
     tracking: "Product results",
     creatives: "Creatives",
     mix: "Mix data",
+    analysis: "Mix analysis",
     connectors: "Connectors",
   };
   $("heading").textContent = t[page];
@@ -983,6 +985,7 @@ function render() {
       tracking,
       creatives: Studio.creatives,
       mix: Studio.mix,
+      analysis: Studio.analysis,
       connectors: Studio.connectors,
     }[page]();
   } catch (e) {

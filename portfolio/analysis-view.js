@@ -1,0 +1,249 @@
+"use strict";
+const AnalysisView = (() => {
+  let key = "",
+    choice = 0,
+    amount = null,
+    sample = false,
+    cache = null,
+    version = null,
+    report = null;
+  const button = (text, action, style = "") =>
+    btn(text, "AnalysisView." + action, "", style);
+  const total = (xs) => xs.reduce((a, b) => a + b, 0);
+  const fmtChange = (x) => (x > 0 ? "+" : "") + md(x);
+  function chart(history) {
+    const yMax = Math.max(1, ...history.flatMap((r) => r.slice(1, 3)));
+    const x = (i) => 25 + 70 * i,
+      y = (n) => 136 - (n / yMax) * 120;
+    const points = (k) => history.map((r, i) => x(i) + "," + y(r[k])).join(" ");
+    return `<div class="modelLegend"><span>● Actual</span><span>◆ Modelled</span></div><svg class="modelChart" viewBox="0 0 820 166" role="img" aria-label="Actual and modelled outcomes for the final twelve weeks. Data follows in the weekly breakdown.">
+  ${[16, 46, 76, 106, 136].map((a) => `<path d="M12 ${a} H808" stroke="#d9e7e9"/>`).join("")}
+  <polyline points="${points(2)}" stroke="#b81354" fill="none" stroke-dasharray="6 4" stroke-width="2.5"/>
+  <polyline points="${points(1)}" stroke="#116f70" fill="none" stroke-width="2.8"/>
+  ${history.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[1])}" r="4.8" fill="#116f70"/><rect x="${x(i) - 3.2}" y="${y(r[2]) - 3.2}" width="6.4" height="6.4" transform="rotate(45 ${x(i)} ${y(r[2])})" fill="#b81354"/><text x="${x(i)}" y="156" text-anchor="middle" font-size="12" fill="#335962">${r[0].slice(5)}</text>`).join("")}</svg>`;
+  }
+  function method() {
+    return `<details class="card" data-section="analysis-method"><summary>How to interpret the model</summary>
+  <p class="gap">One product, territory and outcome definition at a time. The pilot requires 104 consecutive completed weeks, confirmed coverage and two to eight paid channels with distinct spending patterns. These are screening rules. More data may be needed.</p>
+  <p class="gap">The model controls for price, demand, promotion, capacity, population, a linear trend and an annual seasonal cycle. It uses spend as a proxy for exposure. The media terms allow a share of activity to carry over each week and response to flatten at higher spend. Media slopes are constrained to be non-negative, so the model cannot diagnose harmful advertising.</p>
+  <p class="gap">We compare nine combinations of carryover and saturation on the 12 weeks before the final test, then assess forecast error on the last 12 weeks using recorded spend and controls. Weighted absolute percentage error is the sum of absolute misses divided by total observed outcomes. Lower is better. The pilot requires an error no higher than 25% and more than a 5% relative improvement against both reference forecasts.</p>
+  <p class="gap">For a comparison, the model refits to all complete weeks. It holds the last recorded business controls constant while advancing trend and seasonality. Capacity and eligible population cap each week. The four-week view excludes later effects. No changes flow into the operational plan or the shared register.</p>
+  <p class="gap">Use the result to design a test. Shared demand, targeting and channel overlap may explain apparent gains. Confirm incremental outcomes and economics with a controlled comparison before releasing budget.</p></details>`;
+  }
+  function scenario(x) {
+    if (!x.moves.length)
+      return note(
+        "There is no supported transfer within the recorded spending ranges.",
+        "warn",
+      );
+    const { moves, channels, compare } = x;
+    const move = moves[choice],
+      value = amount ?? move.amount;
+    const result = compare(choice, value),
+      from = channels[move.i].name,
+      to = channels[move.j].name;
+    const gap = x.validation.blockError;
+    const pairs = moves.map((v, i) => [
+      i,
+      channels[v.i].name + " → " + channels[v.j].name,
+    ]);
+    const warning =
+      Math.abs(result.delta) <= gap
+        ? "The modelled change is smaller than the average four-week forecast error. Treat the direction as uncertain."
+        : "The result is a test hypothesis. Validate it with comparable territories before changing the plan.";
+    return (
+      `<section class="pfHero"><div class="pfo">${sample ? "ILLUSTRATION ONLY · " : ""}FOUR-WEEK COMPARISON</div>
+  <h2>What if we moved ${R(value)} from ${E(from)} to ${E(to)}?</h2>
+  <p>Keep total media spend at ${R(result.total)} over four weeks, based on the last four weeks of delivery. The initial comparison screens transfers of up to 10% of each source budget.</p>
+  <form class="shiftInputs" onsubmit="event.preventDefault();AnalysisView.run(this)">
+  <label>From → to<select aria-label="From → to" name="pair" onchange="AnalysisView.pair(+this.value)">${options(pairs, choice)}</select></label>
+  <label>Transfer over four weeks (R)<input aria-label="Transfer over four weeks (R)" type="number" name="shift" step="1" min="0" max="${move.upper}" required value="${value}"></label><button class="pink">Compare spend</button></form>
+  <p class="shiftHint">Maximum ${R(move.upper)} within the two channels’ past weekly ranges. Other channels stay fixed.</p></section>` +
+      grid(
+        stat("Current mix", md(total(result.reference)), E(x.unit)) +
+          stat("Proposed mix", md(total(result.test)), E(x.unit)) +
+          stat(
+            "Modelled difference",
+            fmtChange(result.delta),
+            "Four weeks · same spend",
+          ) +
+          stat(
+            "Four-week forecast error",
+            md(gap),
+            "Mean absolute miss over three periods",
+          ),
+      ) +
+      note(warning, "warn") +
+      card(
+        "Four-week media allocation",
+        "Only this comparison changes. The error benchmark averages three four-week periods and is not a confidence interval.",
+        table(
+          ["Channel", "Current", "Proposed", "Change"],
+          channels
+            .map((c, i) => [
+              E(c.name),
+              R(c.weekly * 4),
+              R(result.changed[i] * 4),
+              R((result.changed[i] - c.weekly) * 4),
+            ])
+            .concat([["Total", R(result.total), R(result.total), "R0"]]),
+        ),
+        button("Export comparison", "exportRun()"),
+      )
+    );
+  }
+
+  function analysis(db) {
+    const list = sample ? [ResponseModel.example()] : ResponseModel.markets(db);
+    const market = list.find((m) => m.key === key) || list[0];
+    const header = `<div class="between"><div class="row">${tag(sample ? "Synthetic example · 120 weeks" : "Shared records · revision " + db.version, sample ? "warn" : "ok")}${
+      !sample && market
+        ? sel(
+            "Product and territory",
+            list.map((m) => [m.key, m.product + " · " + m.geo]),
+            market.key,
+            "AnalysisView.market(this.value)",
+          )
+        : ""
+    }</div><div class="row">${button(sample ? "Use shared records" : "Try 120-week example", "toggle()")}${goLink("Manage mix data", "mix")}</div></div>`;
+    if (!market)
+      return (
+        header +
+        card(
+          "Can the weekly data support a change in spend?",
+          "Start with one product and territory.",
+          note(
+            "Add weekly placements and verified outcomes in Mix data. Use the 120-week example to explore a budget transfer without saving records.",
+          ) +
+            '<div class="row gap">' +
+            button("Explore example", "toggle()", "primary") +
+            goLink("Review source connections", "connectors") +
+            "</div>",
+        ) +
+        method()
+      );
+    if (!cache || version !== db.version || key !== market.key) {
+      key = market.key;
+      version = db.version;
+      choice = 0;
+      amount = null;
+      cache = ResponseModel.analyse(market, sample ? "2026-12-22" : today());
+    }
+    const x = cache,
+      v = x.validation;
+    const scope = `<div class="between"><div><h2>${E(market.product)} · ${E(market.geo)}</h2><p class="small">${x.rows.length} closed weeks ${x.rows.length ? "· " + x.rows[0].week + " to " + Measure.offset(x.rows.at(-1).week, 6) : ""} · ${x.names.length} paid channels · ${E(x.unit)}</p></div>${tag(!v ? "More evidence needed" : v.passed ? "Ready for scenario testing" : "Hold spending changes", v?.passed ? "ok" : "warn")}</div>`;
+    const intro =
+      header + scope + x.warnings.map((w) => note(E(w), "warn")).join("");
+    if (!v)
+      return (
+        intro +
+        card(
+          "Resolve these data gaps",
+          "The planner holds back the comparison while the evidence is incomplete.",
+          "<ul>" +
+            x.issues
+              .slice(0, 12)
+              .map((s) => "<li>" + E(s) + "</li>")
+              .join("") +
+            "</ul>" +
+            (x.issues.length > 12
+              ? '<p class="small">Showing 12 of ' +
+                x.issues.length +
+                " issues.</p>"
+              : ""),
+          button("Export issues", "issues()"),
+        ) +
+        method()
+      );
+    report = { market, x };
+    const test = card(
+      "How well did the model predict unseen weeks?",
+      "The final 12 weeks were withheld from fitting and selection. All comparisons use the same outcome definition.",
+      `<div class="metricLine"><span>Media model <b>${pct(v.score)}</b></span><span>Business controls only <b>${pct(v.baseScore)}</b></span><span>Prior four-week average <b>${pct(v.flatScore)}</b></span></div>
+    <p class="small gap">Weighted absolute percentage error · lower is better. The media model uses ${pct(v.decay)} weekly carryover and a half-saturation point of ${v.scale}× each channel’s average active-week spend.</p>` +
+        chart(v.history) +
+        `<details data-section="model-history"><summary>Weekly breakdown</summary>${table(
+          ["Week", "Actual", "Modelled", "Controls only", "Prior average"],
+          v.history.map((r) => [r[0], ...r.slice(1).map(md)]),
+        )}</details>`,
+      button("Export forecast check", "history()"),
+    );
+    return (
+      intro +
+      (v.passed
+        ? scenario(x)
+        : note(
+            "The media model did not clear both accuracy thresholds. Keep the current plan under review and collect more independent variation in spend.",
+            "warn",
+          )) +
+      test +
+      method()
+    );
+  }
+  const prefix = () => (sample ? "Wetility-example-" : "Wetility-");
+  function meta() {
+    return [
+      ["Source", sample ? "Synthetic example" : "Shared revision " + version],
+      ["Product", report.market.product],
+      ["Territory", report.market.geo],
+      ["Outcome", cache.unit],
+      ["Window", cache.rows[0].week, cache.rows.at(-1).week],
+      [
+        "Purpose",
+        "Scenario analysis only. Validate with a controlled experiment.",
+      ],
+    ];
+  }
+  return {
+    analysis,
+    toggle() {
+      sample = !sample;
+      key = "";
+      render();
+    },
+    market(k) {
+      key = k;
+      cache = null;
+      render();
+    },
+    pair(i) {
+      choice = i;
+      amount = null;
+      render();
+    },
+    run(el) {
+      amount = Number(new FormData(el).get("shift"));
+      render();
+    },
+    issues() {
+      csv(prefix() + "model-checks", [
+        ["Issue"],
+        ...cache.issues.map((x) => [x]),
+      ]);
+    },
+    history() {
+      csv(prefix() + "forecast-check", [
+        ...meta(),
+        ["Week", "Actual", "Media model", "Controls only", "Prior average"],
+        ...cache.validation.history,
+      ]);
+    },
+    exportRun() {
+      const x = cache,
+        r = x.compare(choice, amount ?? x.moves[choice].amount);
+      csv(prefix() + "transfer", [
+        ...meta(),
+        ["Validation WAPE", x.validation.score],
+        ["Channel", "Current spend", "Proposed spend"],
+        ...x.channels.map((c, i) => [c.name, c.weekly * 4, r.changed[i] * 4]),
+        ["Week", "Reference outcomes", "Scenario outcomes"],
+        ...r.reference.map((v, i) => [
+          Measure.offset(x.rows.at(-1).week, (i + 1) * 7),
+          v,
+          r.test[i],
+        ]),
+        ["Four-week difference", r.delta],
+      ]);
+    },
+  };
+})();

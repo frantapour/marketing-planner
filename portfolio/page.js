@@ -6,7 +6,9 @@ const css = asset("style.css"),
   model = asset("model.js"),
   screen = asset("screen.js"),
   measure = asset("measurement.js"),
-  studio = asset("studio.js");
+  studio = asset("studio.js"),
+  response = asset("response.js"),
+  analysis = asset("analysis-view.js");
 module.exports = function portfolioPage(preview = false) {
   return `<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,5 +24,5 @@ module.exports = function portfolioPage(preview = false) {
 <div class="small">Portfolio scenarios stay in this tab · Save a backup<br>Creative records are shared. Use test data only.</div></div>
 <div id="body"></div></main><div role="status" id="status"></div>
 <div hidden id="dirty">Inputs changed <button onclick="render()">Update results</button></div>
-<script>${model}</script><script>${measure}</script><script>${studio}</script><script>${screen}</script></body></html>`;
+<script>${model}</script><script>${measure}</script><script>${response}</script><script>${analysis}</script><script>${studio}</script><script>${screen}</script></body></html>`;
 };

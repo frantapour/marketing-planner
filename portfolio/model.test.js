@@ -162,3 +162,4 @@ test("a single product can maximise profitable volume instead of contribution", 
   assert.throws(() => pfSolve({ ...newPeriod(true), mode: "volume" }));
 });
 require("./measurement.test");
+require("./response.test");
