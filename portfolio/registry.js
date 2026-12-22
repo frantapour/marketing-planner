@@ -2,8 +2,16 @@
 const fs = require("node:fs"),
   path = require("node:path");
 const { check, clean, validate, uid, fields } = require("./measurement");
-const { inventory, pull } = require("./providers");
+const { inventory, pull, fromFile } = require("./providers");
 const active = new Set();
+// One report per source, week and scope: a newer one replaces it.
+function store(db, report) {
+  db.reports = db.reports.filter(
+    (r) =>
+      r.id !== report.id || r.week !== report.week || r.scope !== report.scope,
+  );
+  db.reports.unshift(report);
+}
 function registry(dir, env = process.env, request = fetch) {
   const file = dir && path.join(dir, "measurement-v1.json");
   const read = () =>
@@ -82,13 +90,18 @@ function registry(dir, env = process.env, request = fetch) {
           active.delete(input.id);
         }
         if (read().version !== db.version) return conflict();
-        db.reports = db.reports.filter(
-          (r) =>
-            r.id !== report.id ||
-            r.week !== report.week ||
-            r.scope !== report.scope,
+        store(db, report);
+      } else if (action === "load") {
+        check(
+          Array.isArray(input.reports) &&
+            input.reports.length > 0 &&
+            input.reports.length <= 60,
+          "This file is not a set of V5 source reports.",
         );
-        db.reports.unshift(report);
+        for (const report of input.reports
+          .map(fromFile)
+          .sort((a, b) => a.week.localeCompare(b.week)))
+          store(db, report);
       } else {
         check(Object.hasOwn(fields, type), "Unknown record type.");
         if (action === "remove" || action === "update") {

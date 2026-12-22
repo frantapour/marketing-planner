@@ -182,7 +182,7 @@ async function pull(id, week, env = process.env, request = fetch) {
       }
       map.set(key, z);
     }
-    rows = Array.from(map.values());
+    rows = Array.from(map.values()).sort((a, b) => b.spend - a.spend);
     rows.forEach((z) => (z.spend = +z.spend.toFixed(2)));
     scope = network;
   } else if (id === "amplitude") {
@@ -348,4 +348,60 @@ async function pull(id, week, env = process.env, request = fetch) {
     rows,
   };
 }
-module.exports = { pull, inventory };
+// A source report read from a file, for weeks pulled outside this server. Same shape as pull(); unknown fields are dropped.
+function fromFile(x) {
+  const bad = "This file is not a set of V5 source reports.";
+  check(x && typeof x === "object" && Object.hasOwn(spec, x.id), bad);
+  check(
+    typeof x.week === "string" &&
+      monday(x.week) &&
+      offset(x.week, 6) < day(Date.now()),
+    "Each report must cover a completed Monday–Sunday week.",
+  );
+  const text = (v, re = /^[\w .:/·-]{1,200}$/) => {
+    check(typeof v === "string" && re.test(v), bad);
+    return v;
+  };
+  const whole = (n) => {
+    check(Number.isSafeInteger(n) && n >= 0, "Check the report totals.");
+    return n;
+  };
+  const report = {
+    id: x.id,
+    week: x.week,
+    scope: text(x.scope),
+    at: new Date(text(x.at, /^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z$/)).toISOString(),
+    days: [],
+    rows: [],
+    file: true,
+  };
+  if (x.id === "windsor") {
+    const rows = list(x.rows);
+    check(rows.length > 0 && rows.length <= 5000, bad);
+    report.rows = rows.map((r) => {
+      check(
+        r && Number.isFinite(r.spend) && r.spend >= 0 && r.spend < 1e9,
+        "Check the report totals.",
+      );
+      return {
+        key: text(r.key),
+        channel: text(r.channel),
+        placement: r.placement ? text(r.placement) : "",
+        campaign: text(r.campaign),
+        spend: r.spend,
+        impressions: whole(r.impressions),
+        clicks: whole(r.clicks),
+      };
+    });
+    check(new Set(rows.map((r) => r.key)).size === rows.length, bad);
+  } else {
+    const days = list(x.days);
+    check(days.length === 7, bad);
+    report.days = days.map((d, i) => {
+      check(d && d.date === offset(x.week, i), bad);
+      return { date: d.date, count: whole(d.count) };
+    });
+  }
+  return report;
+}
+module.exports = { pull, inventory, fromFile };

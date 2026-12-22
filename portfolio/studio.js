@@ -141,6 +141,8 @@ const Studio = (() => {
         toast(
           payload.action === "sync"
             ? "Report refreshed. Review the scope before linking."
+            : payload.action === "load"
+              ? "Reports loaded. Review the scope before linking."
             : "Shared register updated.",
         );
       }
@@ -459,22 +461,28 @@ const Studio = (() => {
     ].map((r, i) => (i ? r : [...r, "date"]));
   }
   function signalCard() {
-    if (!db.reports.some((r) => r.days.length)) return "";
+    if (!db.reports.length) return "";
     return card(
       "Weekly source totals",
       "Each total covers its source account or configured view. Use it for reconciliation. A person may appear in several systems.",
       table(
         ["Week", "Source", "Measure", "Scope", "Total"],
         db.reports
-          .filter((r) => r.days.length)
-          .slice(0, 24)
-          .map((r) => [
-            r.week,
-            E(r.id),
-            E(db.providers.find((p) => p.id === r.id).measure),
-            E(r.scope) || "Configured view",
-            num(r.days.reduce((sum, d) => sum + d.count, 0)),
-          ]),
+          .slice()
+          .sort((a, b) => b.week.localeCompare(a.week))
+          .slice(0, 25)
+          .map((r) => {
+            const p = db.providers.find((p) => p.id === r.id);
+            return [
+              r.week,
+              E(p.name),
+              E(p.measure),
+              E(r.scope) || "Configured view",
+              r.id === "windsor"
+                ? R(r.rows.reduce((sum, z) => sum + z.spend, 0))
+                : num(r.days.reduce((sum, d) => sum + d.count, 0)),
+            ];
+          }),
       ),
       button("Export daily signals", "signals()"),
     );
@@ -657,7 +665,7 @@ const Studio = (() => {
       .map((p) => {
         const last = db.reports.find((x) => x.id === p.id);
         return `<section class="card"><div class="between"><h2>${E(p.name)}</h2>${tag(p.missing.length ? "Setup needed" : last ? "Report available" : "Ready to test", p.missing.length ? "warn" : "ok")}</div>
-   <p class="gap">${E(p.measure)}</p><p class="small gap">${last ? "Last pull " + E(last.at.slice(0, 16).replace("T", " ")) + " UTC · week " + E(last.week) : "No report yet"}</p>
+   <p class="gap">${E(p.measure)}</p><p class="small gap">${last ? (last.file ? "Loaded from a file · pulled " : "Last pull ") + E(last.at.slice(0, 16).replace("T", " ")) + " UTC · week " + E(last.week) : "No report yet"}</p>
    <details class="gap" data-section="settings-${p.id}"><summary>Server settings</summary><p class="small gap">Configure these variables on the staging service. Keep credentials out of the browser.</p>${p.keys.map((k) => '<div class="var">' + E(k) + " · " + (p.missing.includes(k) ? "missing" : "set") + "</div>").join("")}
    <p class="small gap">${E({ windsor: "Use facebook, google_ads or tiktok and ZAR billing. Verify account currencies before use.", freshsales: "Use a restricted deal view and its numeric ID.", zuper: "Use the region prefix and one job category. Requires GraphQL access.", amplitude: "Optional AMPLITUDE_REGION=EU. Match the project timezone to South Africa.", respond: "Use a test workspace. New contacts are distinct from messages." }[p.id])}</p></details>
    ${db.admin && !p.missing.length ? '<div class="gap">' + button("Pull week", `sync('${p.id}')`, "primary") + "</div>" : ""}</section>`;
@@ -669,7 +677,11 @@ const Studio = (() => {
       const selected = db.providers.find((p) => p.id === report.id),
         choices = db.reports.map((r, i) => [
           i,
-          r.week + " · " + r.id + " " + r.scope,
+          r.week +
+            " · " +
+            db.providers.find((p) => p.id === r.id).name +
+            " · " +
+            r.scope,
         ]);
       const link = (n) =>
         db.edit ? button("Map placement", `map(${n})`, "link") : "View only";
@@ -686,8 +698,8 @@ const Studio = (() => {
           '<p class="gap">' +
           E(selected.measure) +
           " · " +
-          E(report.at) +
-          "</p>" +
+          E(report.at.slice(0, 16).replace("T", " ")) +
+          " UTC</p>" +
           (report.id === "windsor"
             ? table(
                 [
@@ -722,7 +734,7 @@ const Studio = (() => {
                   ];
                 }),
               ) +
-              `<p class="small gap">Showing up to 100 of ${report.rows.length} rows. Verify region, placement and campaign before saving.</p>` +
+              `<p class="small gap">Showing the ${Math.min(100, report.rows.length)} highest-spend rows of ${report.rows.length}. Verify region, placement and campaign before saving.</p>` +
               button("Export all ad rows", "exportAds()")
             : table(
                 ["Day", E(selected.name)],
@@ -740,7 +752,7 @@ const Studio = (() => {
       card(
         "Read-only connections",
         "Choose a completed Monday–Sunday week. Use scoped test credentials. Each pull keeps aggregate results and delivery identifiers. Names, messages and customer records are discarded.",
-        `<label class="weekPick">Reporting week<input type="date" value="${E(reportWeek)}" onchange="Studio.week(this.value)"></label>`,
+        `<label class="weekPick">Reporting week<input type="date" value="${E(reportWeek)}" onchange="Studio.week(this.value)"></label>${db.edit ? '<div class="row gap"><label class="upload">Load reports from a file<input type="file" accept=".json" onchange="Studio.loadReports(this)" hidden></label><span class="small">For weeks already pulled elsewhere, while a source has no key here.</span></div>' : ""}`,
       ) +
       `<div class="studioSources">${configs}</div>` +
       signalCard() +
@@ -881,6 +893,32 @@ const Studio = (() => {
       if (!monday(reportWeek)) return toast("Select a Monday.");
       current = 0;
       request({ action: "sync", id, week: reportWeek });
+    },
+    async loadReports(input) {
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      try {
+        if (file.size > 1800000) throw Error("Select a smaller file.");
+        let reports;
+        try {
+          reports = JSON.parse(await file.text()).reports;
+        } catch {}
+        if (!Array.isArray(reports) || !reports.length)
+          throw Error("This file is not a set of V5 source reports.");
+        if (
+          !confirm(
+            "Load " +
+              reports.length +
+              " source reports for the team? Reports for the same source and week are replaced.",
+          )
+        )
+          return;
+        current = 0;
+        request({ action: "load", reports });
+      } catch (e) {
+        $("studioError").textContent = e.message;
+      }
     },
     selectReport(n) {
       current = n;

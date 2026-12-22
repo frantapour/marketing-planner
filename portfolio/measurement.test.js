@@ -267,12 +267,32 @@ test("shared registry enforces roles, stale write detection, atomic imports and 
   assert.equal((await send({ ...sync, version: 2 })).status, 200);
   const db = await (await send()).json();
   assert.equal(db.reports.length, 1);
+  // Reports from a file: checked, stripped of unknown fields, and one per source and week.
+  role = "editor";
+  const file = { ...db.reports[0], days: db.reports[0].days.map((d, i) => ({ ...d, count: i, name: "x" })), email: "x" };
+  const load = (reports, version = 3) => send({ action: "load", version, reports });
+  for (const wrong of [
+    { ...file, week: "2026-12-08" },
+    { ...file, days: file.days.slice(1) },
+    { ...file, id: "constructor" },
+    { ...file, days: file.days.map((d) => ({ ...d, count: -1 })) },
+    { ...file, scope: "<img>" },
+  ])
+    assert.equal((await load([file, wrong])).status, 400);
+  role = "viewer";
+  assert.equal((await load([file])).status, 403);
+  role = "editor";
+  const after = await (await load([file])).json();
+  assert.equal(after.reports.length, 1);
+  assert.equal(after.reports[0].days[6].count, 6);
+  assert.doesNotMatch(JSON.stringify(after.reports), /email|name/);
+  role = "admin";
   assert.equal(db.placements.length, 1);
   assert.equal(
     (
       await send({
         action: "remove",
-        version: 3,
+        version: 4,
         type: "placements",
         key: uid("placements", p),
       })
