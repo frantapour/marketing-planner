@@ -1,5 +1,6 @@
 "use strict";
 const { pfSolve, v4Check, pretest } = require("./portfolio/model");
+const inputReport = require("./portfolio/readiness");
 const { randomUUID } = require("node:crypto");
 const seed = () => ({
   "initiatives/v5-solar": {
@@ -75,14 +76,18 @@ function validate(month, plan) {
   }
   inspect(plan);
   if (
-    plan.list.some((p) =>
-      p.channels.some((c) =>
-        c.tests?.some((t) => !t.id?.trim() || !pretest(t)),
-      ),
+    plan.list.some(
+      (p) =>
+        p.enabled &&
+        p.channels.some(
+          (c) =>
+            c.enabled && c.tests?.some((t) => !t.id?.trim() || !pretest(t)),
+        ),
     )
   )
     throw Error();
   v4Check({ month, periods: { [month]: plan } });
+  if (!inputReport(plan).complete) throw Error();
   const result = pfSolve(plan);
   if (result.issues.length || !Number.isFinite(result.net)) throw Error();
   return {
@@ -113,6 +118,7 @@ function api({ store, put, json, body }) {
         at: doc.updatedAt,
         by: doc.by,
         mode: plan.mode,
+        illustrative: !!plan.demo,
         links,
         changed: links.some(stale),
       };
@@ -175,6 +181,32 @@ function api({ store, put, json, body }) {
           channel: d.data.ch?.[0] || "",
           init: d.data.init,
         })),
+        tests: rows(prefix)
+          .flatMap(([key, d]) => {
+            const { plan, name } = d.data;
+            return plan.list.flatMap((p) =>
+              p.enabled
+                ? p.channels.flatMap((c) =>
+                    c.enabled
+                      ? (c.tests || [])
+                          .filter((t) => t.id && pretest(t))
+                          .map((t) => ({
+                            key,
+                            name,
+                            product: p.name,
+                            channel: c.channel,
+                            creative: t.id,
+                            version: t.version || "01",
+                            at: d.updatedAt,
+                            score: pretest(t),
+                            demo: !!plan.demo,
+                          }))
+                      : [],
+                  )
+                : [],
+            );
+          })
+          .sort((a, b) => b.at.localeCompare(a.at)),
         scenarios: rows(prefix)
           .map(([key, d]) => snapshot(key, d))
           .sort((a, b) => b.at.localeCompare(a.at)),

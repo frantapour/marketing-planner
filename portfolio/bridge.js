@@ -47,6 +47,7 @@ const Team = (() => {
         p.definition = "";
         p.capacityLabel = "Delivery slots";
       }
+      p.originLosses = e.losses || [];
       p.originId = e.id;
       p.originRev = e.rev;
       p.originBudget = e.total;
@@ -131,15 +132,20 @@ const Team = (() => {
     if (editable) {
       $("teamName").oninput = (e) => {
         name = e.target.value;
+        e.target.setCustomValidity("");
       };
       $("saveCase").onclick = async () => {
-        if (busy) return;
+        if (busy || !Ready.check(true)) return;
         if (!name.trim()) {
+          $("teamName").setCustomValidity(
+            "Enter a scenario name before sharing.",
+          );
+          $("teamName").reportValidity();
           toast("Name this version first.");
           $("teamName").focus();
           return;
         }
-        if (w.issues.length) {
+        if (pfSolve(b).issues.length) {
           toast("Resolve the planning issues first.");
           return;
         }
@@ -148,6 +154,12 @@ const Team = (() => {
           $("saveCase").disabled = true;
           const saved = await api("", { name, month: d.multi.month, plan: b });
           opened = saved;
+          api()
+            .then((fresh) => {
+              catalog = fresh;
+              window.v5Tests = fresh.tests;
+            })
+            .catch(() => {});
           name = "";
           notice =
             "Shared version saved · " +
@@ -169,6 +181,7 @@ const Team = (() => {
     try {
       catalog = await api();
       window.v5Assets = catalog.library;
+      window.v5Tests = catalog.tests;
       if (q.has("case")) {
         const entry = await api("?case=" + encodeURIComponent(q.get("case")));
         opened = entry;
@@ -187,6 +200,14 @@ const Team = (() => {
       }
       render();
       const view = q.get("view");
+      const steps = {
+        overlap: 3,
+        qualification: 4,
+        pretest: 5,
+        offer: 6,
+        journey: 7,
+      };
+      if (Object.hasOwn(steps, view)) pfNav(0, steps[view]);
       if (
         [
           "analysis",

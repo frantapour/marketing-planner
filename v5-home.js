@@ -53,11 +53,33 @@
         media: Math.min(total, media),
         audience: x.audience || "",
         cpl: x.cpl || {},
+        losses: (x.cannib || [])
+          .filter((c) => c.on && +c.pct > 0)
+          .map((c) => ({
+            name: st.inits.get(c.on)?.name || "Unknown initiative",
+            share: +c.pct,
+          })),
       });
     }
     const total = active.reduce((s, r) => s + r.total, 0),
       media = active.reduce((s, r) => s + r.media, 0);
     const cases = catalog?.scenarios || [];
+    const selected = list.filter(
+      (x) => !period || active.some((a) => a.id === x.id),
+    );
+    const audit = selected.map((x) => ({
+      x,
+      missing: checks(x)
+        .filter((c) => !c[1])
+        .map((c) => c[0]),
+    }));
+    const gaps = audit.filter((a) => a.missing.length),
+      count = gaps.reduce((s, a) => s + a.missing.length, 0);
+    const status = selected.length
+      ? `<div role="status" style="padding:12px 15px;border-radius:9px;margin:10px 0;background:${count ? "#fff1dc;color:#793906" : "#ddf4ed;color:#104d43"}"><b>Initiative setup · ${count ? count + " outstanding checks across " + gaps.length + " of " + audit.length + " initiatives" : "All setup checks complete"}</b>
+    ${count ? `<details id="setupGaps" ${root.querySelector("#setupGaps[open]") ? "open" : ""}><summary style="cursor:pointer">Review missing inputs</summary>${gaps.map(({ x, missing }) => `<p><button class="ghost" data-review="1" data-open="${esc(x.id)}">Review ${esc(x.name || "initiative")}</button> ${esc(missing.join(" · "))}</p>`).join("")}</details>` : ""}<div class="note">You can model a draft. Product economics and conversion assumptions are checked separately in the portfolio.</div></div>`
+      : "";
+
     root.innerHTML = `<div class="chead"><h2 style="margin:0">Investment decision</h2>${links}</div>
    ${
      period
@@ -68,9 +90,9 @@
    <div class="note">${active.length} selected initiative${active.length === 1 ? "" : "s"} · Tests the monthly mix without changing the budget. The portfolio uses illustrative rates until you replace them.</div>`
        : '<p class="note">Add an initiative with a monthly budget or target, or open Product portfolio to explore the example.</p>'
    }
-   <p role="alert" id="v5-error" style="color:var(--bad)">${esc(error)}</p>
-   <details ${root.querySelector("details[open]") ? "open" : ""}><summary style="cursor:pointer">Shared investment scenarios (${cases.length})</summary>
-   ${cases.length ? `<div class="scroll"><table><thead><tr><th>Snapshot</th><th>Month</th><th>Total spend</th><th>Net contribution</th><th>Saved by</th><th>Source check</th></tr></thead><tbody>${cases.map((c) => `<tr><td><a href="/portfolio?case=${encodeURIComponent(c.key)}">${esc(c.name)}</a></td><td>${esc(c.month)}</td><td>${RF(c.summary.total)}</td><td>${RF(c.summary.net)}</td><td>${esc(c.by)} · ${esc(c.at.slice(0, 10))}</td><td>${c.changed ? "Recheck changes" : c.links.length ? "Linked" : "Independent"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Use Save shared scenario in the portfolio to keep a version here. Scenarios are proposals, separate from budget approvals.</p>'}
+   ${status}<p role="alert" id="v5-error" style="color:var(--bad)">${esc(error)}</p>
+   <details ${root.querySelector("details:not(#setupGaps)[open]") ? "open" : ""}><summary style="cursor:pointer">Shared investment scenarios (${cases.length})</summary>
+   ${cases.length ? `<div class="scroll"><table><thead><tr><th>Snapshot</th><th>Month</th><th>Total spend</th><th>Net contribution</th><th>Saved by</th><th>Source check</th></tr></thead><tbody>${cases.map((c) => `<tr><td><a href="/portfolio?case=${encodeURIComponent(c.key)}">${esc(c.name)}</a>${c.illustrative ? " · Illustrative" : ""}</td><td>${esc(c.month)}</td><td>${RF(c.summary.total)}</td><td>${RF(c.summary.net)}</td><td>${esc(c.by)} · ${esc(c.at.slice(0, 10))}</td><td>${c.changed ? "Recheck changes" : c.links.length ? "Linked" : "Independent"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Use Save shared scenario in the portfolio to keep a version here. Scenarios are proposals, separate from budget approvals.</p>'}
    <button id="v5-refresh" class="ghost">Refresh scenarios</button></details>`;
   }
   window.v5Refresh = display;
@@ -81,6 +103,15 @@
     }
   });
   root.addEventListener("click", async (e) => {
+    if (e.target.dataset.review) {
+      st.tab = "overview";
+      st.sel = e.target.dataset.open;
+      st.vtab = "initiatives";
+      st.per = null;
+      render();
+      $("editor").scrollIntoView({ block: "start" });
+      return;
+    }
     if (!["v5-model", "v5-refresh"].includes(e.target.id)) return;
     try {
       if (e.target.id === "v5-refresh") {

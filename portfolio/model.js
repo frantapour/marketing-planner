@@ -516,11 +516,11 @@ function solvePlan(b, loss) {
     if (
       !key ||
       seen.has(key) ||
-      !p.unit ||
-      !p.accept ||
-      !p.finish ||
-      !p.capacityLabel ||
-      !p.definition
+      !String(p.unit || "").trim() ||
+      !String(p.accept || "").trim() ||
+      !String(p.finish || "").trim() ||
+      !String(p.capacityLabel || "").trim() ||
+      !String(p.definition || "").trim()
     )
       issues.push(
         id +
@@ -551,6 +551,8 @@ function solvePlan(b, loss) {
       p.maturity > 100
     )
       issues.push(id + " · Verify existing commitments and timing.");
+    if (p.displace && (!ok(p.lostMargin) || !p.lossBasis?.trim()))
+      issues.push(id + " · Check the displacement amount and its source.");
     if (!p.channels.some((c) => c.enabled))
       issues.push(id + " · Include a channel or exclude the product.");
     p.channels.forEach((raw, j) => {
@@ -569,8 +571,8 @@ function solvePlan(b, loss) {
       };
       let c = input;
       if (
-        !c.channel ||
-        !c.route ||
+        !String(c.channel || "").trim() ||
+        !String(c.route || "").trim() ||
         !ok(c.price, 0.01) ||
         !ok(c.volume) ||
         !ok(c.premium) ||
@@ -596,7 +598,9 @@ function solvePlan(b, loss) {
             ((((((1 - c.overlap / 100) * c.q) / 100) * c.s) / 100) * c.f) / 100,
           k = (eventual * p.maturity) / 100,
           lift = (k * c.inc) / 100,
-          margin = lift * (p.value - p.cost) - c.price,
+          margin =
+            lift * (p.value - p.cost - (p.displace ? p.lostMargin : 0)) -
+            c.price,
           reject = !k
             ? "No completions"
             : !lift

@@ -204,11 +204,23 @@ const ResponseModel = (() => {
       });
       if (change < 1e-7) break;
     }
-    const predict = (future) => {
-      let last = stock;
+    const predict = (future, calibration = null) => {
+      let last = stock,
+        anchor = stock;
       return future.map((r) => {
         const x = transform(r, last);
         last = x.memory;
+        if (calibration) {
+          const base = transform(
+            { spend: calibration.reference, controls: r.controls },
+            anchor,
+          );
+          anchor = base.memory;
+          const k = nc + calibration.index;
+          x.features[k] =
+            base.features[k] +
+            calibration.factor * (x.features[k] - base.features[k]);
+        }
         const raw =
           intercept +
           dot(
@@ -281,7 +293,7 @@ const ResponseModel = (() => {
       };
     });
     const forward = channels.map((c) => c.weekly);
-    function run(spend) {
+    function run(spend, calibration = null) {
       const last = rows.at(-1);
       return model.predict(
         Array.from({ length: 4 }, (_, i) => {
@@ -295,6 +307,7 @@ const ResponseModel = (() => {
               .concat(t, Math.sin(angle), Math.cos(angle)),
           };
         }),
+        calibration,
       );
     }
     const reference = run(forward);
@@ -345,7 +358,61 @@ const ResponseModel = (() => {
     };
     // Same four-week flight as the manual comparison. Spend is level by week.
     // Bounds combine the observed range with a user-selected change limit.
-    function optimise(budget, limit = 25) {
+    function optimise(budget, limit = 25, trial = null) {
+      let calibration = null;
+      if (trial) {
+        const { index, control, treatment, lift, source } = trial,
+          c = channels[index];
+        if (
+          !Number.isInteger(index) ||
+          !c ||
+          ![control, treatment, lift].every(Number.isFinite) ||
+          control < c.min * 4 ||
+          treatment > c.max * 4 ||
+          control >= treatment ||
+          lift < 0 ||
+          !source?.trim()
+        )
+          return {
+            error: true,
+            reason:
+              "Choose a channel and source. Use a higher treatment spend, both totals within its historical range, and a non-negative lift. Investigate negative tests before planning.",
+          };
+        const at = (cost) =>
+          run(forward.map((v, j) => (j === index ? cost / 4 : v)));
+        const a = at(control),
+          b = at(treatment),
+          predicted = sum(b) - sum(a);
+        if (
+          predicted < 0.01 ||
+          [...a, ...b].some((x) => x >= rows.at(-1).limit - 1e-6 || x <= 0)
+        )
+          return {
+            error: true,
+            reason:
+              "Test contrast is negligible or capacity limited. Choose a different comparison.",
+          };
+        calibration = {
+          index,
+          reference: forward,
+          predicted,
+          factor: lift / predicted,
+        };
+        const adjusted = (cost) =>
+          run(
+            forward.map((v, j) => (j === index ? cost / 4 : v)),
+            calibration,
+          );
+        if (
+          Math.abs(sum(adjusted(treatment)) - sum(adjusted(control)) - lift) >
+          0.001
+        )
+          return {
+            error: true,
+            reason:
+              "The supplied lift conflicts with capacity or outcome bounds. Check the scope of the test.",
+          };
+      }
       if (
         !Number.isFinite(limit) ||
         limit < 0 ||
@@ -365,7 +432,7 @@ const ResponseModel = (() => {
       if (budget < min - 1e-6 || budget > max + 1e-6)
         return { min, max, error: true };
       const x = forward.slice(),
-        score = (v) => sum(run(v));
+        score = (v) => sum(run(v, calibration));
       let gap = budget / 4 - sum(x);
       const direction = Math.sign(gap);
       const bounds = direction > 0 ? hi : lo,
@@ -417,6 +484,8 @@ const ResponseModel = (() => {
       });
       return {
         detail,
+        calibration,
+        unadjusted: sum(run(x)),
         referenceTotal,
         budget,
         total: best,

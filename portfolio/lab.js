@@ -41,6 +41,7 @@ const Lab = (() => {
     }
     if (type === "tests")
       c.tests = ["A", "B"].map((v, k) => ({
+        version: "01",
         id: demo ? "Example " + v : "",
         brief: "",
         proof: "",
@@ -82,9 +83,31 @@ const Lab = (() => {
         fields(p, [
           N("pool", "Total relevant audience"),
           ["matrix", "Use modelled duplication in allocation", "checkbox"],
+          ["reachSource", "Audience research source and dates"],
         ]) +
           (a
-            ? grid(
+            ? (() => {
+                const net = r.resp,
+                  gross = r.channels.reduce((s, z) => s + z.qty, 0);
+                const loss = r.channels.reduce(
+                  (s, z) => s + (z.spend * z.c.overlap) / 100,
+                  0,
+                );
+                return note(
+                  "At this allocation, " +
+                    md(gross - net) +
+                    " of " +
+                    md(gross) +
+                    " responses duplicate earlier contacts. The cost per distinct response is " +
+                    R(ratio(r.spend, net)) +
+                    " compared with " +
+                    R(ratio(r.spend, gross)) +
+                    " per raw response. " +
+                    R(loss) +
+                    " is associated with duplication. This amount is not necessarily recoverable.",
+                );
+              })() +
+              grid(
                 stat(
                   "Unique reach",
                   num(a.unique),
@@ -195,7 +218,16 @@ const Lab = (() => {
                 "checkbox",
               ],
               ["filter", "Screening message"],
+              ["checkSource", "Funnel evidence and dates"],
+              ["nurture", "Follow-up action with permission"],
+              ["decline", "Alternative for excluded customers"],
             ]) +
+              (c.screening
+                ? ""
+                : note(
+                    "Simulation only. The allocation uses the manual qualification rate until you enable these checks.",
+                    "warn",
+                  )) +
               (validRates
                 ? grid(
                     stat(
@@ -252,6 +284,36 @@ const Lab = (() => {
                   ];
                 }),
               ) +
+              '<details data-section="try-' +
+              j +
+              '"><summary>Test a lead against the five questions</summary><p class="small">Anonymous simulation. A follow-up or a rejection ends the journey. No record is created.</p>' +
+              c.gates
+                .map(
+                  (g, h) =>
+                    "<label>" +
+                    E(g.label) +
+                    '<select data-triage="' +
+                    j +
+                    '" onchange="Lab.triage(' +
+                    j +
+                    ')" ' +
+                    (h ? "disabled" : "") +
+                    ">" +
+                    options(
+                      [
+                        ["", "Await answer"],
+                        ["yes", "Pass"],
+                        ["wait", "Follow up later"],
+                        ["no", "Deselect"],
+                      ],
+                      "",
+                    ) +
+                    "</select></label>",
+                )
+                .join("") +
+              '<p role="status" id="result-' +
+              j +
+              '">Awaiting answers</p></details>' +
               '<p class="small">Pass applies to entrants. Nurture applies to failures at that step. The remaining failures are deselected.</p>',
           );
         })
@@ -348,6 +410,7 @@ const Lab = (() => {
                     "</h3>" +
                     fields(t, [
                       ["id", "Creative ID", "text", "", "list=creativeIds"],
+                      ["version", "Creative version"],
                       A("brief", "Hook, proof and call to action"),
                       ...keys.map(([key, l]) => N(key, l)),
                       N("cost", "Paid pilot spend (R)"),
@@ -369,7 +432,19 @@ const Lab = (() => {
                 ],
               ]) +
               '<p class="small">Leave blank to retain manual cost. A pilot replaces only the base response cost. Enter matched qualification and close rates separately.</p>' +
-              btn("Remove pre-test", "Lab.remove(" + j + ")"),
+              '<div class="row">' +
+              (a && b
+                ? ["A", "B"]
+                    .map((v, k) =>
+                      btn(
+                        "Prepare placement " + v,
+                        "Lab.prepare(" + j + "," + k + ")",
+                      ),
+                    )
+                    .join("")
+                : "") +
+              btn("Remove pre-test", "Lab.remove(" + j + ")") +
+              "</div>",
           );
         })
         .join("")
@@ -377,6 +452,45 @@ const Lab = (() => {
   }
   return {
     configure,
+    triage(j) {
+      const c = current().channels[j];
+      let stop = false,
+        result = "Qualified · send to sales via " + c.route;
+      for (const el of document.querySelectorAll('[data-triage="' + j + '"]')) {
+        el.disabled = stop;
+        if (stop) {
+          el.value = "";
+          continue;
+        }
+        if (el.value !== "yes") {
+          stop = true;
+          result =
+            el.value === "wait"
+              ? "Nurture · " + (c.nurture || "Request permission to follow up")
+              : el.value === "no"
+                ? "Deselect · " + (c.decline || "Stop this offer")
+                : "Awaiting answers";
+        }
+      }
+      $("result-" + j).textContent = result;
+    },
+    async prepare(j, k) {
+      const p = current(),
+        c = p.channels[j],
+        t = c.tests[k];
+      if (!pretest(t) || !t.id?.trim() || !t.version?.trim())
+        return toast("Complete the variant, ID and version first.");
+      await Studio.linkAsset({
+        product: p.name,
+        creative: t.id,
+        version: t.version,
+        channel: c.channel,
+        route: c.route,
+        role: c.role,
+        message: t.brief || c.message || p.promise,
+        campaign: p.name,
+      });
+    },
     remove(j) {
       if (confirm("Remove both variants from this draft?")) {
         const c = current().channels[j];

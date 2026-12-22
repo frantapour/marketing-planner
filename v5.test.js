@@ -231,3 +231,128 @@ test(
     );
   },
 );
+
+const checkInputs = require("./portfolio/readiness");
+const evidence = require("./portfolio/evidence");
+test("readiness identifies the field and route, treats zero as data and omits inactive routes", () => {
+  const b = one(),
+    p = b.list[0],
+    c = p.channels[1];
+  assert.equal(checkInputs(b).complete, true);
+  b.hours = null;
+  c.route = " ";
+  c.overlap = null;
+  assert.deepEqual(
+    checkInputs(b).gaps.map((g) => g.key),
+    ["hours", "route"],
+  );
+  b.hours = 0;
+  c.enabled = false;
+  assert.equal(checkInputs(b).complete, true);
+  b.reserve = b.budget + 1;
+  assert.equal(checkInputs(b).gaps[0].key, "reserve");
+  assert.throws(() => validate("2027-03", b));
+});
+test("checks only active gate, overlap and pilot inputs and prevents an incomplete share", () => {
+  const b = one(),
+    c = b.list[0].channels[0];
+  c.gates = Array.from({ length: 5 }, (_, i) => ({
+    label: "Test " + i,
+    pass: 90,
+    later: i === 4 ? null : 20,
+  }));
+  c.screening = true;
+  c.q = null;
+  assert.equal(checkInputs(b).gaps[0].key, "later");
+  c.gates[4].later = 0;
+  c.tests = [{}, {}];
+  assert.equal(checkInputs(b).canModel, true);
+  assert.equal(checkInputs(b).complete, false);
+  assert.throws(() => validate("2027-03", b));
+  c.useTest = "A";
+  assert.equal(checkInputs(b).canModel, false);
+  assert.ok(checkInputs(b).gaps.some((g) => g.key === "proof"));
+});
+test("checks question totals, offer comparisons and distinct matched cohorts", () => {
+  const b = one(),
+    p = b.list[0];
+  p.offer = {
+    before: 3000,
+    residual: 500,
+    fee: 2000,
+    once: 0,
+    sample: 100,
+    like: 60,
+    reject: 20,
+    source: "Survey 2026",
+    alternative: "Grid",
+  };
+  assert.equal(evidence.customer(p.offer).year, 6000);
+  assert.equal(evidence.customer(p.offer).neutral, 0.2);
+  assert.ok(checkInputs(b).complete);
+  p.offer.reject = 41;
+  assert.equal(checkInputs(b).gaps[0].key, "reject");
+  p.offer.reject = 20;
+  const x = {
+    owner: "Analyst",
+    decision: "Retest",
+    raw: 100,
+    unique: 90,
+    pass: 45,
+    won: 9,
+    done: 8,
+    ref: "A",
+    from: "2024-10-01",
+    to: "2024-12-31",
+    source: "CRM",
+    flight: "F1",
+    spend: 8000,
+  };
+  assert.equal(evidence.journey(x).s, 20);
+  assert.equal(evidence.journey(x).cac, 1000);
+  p.channels.forEach((c) => (c.cohort = { ...x }));
+  assert.equal(checkInputs(b).gaps[0].key, "ref");
+  p.channels[1].cohort.ref = "B";
+  assert.equal(checkInputs(b).complete, true);
+  p.channels[0].cohort.done = 11;
+  assert.equal(checkInputs(b).gaps[0].key, "done");
+});
+test("displaced margin affects allocation and requires a basis", () => {
+  const b = one(),
+    p = b.list[0];
+  assert.ok(pfSolve(b).spend > 0);
+  p.displace = true;
+  p.lostMargin = p.value;
+  assert.equal(checkInputs(b).gaps[0].key, "lossBasis");
+  p.lossBasis = "Counterfactual test";
+  assert.equal(pfSolve(b).spend, 0);
+});
+test("a controlled channel test changes the mix, preserves the baseline and rejects invalid trials", () => {
+  const x = analyse(example(), "2026-12-22");
+  const budget = x.channels.reduce((s, c) => s + c.weekly * 4, 0),
+    raw = x.optimise(budget);
+  const trial = {
+    index: 0,
+    control: 100000,
+    treatment: 160000,
+    lift: 3,
+    source: "Controlled test",
+  };
+  const a = x.optimise(budget, 25, trial);
+  assert.equal(a.referenceTotal, raw.referenceTotal);
+  assert.ok(
+    Math.abs(a.calibration.predicted * a.calibration.factor - 3) < 1e-6,
+  );
+  assert.notEqual(a.detail[0].to, raw.detail[0].to);
+  assert.ok(Math.abs(a.detail.reduce((s, v) => s + v.to, 0) - budget) < 1e-5);
+  assert.deepEqual(x.optimise(budget), raw);
+  for (const change of [
+    { index: 9 },
+    { source: "" },
+    { control: 1 },
+    { treatment: 1000 },
+    { lift: -1 },
+    { lift: 999999 },
+  ])
+    assert.equal(x.optimise(budget, 25, { ...trial, ...change }).error, true);
+});

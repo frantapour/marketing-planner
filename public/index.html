@@ -688,7 +688,7 @@ function checks(x){const rv={...revDef(x),...(x.rev||{})};return[
  ['Quantity target set',+x.target>0,'overview','e-target'],
  ['ARPU or price set',+rv.price>0||!!(x.arpuShape&&Object.values(x.arpuShape).some(v=>+v>0)),'revenue','r-price'],
  ['Gates and KPIs reviewed',!!x.gates&&x.gates.some(G=>(G.kpis||[]).some(k=>k.k&&k.t)),'gates','']]}
-function health(x){const c=checks(x),n=c.filter(z=>z[1]).length;if(x.status==='Agreed')return{l:'Agreed',c:'ok',n,t:c.length};if(n===c.length)return{l:'Ready for review',c:'ok',n,t:c.length};if(c.slice(0,4).every(z=>z[1]))return{l:'Topline done',c:'mid',n,t:c.length};return{l:'Setting up '+n+'/'+c.length,c:'low',n,t:c.length}}
+function health(x){const c=checks(x),n=c.filter(z=>z[1]).length;if(x.status==='Agreed')return{l:n===c.length?'Agreed':'Agreed · '+(c.length-n)+' checks outstanding',c:n===c.length?'ok':'mid',n,t:c.length};if(n===c.length)return{l:'Ready for review',c:'ok',n,t:c.length};if(c.slice(0,4).every(z=>z[1]))return{l:'Topline done',c:'mid',n,t:c.length};return{l:'Setting up '+n+'/'+c.length,c:'low',n,t:c.length}}
 const badge=x=>{const h=health(x);return'<span class="badge '+h.c+'">'+esc(h.l)+'</span>'};
 const TABS=[['overview','Overview'],['audience','Target audience'],['plan','Budget'],['revenue','Acquisition funnel'],['gates','Gates'],['work','Content and martech'],['advanced','Advanced']];
 function capsHTML(){const base=[...st.inits.values()].filter(x=>!x.hidden).map(viewOf),cp=compute(base,'quarter'),caps=st.caps||{};if(!cp.pers.length)return'';

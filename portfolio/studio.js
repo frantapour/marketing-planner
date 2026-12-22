@@ -231,7 +231,7 @@ const Studio = (() => {
       type === "placements"
         ? "One flight, one territory, one Monday–Sunday reporting week. Record weekly delivery only. Use a separate flight ID for each placement."
         : "Count distinct completed customer outcomes once per product, territory and week. Confirm full coverage only when missing media really means zero.",
-      `<form id="recordForm" onsubmit="event.preventDefault();Studio.submit(this)"><div class="studioFields">${inputs}</div><p class="small gap">* Required. Enter only aggregate test data. Omit customer details, links containing keys and free-text customer messages.</p><div class="row gap"><button class="primary">Save ${labelType(type)}</button>${button("Cancel", "cancel()")}${index >= 0 && db.admin ? button("Remove record", "remove()", "link") : ""}</div><p id="recordError" role="alert"></p></form>`,
+      `<form data-kind="${type}" id="recordForm" onsubmit="event.preventDefault();Studio.submit(this)"><div id="formReadiness" class="readiness"></div><div class="studioFields">${inputs}</div><p class="small gap">* Required. Enter only aggregate test data. Omit customer details, links containing keys and free-text customer messages.</p><div class="row gap"><button class="primary">Save ${labelType(type)}</button>${button("Cancel", "cancel()")}${index >= 0 && db.admin ? button("Remove record", "remove()", "link") : ""}</div><p id="recordError" role="alert"></p></form>`,
     );
   }
   function subset() {
@@ -480,6 +480,57 @@ const Studio = (() => {
     );
   }
 
+  function testLinks(rows) {
+    if (demo) return "";
+    const matches = [];
+    const key = (r) =>
+      JSON.stringify(
+        [r.product, r.channel, r.creative, r.version].map((t) =>
+          String(t).toLowerCase().trim(),
+        ),
+      );
+    const byKey = new Map();
+    for (const t of window.v5Tests || [])
+      if (!byKey.has(key(t))) byKey.set(key(t), t);
+    for (const r of rows) {
+      const t = byKey.get(key(r));
+      if (!t) continue;
+      const pair = (x, y) =>
+        pct(x) + " / " + (Number.isFinite(y) ? pct(y / 100) : "—");
+      matches.push([
+        E(r.flight) + " · " + E(r.week),
+        E(t.creative) + " v" + E(t.version),
+        '<a href="/portfolio?case=' +
+          encodeURIComponent(t.key) +
+          '">' +
+          E(t.name) +
+          "</a>" +
+          (t.demo ? " · Example" : ""),
+        pair(t.score.brand, r.recall),
+        pair(t.score.usp, r.understanding),
+        pair(t.score.trust, r.credibility),
+        pct(t.score.fit),
+      ]);
+    }
+    return matches.length
+      ? card(
+          "Pre-test versus placement",
+          "Latest shared pre-test for the same product, channel, creative and version. Each pair shows research / observed delivery. Compare only equivalent survey questions and populations.",
+          table(
+            [
+              "Flight",
+              "Creative",
+              "Scenario",
+              "Recall",
+              "Understanding",
+              "Trust",
+              "Qualified in test",
+            ],
+            matches,
+          ),
+        )
+      : "";
+  }
   function creatives() {
     const head = top();
     if (!db || form) return head + (form ? editor() : "");
@@ -508,6 +559,7 @@ const Studio = (() => {
             "One row per flight and week",
           ),
       ) +
+      testLinks(rows) +
       spendChart(rows) +
       card(
         "Creative performance",
@@ -726,9 +778,12 @@ const Studio = (() => {
       demo = !demo;
       render();
     },
-    async linkAsset(initial){
-      demo=false;reset();if(!db)await request();nav("creatives");
-      if(db?.edit) start("placements",-1,initial);
+    async linkAsset(initial) {
+      demo = false;
+      reset();
+      if (!db) await request();
+      nav("creatives");
+      if (db?.edit) start("placements", -1, initial);
       else toast("Editor access is required to add a placement.");
     },
     shared() {

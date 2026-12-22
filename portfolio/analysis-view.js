@@ -95,22 +95,53 @@ const AnalysisView = (() => {
 
   let mixBudget = null,
     guard = 25,
+    trial = null,
     lastMix;
   function mixModel(x) {
     const base = total(x.channels.map((c) => c.weekly * 4));
     const budget = mixBudget ?? base;
-    const out = (lastMix = x.optimise(budget, guard));
+    const out = (lastMix = x.optimise(budget, guard, trial));
     const form = `<form class="row" onsubmit="event.preventDefault();AnalysisView.fitMix(this)">
     <label>Four-week budget (R)<input type="number" name="budget" min="0" step="any" required value="${budget}"></label>
     <label>Max change per channel (%)<input type="number" name="guard" min="0" max="100" step="any" required value="${guard}"></label>
     <button class="primary">Optimise all channels</button></form>`;
+    const experiment =
+      `<details data-section="mmm-test"><summary>Calibrate one channel with a controlled lift test</summary>
+    <p class="small">Use a matched four-week experiment for this product, market and outcome. Normalise control and treatment to the same audience size and use the same spend basis. Only the selected channel’s response slope changes around the current mix. This sensitivity test does not revalidate the historical fit.</p>
+    <form class="fields" onsubmit="event.preventDefault();AnalysisView.trial(this)">
+    <label>Test channel<select name="idx">${options(
+      x.channels.map((c, i) => [
+        i,
+        c.name + " · " + R(4 * c.min) + " to " + R(4 * c.max),
+      ]),
+      trial?.index ?? 0,
+    )}</select></label>
+    <label>Control spend (R)<input name="control" type="number" required min="0" step="any" value="${trial?.control ?? ""}"></label>
+    <label>Treatment spend (R)<input name="treatment" type="number" required min="0" step="any" value="${trial?.treatment ?? ""}"></label>
+    <label>Measured additional outcomes<input name="lift" type="number" required step="any" value="${trial?.lift ?? ""}"></label>
+    <label>Study reference and dates<input name="source" required maxlength="160" value="${E(trial?.source)}"></label>
+    <div class="row"><button class="primary">Apply test</button>${button("Clear calibration", "clearTrial()")}</div></form></details>` +
+      (out.calibration
+        ? note(
+            "Calibrated " +
+              E(x.channels[trial.index].name) +
+              " · " +
+              out.calibration.factor.toFixed(2) +
+              "× response. Same proposed spend without calibration forecasts " +
+              md(out.unadjusted) +
+              " outcomes. Historical errors apply to the original model only.",
+          )
+        : trial
+          ? ""
+          : note("Historical fit only. No controlled test applied."));
     const message = out.error
       ? note(
-          "Choose a total from " +
-            R(Math.ceil(out.min)) +
-            " to " +
-            R(Math.floor(out.max)) +
-            " given these limits, or widen the change limit.",
+          out.reason ||
+            "Choose a total from " +
+              R(Math.ceil(out.min)) +
+              " to " +
+              R(Math.floor(out.max)) +
+              " given these limits, or widen the change limit.",
           "warn",
         )
       : grid(
@@ -165,7 +196,7 @@ const AnalysisView = (() => {
     return card(
       "Marketing mix modelling · four-week allocation",
       "Compare all channels for one market. The search moves spend between channels within the observed ranges and your change limit. It aims to maximise predicted completions with a fixed spend. Check profit and sales capacity in Product portfolio before committing.",
-      form + message,
+      form + experiment + message,
     );
   }
   function analysis(db) {
@@ -186,7 +217,7 @@ const AnalysisView = (() => {
         header +
         card(
           "Can the weekly data support a change in spend?",
-          "Start with one product and territory.",
+          "Required inputs missing · Enter closed weeks for one product and territory, two or more channels and the business controls. The model requires at least 104 complete weeks.",
           note(
             "Add weekly placements and verified outcomes in Mix data. Use the 120-week example to explore a budget transfer without saving records.",
           ) +
@@ -199,6 +230,7 @@ const AnalysisView = (() => {
       );
     if (!cache || version !== db.version || key !== market.key) {
       mixBudget = null;
+      trial = null;
       guard = 25;
       key = market.key;
       version = db.version;
@@ -215,7 +247,7 @@ const AnalysisView = (() => {
       return (
         intro +
         card(
-          "Resolve these data gaps",
+          "Resolve " + x.issues.length + " data checks",
           "The planner holds back the comparison while the evidence is incomplete.",
           "<ul>" +
             x.issues
@@ -273,6 +305,21 @@ const AnalysisView = (() => {
   }
   return {
     analysis,
+    trial(form) {
+      const a = new FormData(form);
+      trial = {
+        index: +a.get("idx"),
+        control: +a.get("control"),
+        treatment: +a.get("treatment"),
+        lift: +a.get("lift"),
+        source: a.get("source").trim(),
+      };
+      render();
+    },
+    clearTrial() {
+      trial = null;
+      render();
+    },
     fitMix(form) {
       const fields = new FormData(form);
       mixBudget = Number(fields.get("budget"));
@@ -284,6 +331,21 @@ const AnalysisView = (() => {
       csv(prefix() + "mix-test", [
         ...meta(),
         ["Max movement %", guard],
+        ...(trial
+          ? [
+              ["Experiment", trial.source],
+              ["Channel", cache.channels[trial.index].name],
+              ["Control", trial.control, "Treatment", trial.treatment],
+              [
+                "Measured lift",
+                trial.lift,
+                "Model lift",
+                lastMix.calibration.predicted,
+              ],
+              ["Response multiplier", lastMix.calibration.factor],
+              ["Unadjusted at proposed spend", lastMix.unadjusted],
+            ]
+          : [["No controlled test supplied"]]),
         ["Current forecast", lastMix.referenceTotal],
         ["Proposed forecast", lastMix.total],
         ["Typical 4-week miss", cache.validation.blockError],

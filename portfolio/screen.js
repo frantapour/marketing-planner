@@ -143,7 +143,8 @@ function pfNav(i = 0, k = 0) {
 }
 function pfGo(m) {
   if (Object.hasOwn(d.multi.periods, m)) {
-    window.v5Clear?.();d.multi.month = m;
+    window.v5Clear?.();
+    d.multi.month = m;
     pIndex = pStep = 0;
     store();
     nav("multi");
@@ -157,7 +158,10 @@ function pfNew(clone) {
   let b = clone ? structuredClone(multiState()) : newPeriod(false);
   delete b.trial;
   b.baseline = null;
-  b.list.forEach(p=>{p.actual={}; for(const k of Object.keys(p))if(k.startsWith("origin"))delete p[k]});
+  b.list.forEach((p) => {
+    p.actual = {};
+    for (const k of Object.keys(p)) if (k.startsWith("origin")) delete p[k];
+  });
   d.multi.periods[m] = b;
   pfGo(m);
   store("New portfolio month " + m);
@@ -236,7 +240,12 @@ function oneProductCard(b) {
   const cost = p.goal > 0 ? pfSolve({ ...input, mode: "target" }) : null;
   const funded = best.all[0];
   let title = `<div class="between gap"><div class="row">${sel("Compare one product", choices, comparisonIndex, "comparisonIndex=Number(this.value);render()")}${btn("Edit target & channels", "pfNav(" + comparisonIndex + ")", "", "link")}</div><b>${unit} · target ${num(p.goal)}</b></div>`;
-  if(best.issues.length||cost?.issues.length)return card("Compare one product","",title+note(E((best.issues[0]||cost.issues[0])),"warn"));
+  if (best.issues.length || cost?.issues.length)
+    return card(
+      "Compare one product",
+      "",
+      title + note(E(best.issues[0] || cost.issues[0]), "warn"),
+    );
   let rows = [
     [
       "Maximise volume",
@@ -294,7 +303,12 @@ function oneProductCard(b) {
     if (achieved) {
       const spend = best.spend - cost.spend,
         gain = funded.out - row.out;
-      const test = Measure.marginal(spend, gain, p.limit, p.value - p.cost);
+      const test = Measure.marginal(
+        spend,
+        gain,
+        p.limit,
+        p.value - p.cost - (p.displace ? p.lostMargin : 0),
+      );
       if (test)
         info += note(
           "The next " +
@@ -355,7 +369,7 @@ function multi() {
     pfTop(b) +
     `<section class="pfHero"><div class="between"><div><div class="pfo">MONTHLY INVESTMENT</div><h2>${t ? "What will our targets cost?" : "Where should we invest?"}</h2></div>${seg(["Maximise contribution", "Cost my targets"], +t, (i) => 'multiState().mode="' + (i ? "target" : "value") + '";save()')}</div>
  <p>${t ? "Find the least media spend that delivers all targets. Budget is a reference. If constrained, meet the same maximum share of each target." : "Allocate for the highest expected incremental contribution after costs. Product targets are reference points."}</p>
- <div class="pfControls">${field(b, "budget", t ? "Reference budget (R)" : "Monthly budget (R)", "number") + field(b, "reserve", "Committed non-media (R)", "number") + field(b, "hours", "Available sales hours", "number") + btn(t ? "Cost targets" : "Optimise mix", "render()", "chart-no-axes-combined", "pink")}</div></section>`;
+ <div class="pfControls">${field(b, "budget", t ? "Reference budget (R)" : "Monthly budget (R)", "number") + field(b, "reserve", "Committed non-media (R)", "number") + field(b, "hours", "Available sales hours", "number") + btn(t ? "Cost targets" : "Optimise mix", "render();Ready.check()", "chart-no-axes-combined", "pink")}</div></section>`;
   if (!w.issues.length) {
     let used = w.spend + b.reserve;
     s += grid(
@@ -484,7 +498,8 @@ function pfCAdd() {
 function pfDrop(j) {
   let p = multiState().list[pIndex];
   if (p.channels.length > 1 && confirm("Remove this channel?")) {
-    p.channels.splice(j, 1);p.channels.forEach(c=>c.pairs?.splice(j,1));
+    p.channels.splice(j, 1);
+    p.channels.forEach((c) => c.pairs?.splice(j, 1));
     save();
   }
 }
@@ -528,7 +543,7 @@ function pfFunnel(p, r, ready) {
           c,
           j,
         ) => `<section class="card pfRoute"><div class="between"><h2>${j + 1} · ${E(c.channel || "New channel")}</h2><div class="row">${field(c, "enabled", "Include route", "checkbox")}${p.channels.length > 1 ? btn("Remove", "pfDrop(" + j + ")", "x") : ""}</div></div>
- <div class="gap">${fields(c, [["channel", "Media source"], ["route", "Single destination"], ["role", "Role in the journey"], N("price", c.useTest?"Manual cost · inactive":"Cost per response (R)"), N("volume", "Maximum paid responses"), P("base", "Volume at base price"), N("premium", "Price increase beyond base (%)"), P("overlap", p.matrix?"Manual duplicates · inactive":"Duplicate responses"), P("q", c.screening?"Manual qualification · inactive":"Unique to qualified"), P("s", "Qualified → " + p.accept), P("f", p.accept + " → " + p.finish), P("inc", "Incremental share of outcomes"), ["filter", "Screening message"], ["message", "Channel copy & next step"]])}</div>
+ <div class="gap">${fields(c, [["channel", "Media source"], ["route", "Single destination"], ["role", "Role in the journey"], N("price", c.useTest ? "Manual cost · inactive" : "Cost per response (R)"), N("volume", "Maximum paid responses"), P("base", "Volume at base price"), N("premium", "Price increase beyond base (%)"), P("overlap", p.matrix ? "Manual duplicates · inactive" : "Duplicate responses"), P("q", c.screening ? "Manual qualification · inactive" : "Unique to qualified"), P("s", "Qualified → " + p.accept), P("f", p.accept + " → " + p.finish), P("inc", "Incremental share of outcomes"), ["filter", "Screening message"], ["message", "Channel copy & next step"]])}</div>
  <p class="small gap">Use response cost and conversion rates with the screening message in place. Incremental share is the portion that would not occur without this campaign.</p></section>`,
       )
       .join("")
@@ -557,7 +572,7 @@ function product() {
       b.list.map((a, i) => [i, a.name || "Unnamed product"]),
       pIndex,
       "pfNav(this.value,pStep)",
-    )}${field(p, "enabled", "Include product", "checkbox")}</div>${seg(["Offer & targets", "Channels & funnel", "Audience & message","Duplication","Qualification","Pre-test"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
+    )}${field(p, "enabled", "Include product", "checkbox")}</div>${seg(["Offer & targets", "Channels & funnel", "Audience & message", "Duplication", "Qualification", "Pre-test", "Offer evaluation", "Journey & learning"], pStep, (k) => "pfNav(pIndex," + k + ")")}</div>`;
   s += ready
     ? grid(
         stat("Recommended media", R(r.spend), E(p.name)) +
@@ -607,12 +622,14 @@ function product() {
         ]) +
           note(
             "Unit contribution before marketing · <b>" +
-              R(delta(p.value, p.cost)) +
+              R(delta(p.value, p.cost + (p.displace ? p.lostMargin : 0))) +
               "</b>. For rewards use the extra margin generated by a transacting member, less redemption and servicing costs. For plans allow for expected claims and visits.",
           ),
       );
   else if (pStep === 1) s += pfFunnel(p, r, ready);
-  else if(pStep>=3)s+=Lab.show(p,r,ready,pStep);
+  else if (pStep === 6) s += Evidence.offer(p, r, ready);
+  else if (pStep === 7) s += Evidence.learn(p, r, ready);
+  else if (pStep >= 3) s += Lab.show(p, r, ready, pStep);
   else
     s +=
       card(
@@ -642,12 +659,13 @@ function product() {
       );
   return (
     s +
-    `<div class="between"><div>${b.baseline ? "" : btn("Remove product", "pfRemove()", "x")}</div><div class="row">${btn("Recalculate", "render()", "chart-no-axes-combined") + btn(pStep === 5 ? "Return to allocation" : "Continue", pStep === 5 ? "nav('multi')" : "pfNav(pIndex," + (pStep + 1) + ")", "arrow-right", "primary")}</div></div>` +
+    `<div class="between"><div>${b.baseline ? "" : btn("Remove product", "pfRemove()", "x")}</div><div class="row">${btn("Recalculate", "render();Ready.check()", "chart-no-axes-combined") + btn(pStep === 7 ? "Return to allocation" : "Continue", pStep === 7 ? "nav('multi')" : "pfNav(pIndex," + (pStep + 1) + ")", "arrow-right", "primary")}</div></div>` +
     pfMethod()
   );
 }
 
 function pfPin() {
+  if (!Ready.check()) return;
   let b = multiState(),
     w = pfSolve(b);
   if (w.issues.length) {
@@ -783,6 +801,7 @@ function tracking() {
   );
 }
 function pfCsv() {
+  if (!Ready.check()) return;
   let b = multiState(),
     w = pfSolve(b);
   if (w.issues.length) {
@@ -932,8 +951,14 @@ function pfCsv() {
 let d = {},
   page = "multi",
   timer;
-const teamRoot=$("team"),params5=new URLSearchParams(location.search);
-const cache = teamRoot?"wetility.v5."+teamRoot.dataset.account+"."+(params5.get("import")||params5.get("case")||"draft"):"wetility.pilot.v4.1";
+const teamRoot = $("team"),
+  params5 = new URLSearchParams(location.search);
+const cache = teamRoot
+  ? "wetility.v5." +
+    teamRoot.dataset.account +
+    "." +
+    (params5.get("import") || params5.get("case") || "draft")
+  : "wetility.pilot.v4.1";
 function toast(msg) {
   $("status").textContent = msg;
   clearTimeout(timer);
@@ -1017,6 +1042,7 @@ function render() {
         [...r.cells].forEach((c, k) => (c.dataset.title = names[k])),
       );
   }
+  Ready.show();
   for (const el of document.querySelectorAll("input[type=number][data-f]")) {
     const [, k] = bindings[el.dataset.f];
     if (
@@ -1147,10 +1173,7 @@ document.addEventListener("input", (e) => {
 document.addEventListener("change", (e) => {
   const el = e.target;
   if (!el.hasAttribute("data-f")) return;
-  if (!el.checkValidity()) {
-    el.reportValidity();
-    return;
-  }
+  if (!el.checkValidity()) el.reportValidity();
   let [o, k] = bindings[el.dataset.f];
   o[k] =
     el.type === "checkbox"
@@ -1162,12 +1185,18 @@ document.addEventListener("change", (e) => {
         : el.value.trim();
   store();
   if (el.type === "checkbox" || el.tagName === "SELECT") render();
+  else Ready.show();
 });
 document.addEventListener(
   "click",
   (e) => {
     let el = document.querySelector("[data-f]:invalid");
-    if (el && e.target.closest("button") && e.target.id !== "reset") {
+    if (
+      el &&
+      e.target.closest("button") &&
+      e.target.id !== "reset" &&
+      !e.target.closest("#inputStatus")
+    ) {
       e.preventDefault();
       e.stopImmediatePropagation();
       el.reportValidity();
@@ -1181,6 +1210,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     let [o, k] = bindings[el.dataset.f];
     el.value = o[k] ?? "";
+    Ready.show();
     return;
   }
   if (e.key === "Enter" && el.tagName === "INPUT" && el.checkValidity()) {
@@ -1209,6 +1239,7 @@ function loadPilot(obj) {
       p.maturity ??= 100;
       p.booked ??= 0;
       for (let c of p.channels) {
+        c.tests?.forEach((t) => (t.version ??= "01"));
         c.base ??= 100;
         c.premium ??= 0;
       }
@@ -1231,7 +1262,8 @@ $("restore").onchange = async (e) => {
     });
     if (!confirm("Replace this tab’s portfolio with the selected backup?"))
       return;
-    loadPilot(obj);window.v5Clear?.();
+    loadPilot(obj);
+    window.v5Clear?.();
     store();
     nav("multi");
     toast("Portfolio restored");
@@ -1241,7 +1273,8 @@ $("restore").onchange = async (e) => {
 };
 $("reset").onclick = () => {
   if (confirm("Replace the entire staging session with illustrative inputs?")) {
-    window.v5Clear?.();d = {};
+    window.v5Clear?.();
+    d = {};
     multiState();
     pIndex = pStep = 0;
     store();
