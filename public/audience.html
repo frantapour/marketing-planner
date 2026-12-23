@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audience insights · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
+<style>
+/* Audience insights only. Shared styles are in ui/app.css. */
+:root{--c1:light-dark(#067fa3,#2f9fc0);--c2:light-dark(#e0186a,#e0186a);--c3:light-dark(#c98500,#c98500);--c0:light-dark(#8fa3ad,#7b929e)}
+.soft{color:var(--soft)}.small{font-size:13px}
+#msg{margin-bottom:10px}#preview{margin-bottom:14px}
+#cover{font-size:14px;color:var(--soft);margin-bottom:14px;max-width:62rem}
+#view{display:grid;gap:14px}
+#view .card>h2{margin-bottom:4px}#view .card>p{font-size:14px;color:var(--soft);max-width:52rem}
+.read{margin-top:8px;font-weight:600;font-size:15px!important;color:var(--ink)!important}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile b{display:block;font:600 28px/1.2 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:2px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px;align-items:start}
+.todo{list-style:none;margin:8px 0 0;padding:0}.todo li{padding:10px 0;border-top:1px solid var(--line)}.todo b{display:block}
+.scroll{overflow-x:auto;margin-top:12px}.scroll table{min-width:640px}.scroll .thin{min-width:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody th{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
+.few td,.few th{color:var(--soft)}.few .fill{opacity:.4}
+.bars{width:42%;min-width:240px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+.fill{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--c0);min-width:1px}.fill.r{background:var(--c1)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--soft);margin-top:12px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c0)}
+.sw.a,.stack .a{background:var(--c1)}.stack .a{color:light-dark(#fff,#06222e)}.sw.b,.stack .b{background:var(--c2)}.stack .b{color:#fff}td:has(>.stack){width:68%}.sw.c,.stack .c{background:var(--c3)}
+.stack{display:flex;gap:2px;height:24px;min-width:260px}.stack span{background:var(--c0);border-radius:4px;color:#06222e;font-size:12px;font-weight:600;line-height:24px;padding-left:6px;overflow:hidden}
+.heat td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--panel);border-radius:6px}.heat thead th{text-align:center}.heat thead th:first-child{text-align:left}.heat td.no{color:var(--soft);background:var(--tint)}
+.chead{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:start}.chead>div{flex:1 1 320px}.chead label{display:grid;gap:4px}
+.map{margin-top:12px}.map svg{display:block;width:100%;height:auto}.map text{fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;font:13px Inter,system-ui,sans-serif}.map .ax{fill:var(--soft)}.map .us{font-weight:600}
+.map .pt{stroke:var(--panel);stroke-width:2}.map .Ours{fill:var(--c1)}.map .Competitor{fill:var(--c0)}.map .Other{fill:var(--panel);stroke:var(--c0)}
+.map .zone{fill:color-mix(in srgb,var(--c1) 12%,transparent);stroke:var(--c1);stroke-dasharray:6 4}.map .grid{stroke:var(--line);fill:none}.map .lead{stroke:var(--soft)}
+.sw.o{background:var(--panel);border:2px solid var(--c0)}.sw{box-sizing:border-box}
+details{margin-top:12px}details table{margin-top:8px}details ul{padding-left:18px;font-size:14px}
+.empty{text-align:center;padding:48px 16px}.empty p{margin:8px auto 0!important}
+.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--hot);border-radius:6px;background:var(--hot);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.btnlike:focus-within{outline:3px solid var(--hot);outline-offset:2px}.btnlike input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bars{min-width:170px}.scroll table{min-width:560px}}
+</style>
+</head>
+<body>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1 tabindex="-1">Audience insights</h1><p>Who becomes a customer, where they are and who passes credit. Use it to choose who to target and where to spend.</p></div>
+<div class="actions"><label class="btnlike" id="load" hidden>Load from Excel<input type="file" id="loadf" accept=".xlsx"></label></div></div>
+<p class="msg" id="msg" role="status"></p>
+<div class="card" id="preview" hidden></div>
+<div id="page" hidden>
+<div class="toolbar" id="filters"><div class="seg" role="group" aria-label="Brand" id="brands"></div><div class="seg" role="group" aria-label="Dates" id="periods"></div></div>
+<div class="tabs" id="tabs" role="group" aria-label="Insights"></div>
+<p id="cover"></p>
+</div>
+<div id="view"></div>
+</main>
+<script>
+'use strict';
+/*XLSX_READ*/
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DOC='settings/insights',FEW=30,ENOUGH=100;
+const SHEETS=['Notes','Age','Province','Town','Age x Province','Ads+funnel by age','Ads+funnel by province','Credit results','Lead quality','Home demand','Takeaways','Brand positions','Maps','Map points'];
+const TABS=[['summary','Summary'],['age','Age'],['area','Area'],['credit','Credit'],['positioning','Positioning']];
+const STEPS=[['leads','Leads'],['sql','SQLs'],['signed','Signed'],['approved','Credit approved'],['installed','Installed']];
+const st={role:'viewer',d:null,rev:0,brand:'',period:'',tab:'summary',step:'',heat:'signed',allTowns:false};
+{const t=new URLSearchParams(location.search).get('tab');if(TABS.some(x=>x[0]===t))st.tab=t}
+const WORD={leads:'leads',sql:'SQLs',signed:'signed customers',approved:'credit approvals',installed:'installs'};
+const num=n=>Math.round(n).toLocaleString('en-ZA'),share=(a,b)=>b?100*a/b:0,pct=n=>(n>0&&n<1?'under 1':Math.round(n))+'%';
+const uniq=a=>[...new Set(a)],stepName=k=>STEPS.find(s=>s[0]===k)[1],known=x=>!/^(unknown|not known|)$/i.test(x);
+const periodName=p=>/^all$/i.test(p)?'Whole period':p;
+function msg(t,c){$('msg').textContent=t||'';$('msg').className='msg'+(c?' '+c:'')}
+async function api(path,o={}){const r=await fetch(path,{cache:'no-store',...o});if(r.status===401)throw Error('You are signed out. Reload to sign in.');const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Something went wrong ('+r.status+').');return j}
+const send=(path,data)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+async function pull(){const j=await api('/api/doc/'+DOC);const same=j.rev===st.rev;st.d=j.data||null;st.rev=j.rev;return !same}
+
+// ---------- figures ----------
+const mine=list=>(st.d[list]||[]).filter(r=>r.brand===st.brand&&r.period===st.period);
+// The ad platforms report 55 and older as one band, so leads are added up the same way.
+const band=a=>/^(55-64|65\+)$/.test(a)?'55+':a;
+const sum=(rows,k)=>rows.reduce((n,r)=>n+(r[k]||0),0);
+const add=rows=>Object.fromEntries(STEPS.map(([k])=>[k,sum(rows,k)]));
+// One row per age band or area: leads at each step and ad spend. Groups the ads or leads do not know are left out.
+function groups(by){const L=mine(by),A=mine(by==='age'?'adsAge':'adsArea'),name=r=>by==='age'?band(r.age):r.area;
+ const names=uniq([...L,...A].map(name)).filter(known);
+ const g=names.map(n=>({name:n,...add(L.filter(r=>name(r)===n)),spend:sum(A.filter(r=>name(r)===n),'spend')}));
+ return by==='age'?g.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})):g.sort((a,b)=>b.leads-a.leads)}
+const coverage=by=>{const L=mine(by),k=by==='age'?'age':'area';return share(sum(L.filter(r=>known(r[k])),'leads'),sum(L,'leads'))};
+// Compare spend with installs when there are enough of them, else with the last step that has enough.
+function stepFor(g){if(st.step)return st.step;return[...STEPS].reverse().find(([k])=>sum(g,k)>=ENOUGH)?.[0]||'leads'}
+
+// ---------- pieces ----------
+const card=(h,inner)=>'<section class="card"><h2>'+h+'</h2>'+inner+'</section>';
+const options=(list,v)=>list.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('');
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+function takeaways(topic){const t=(st.d.takeaways||[]).filter(x=>(x.brand===st.brand||/^both$/i.test(x.brand))&&(!topic||x.topic===topic));return t}
+const todo=t=>'<ul class="todo">'+t.map(x=>'<li><b>'+esc(x.finding)+'</b>'+esc(x.action)+'</li>').join('')+'</ul>';
+function spendTable(by){const g=groups(by),k=stepFor(g),noun=stepName(k),word=WORD[k],S=sum(g,'spend'),R=sum(g,k),what=by==='age'?'Age':'Area';
+ if(!g.length)return card(what,'<p>No figures for '+esc(st.brand)+' in these dates.</p>');
+ const max=Math.max(1,...g.flatMap(x=>[share(x.spend,S),share(x[k],R)]));
+ const bar=(v,c)=>'<div class="bar"><span><span class="fill '+c+'" style="width:'+(100*v/max).toFixed(1)+'%"></span></span><span>'+(v>0&&v<1?'&lt;1%':pct(v))+'</span></div>';
+ const gap=x=>share(x[k],R)-share(x.spend,S),say=x=>x.name+' ('+pct(share(x.spend,S))+' of spend, '+pct(share(x[k],R))+' of '+word+')';
+ // Name a group only when its results are further from its share of spend than chance would explain (about 95% sure).
+ const real=x=>{const e=R*x.spend/S;return share(x.spend,S)>=1&&Math.abs(x[k]-e)>2*Math.sqrt(e)};
+ const more=g.filter(x=>real(x)&&gap(x)>0).sort((a,b)=>gap(b)-gap(a)),less=g.filter(x=>real(x)&&gap(x)<0).sort((a,b)=>gap(a)-gap(b));
+ const read=R<FEW?'Only '+num(R)+' '+word+' here, too few to judge. Choose an earlier step or longer dates.':!S?'No ad spend for these dates.':
+  [more.length?'Gives back more than its share: '+list(more.map(say))+'.':'',less.length?'Gives back less: '+list(less.map(say))+'.':''].filter(Boolean).join(' ')||'No group stands out: the gaps are small enough to be chance.';
+ return'<section class="card"><div class="chead"><div><h2>Where the ad money goes, and what comes back</h2><p class="soft small">Each group\'s share of ad spend beside its share of results.</p></div><label>Compare spend with<select id="step">'+options(STEPS,k)+'</select></label></div><p class="read">'+esc(read)+'</p>'+
+ '<div class="legend"><span><span class="sw"></span>Share of ad spend</span><span><span class="sw a"></span>Share of '+word+'</span></div>'+
+ '<div class="scroll"><table><thead><tr><th>'+what+'</th><th class="bars">Spend and '+word+'</th><th class="n">Ad spend</th><th class="n">Leads</th><th class="n">SQL</th><th class="n">Signed</th>'+(['leads','sql','signed'].includes(k)?'<th class="n">Installed</th>':'<th class="n">'+noun+'</th>')+'</tr></thead><tbody>'+
+ g.map(x=>{const few=x.leads<FEW,rate=n=>few?'too few':pct(share(n,x.leads));return'<tr'+(few?' class="few"':'')+'><th scope="row">'+esc(x.name)+'</th><td class="bars">'+bar(share(x.spend,S),'')+bar(share(x[k],R),'r')+'</td><td class="n">R'+num(x.spend)+'</td><td class="n">'+num(x.leads)+'</td><td class="n">'+rate(x.sql)+'</td><td class="n">'+rate(x.signed)+'</td><td class="n">'+num(x[['leads','sql','signed'].includes(k)?'installed':k])+'</td></tr>'}).join('')+'</tbody></table></div><p class="small" style="margin-top:8px">SQL and Signed are shares of the leads in each row. Leads whose '+(by==='age'?'age':'area')+' we do not know are left out. The sentence above names only gaps that are unlikely to be chance, in groups with at least 1% of spend.</p></section>'}
+function heat(){const L=mine('ageArea').filter(r=>known(r.area)&&known(r.age));if(!L.length)return'';
+ const ages=uniq(L.map(r=>band(r.age))).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})),areas=groups('area').map(a=>a.name).filter(a=>L.some(r=>r.area===a));
+ const val=(a,g)=>{const x=add(L.filter(r=>r.area===a&&band(r.age)===g));return{...x,v:share(x[st.heat],x.leads)}},all=areas.map(a=>ages.map(g=>val(a,g))),max=Math.max(1,...all.flat().filter(x=>x.leads>=FEW).map(x=>x.v));
+ return'<section class="card"><div class="chead"><div><h2>Age in each area</h2><p class="soft small">Darker is higher. Groups with fewer than '+FEW+' leads are greyed out because small numbers mislead.</p></div><label>Show<select id="heat">'+options([['sql','Leads that are SQLs'],['signed','Leads that sign']],st.heat)+'</select></label></div><div class="scroll"><table class="heat"><thead><tr><th>Area</th>'+ages.map(a=>'<th>'+esc(a)+'</th>').join('')+'</tr></thead><tbody>'+
+ areas.map((a,i)=>'<tr><th scope="row">'+esc(a)+'</th>'+all[i].map((x,j)=>{const tip=a+', '+ages[j]+': '+num(x.leads)+' leads, '+num(x.sql)+' SQLs, '+num(x.signed)+' signed';return x.leads<FEW?'<td class="no" title="'+esc(tip)+'">'+(x.leads?'too few':'none')+'</td>':'<td title="'+esc(tip)+'" style="background:color-mix(in srgb,var(--c1) '+Math.round(6+44*x.v/max)+'%,var(--panel))">'+pct(x.v)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div></section>'}
+function towns(){const T=mine('town').filter(t=>known(t.town)).sort((a,b)=>b.leads-a.leads);if(!T.length)return'';const show=st.allTowns?T:T.slice(0,12);
+ return card('Towns','<p>'+(st.allTowns?'Every town':'The towns with the most leads')+', from the lead\'s map location.</p><div class="scroll"><table class="thin"><thead><tr><th>Town</th><th class="n">Leads</th><th class="n">SQL</th><th class="n">Signed</th><th class="n">Installed</th></tr></thead><tbody>'+
+ show.map(t=>{const few=t.leads<FEW;return'<tr'+(few?' class="few"':'')+'><th scope="row">'+esc(t.town)+'</th><td class="n">'+num(t.leads)+'</td><td class="n">'+(few?'too few':pct(share(t.sql,t.leads)))+'</td><td class="n">'+(few?'too few':pct(share(t.signed,t.leads)))+'</td><td class="n">'+num(t.installed)+'</td></tr>'}).join('')+'</tbody></table></div>'+(T.length>12?'<button id="towns" style="margin-top:12px">'+(st.allTowns?'Show fewer':'Show all '+T.length)+'</button>':''))}
+function demand(){const D=st.d.demand||[];if(!D.length)return'';const max=Math.max(1,...D.map(x=>x.share));
+ return card('Where home solar demand is','<p>Share of the national home solar opportunity. It favours high incomes and good credit, so it may understate demand for a cheaper plan. Same for both brands.</p>'+uniq(D.map(x=>x.level)).map(l=>'<div class="scroll"><table class="thin"><thead><tr><th>'+esc(l)+'</th><th class="bars">Share of opportunity</th></tr></thead><tbody>'+D.filter(x=>x.level===l).map(x=>'<tr><th scope="row">'+esc(x.place)+'</th><td class="bars"><div class="bar"><span><span class="fill r" style="width:'+100*x.share/max+'%"></span></span><span>'+pct(x.share)+'</span></div></td></tr>').join('')+'</tbody></table></div>').join(''))}
+const stack=parts=>'<div class="stack" role="img" aria-label="'+esc(parts.map(([n,v])=>n+' '+pct(v)).join(', '))+'">'+parts.filter(p=>p[1]>0).map(([n,v,c])=>'<span class="'+c+'" style="flex:'+v+' 1 0" title="'+esc(n+': '+pct(v))+'">'+(v>=6?pct(v):'')+'</span>').join('')+'</div>';
+const legend=a=>'<div class="legend">'+a.map(([n,c])=>'<span><span class="sw '+c+'"></span>'+n+'</span>').join('')+'</div>';
+function credit(){const all=add(mine('area')),C=(st.d.credit||[]).filter(r=>r.brand===st.brand),Q=(st.d.quality||[]).filter(r=>r.brand===st.brand);
+ let h=card('From signed to installed','<p>'+esc(st.brand)+', all leads, including those with no known age or area.</p><p class="read">'+(all.signed?'Of '+num(all.signed)+' signed customers, '+num(all.approved)+' ('+pct(share(all.approved,all.signed))+') are credit approved and '+num(all.installed)+' ('+pct(share(all.installed,all.signed))+') are installed.':'Nobody signed in these dates.')+'</p>');
+ if(Q.length)h+=card('Lead quality','<p>Whether each lead has a credit score, and whether it is high enough. Whole period.</p>'+legend([['SQL','a'],['Non-Qualified','b'],['No score','']])+'<div class="scroll"><table><tbody>'+Q.map(r=>'<tr><th scope="row">'+esc(r.group)+'</th><td>'+stack([['SQL',r.sql,'a'],['Non-Qualified',r.nq,'b'],['No score',r.none,'']])+'</td></tr>').join('')+'</tbody></table></div>');
+ for(const by of uniq(C.map(r=>r.by)))h+=card('Credit results by '+esc(by.toLowerCase()),'<p>What happened to customers who signed. Whole period.</p>'+legend([['Credit approved','a'],['Credit rejected','b'],['Lost before a decision','c'],['Still open','']])+'<div class="scroll"><table><thead><tr><th>'+esc(by)+'</th><th>Result</th><th class="n">Signed</th></tr></thead><tbody>'+C.filter(r=>r.by===by).map(r=>'<tr'+(r.signed<FEW?' class="few"':'')+'><th scope="row">'+esc(r.group)+'</th><td>'+stack([['Credit approved',r.approved,'a'],['Credit rejected',r.rejected,'b'],['Lost before a decision',r.lost,'c'],['Still open',Math.max(0,100-r.approved-r.rejected-r.lost),'']])+'</td><td class="n">'+num(r.signed)+'</td></tr>').join('')+'</tbody></table></div>');
+ if(!C.length&&!Q.length)h+=card('Credit by age and area','<p>The workbook has no credit breakdown for '+esc(st.brand)+' yet.</p>');
+ return h}
+
+// ---------- positioning maps ----------
+const KIND=k=>['Ours','Competitor'].includes(k)?k:'Other';
+let ruler=null;const textW=(t,b)=>{ruler=ruler||document.createElement('canvas').getContext('2d');ruler.font=(b?'600 ':'')+'13px Inter, system-ui, sans-serif';return ruler.measureText(t).width+2};
+function mapSvg(m,W){const P=(st.d.points||[]).filter(p=>p.id===m.id),on=P.filter(p=>p.x!=null&&p.y!=null),H=Math.min(430,Math.max(330,W*.6)),top=26,bot=46,x=v=>12+(W-24)*v/100,y=v=>top+(H-top-bot)*(1-v/100);
+ // Put each name beside its dot, trying nearby spots until it covers no dot and no other name.
+ const boxes=on.map(p=>[x(p.x)-9,y(p.y)-9,x(p.x)+9,y(p.y)+9]),hit=b=>b[0]<2||b[2]>W-2||b[1]<top||b[3]>H-bot||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+ let zone='';if(m.x1!=null&&m.x2!=null&&m.y1!=null&&m.y2!=null){const zx=x(m.x1),zy=y(m.y2),zw=x(m.x2)-zx,zh=y(m.y1)-zy,w=textW(m.zone,1);zone='<rect class="zone" x="'+zx+'" y="'+zy+'" width="'+zw+'" height="'+zh+'" rx="12"/>';if(w<zw)
+  {const b=[zx+zw/2-w/2,zy+6,zx+zw/2+w/2,zy+24];boxes.push(b);zone+='<text class="us" text-anchor="middle" x="'+(zx+zw/2)+'" y="'+(zy+20)+'">'+esc(m.zone)+'</text>'}}
+ let dots='',names='';const bare=[];for(const p of on){const px=x(p.x),py=y(p.y),us=KIND(p.kind)==='Ours',w=textW(p.name,us);let done=false;
+  for(const dy of[null,-19,19]){if(done)break;for(const l of dy==null?[px+13,px-13-w]:[Math.min(Math.max(px-w/2,3),W-w-3)]){const b=[l,py+(dy||0)-9,l+w,py+(dy||0)+9];if(hit(b))continue;boxes.push(b);names+='<text class="'+(us?'us':'')+'" x="'+l+'" y="'+(py+(dy||0)+4.5)+'">'+esc(p.name)+'</text>';done=true;break}}
+  if(!done)for(const far of[20,40,60,80,100,120]){for(const[side,dy]of[[1,-far],[1,far],[-1,-far],[-1,far]]){const off=34,l=side>0?px+off:px-off-w,b=[l,py+dy-9,l+w,py+dy+9];if(hit(b))continue;boxes.push(b);
+    names+='<line class="lead" x1="'+(px+side*8)+'" y1="'+(py+dy*.15)+'" x2="'+(px+side*(off-3))+'" y2="'+(py+dy)+'"/><text class="'+(us?'us':'')+'" x="'+l+'" y="'+(py+dy+4.5)+'">'+esc(p.name)+'</text>';done=true;break}if(done)break}
+  if(!done)bare.push(p.name);
+  dots+='<circle class="pt '+KIND(p.kind)+'" cx="'+px+'" cy="'+py+'" r="7"><title>'+esc(p.name+(p.detail?': '+p.detail:''))+'</title></circle>'}
+ return'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(m.title+'. The places are listed in the table below.')+'"><rect class="grid" x="1" y="'+top+'" width="'+(W-2)+'" height="'+(H-top-bot)+'"/><path class="grid" d="M'+x(50)+' '+top+'V'+(H-bot)+'M1 '+y(50)+'H'+(W-1)+'"/>'+zone+names+dots+
+ '<text class="ax" x="1" y="16">'+esc(m.top)+'</text><text class="ax" x="1" y="'+(H-bot+18)+'">'+esc(m.bottom)+'</text><text class="us" x="1" y="'+(H-6)+'">'+esc(m.left)+'</text><text class="us" x="'+(W-1)+'" y="'+(H-6)+'" text-anchor="end">'+esc(m.right)+'</text></svg>'+(bare.length?'<p class="small soft">No room for the name of: '+esc(bare.join(', '))+'.</p>':'')}
+function positioning(){const B=st.d.positions||[],M=st.d.maps||[];let h='';
+ if(B.length)h+=card('Give each brand its own job','<p>Suggested positions to test, not settled ones.</p><div class="scroll"><table><thead><tr><th>Brand</th><th>Suggested position</th><th>Why</th></tr></thead><tbody>'+B.map(b=>'<tr><th scope="row">'+esc([b.brand,b.offer].filter(Boolean).join(' '))+'</th><td><b>'+esc(b.position)+'</b></td><td>'+esc(b.why)+'</td></tr>').join('')+'</tbody></table></div>');
+ return h+'<div class="two">'+M.map(m=>{const P=(st.d.points||[]).filter(p=>p.id===m.id),off=P.filter(p=>p.x==null||p.y==null);
+  return'<section class="card"><h2>'+esc(m.title)+'</h2><p>'+esc(m.note)+'</p>'+'<div class="map" data-map="'+esc(m.id)+'"></div><div class="legend"><span><span class="sw a"></span>Ours</span><span><span class="sw"></span>Competitor</span>'+(P.some(p=>KIND(p.kind)==='Other')?'<span><span class="sw o"></span>Other option</span>':'')+'</div>'+(off.length?'<p class="small" style="margin-top:8px">Not on the map: '+esc(off.map(p=>p.name+(p.detail?' ('+p.detail+')':'')).join(', '))+'.</p>':'')+
+  (P.some(p=>p.detail)?'<details><summary>See the details</summary><table><tbody>'+P.map(p=>'<tr><th scope="row">'+esc(p.name)+'</th><td>'+esc(p.detail||p.kind)+'</td></tr>').join('')+'</tbody></table></details>':'')+'</section>'}).join('')+'</div>'+(!B.length&&!M.length?card('Positioning','<p>The workbook has no positioning sheets yet.</p>'):'')}
+function drawMaps(){for(const el of document.querySelectorAll('[data-map]')){const m=st.d.maps.find(x=>x.id===el.dataset.map),W=Math.round(el.clientWidth);if(m&&W>50)el.innerHTML=mapSvg(m,W)}}
+
+// ---------- the page ----------
+function summary(){const a=add(mine('area')),t=takeaways(),tile=(l,v,s)=>'<div class="card tile">'+l+'<b>'+v+'</b><span class="small soft">'+s+'</span></div>';
+ return'<div class="tiles">'+tile('Leads',num(a.leads),num(a.sql)+' are SQLs')+tile('Signed',num(a.signed),pct(share(a.signed,a.leads))+' of leads')+tile('Credit approved',num(a.approved),pct(share(a.approved,a.signed))+' of signed')+tile('Installed',num(a.installed),pct(share(a.installed,a.signed))+' of signed')+'</div>'+
+ (t.length?'<div class="two">'+uniq(t.map(x=>x.topic)).map(k=>card(esc(k),todo(t.filter(x=>x.topic===k)))).join('')+'</div>':'')+
+ card('Put it to work','<p>Nothing on this page changes a budget or a plan.</p><div class="toolbar" style="margin:12px 0 0"><a href="/?tab=initiatives">Set an audience and budget in Initiatives</a><span class="soft" aria-hidden="true">·</span><a href="/media">Choose areas in Media planner</a><span class="soft" aria-hidden="true">·</span><a href="/content">Plan posts in Content calendar</a></div>')+
+ (st.d.notes?.length?'<section class="card"><details style="margin:0"><summary>How these figures were counted</summary><ul>'+st.d.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></details></section>':'')}
+function render(){const d=st.d,has=d&&(d.age||d.area);$('page').hidden=!d;
+ if(!d){$('view').innerHTML='<div class="card empty"><h2>No insights yet</h2><p>'+(canEdit()?'Load the customer insights workbook to fill this page in one step.':'An editor can load the customer insights workbook here.')+'</p></div>';return}
+ const F=[...(d.area||[]),...(d.age||[])],brands=uniq(F.map(r=>r.brand)).sort((a,b)=>(b==='Wetility')-(a==='Wetility')||a.localeCompare(b));if(!brands.includes(st.brand))st.brand=brands[0]||'';
+ const periods=uniq(F.filter(r=>r.brand===st.brand).map(r=>r.period));if(!periods.includes(st.period))st.period=periods[0]||'';
+ const seg=(id,l,v,name)=>{$(id).innerHTML=l.map(x=>'<button type="button" data-v="'+esc(x)+'" aria-pressed="'+(x===v)+'">'+esc(name(x))+'</button>').join('');$(id).hidden=!l.length};
+ seg('brands',brands,st.brand,x=>x);seg('periods',periods,st.period,periodName);
+ $('tabs').innerHTML=TABS.map(([k,l])=>'<button type="button" data-t="'+k+'" aria-pressed="'+(k===st.tab)+'">'+l+'</button>').join('');
+ $('filters').hidden=st.tab==='positioning';
+ const day=x=>new Date(x).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'}),at=d.at||{},old=at.takeaways&&[at.age,at.area].some(x=>x>at.takeaways);
+ $('cover').textContent=(st.tab==='positioning'?'Positions are partly our judgement. Check prices and terms before using them outside the team.':has?'Direction only: we know the age of '+pct(coverage('age'))+' of '+st.brand+' leads and the area of '+pct(coverage('area'))+'. Most of those are already in the sales process, so rates run higher than for all leads.':'')+
+  (old&&st.tab==='summary'?' The advice below was loaded on '+day(at.takeaways)+', before the latest figures. Check that it still holds.':'');
+ const need=st.tab==='positioning'||has?'':card('No lead figures','<p>Load a workbook with an Age or Province sheet.</p>');
+ $('view').innerHTML=need||{summary,age:()=>spendTable('age')+heat(),area:()=>spendTable('area')+'<div class="two">'+towns()+demand()+'</div>',credit,positioning}[st.tab]();
+ drawMaps()}
+const canEdit=()=>['admin','editor'].includes(st.role);
+$('brands').onclick=e=>{const v=e.target.dataset.v;if(v){st.brand=v;st.step='';render()}};
+$('periods').onclick=e=>{const v=e.target.dataset.v;if(v){st.period=v;st.step='';render()}};
+$('tabs').onclick=e=>{const v=e.target.dataset.t;if(!v)return;msg('');st.tab=v;history.replaceState(null,'','/audience'+(v==='summary'?'':'?tab='+v));render();$('tabs').querySelector('[data-t="'+v+'"]').focus()};
+$('view').addEventListener('change',e=>{if(e.target.id==='step')st.step=e.target.value;else if(e.target.id==='heat')st.heat=e.target.value;else return;const id=e.target.id;render();$(id)?.focus()});
+$('view').addEventListener('click',e=>{if(e.target.id==='towns'){st.allTowns=!st.allTowns;render();$('towns')?.focus()}});
+let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;if(st.d)drawMaps()}});
+
+$('loadf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const box=$('preview');msg('Reading '+file.name+'…');
+ try{const wb=await xlsxRead(file),sheets={};for(const n of SHEETS)if(wb.names.includes(n))sheets[n]=Array.from(await wb.rows(n),r=>r?Array.from(r,v=>v??''):[]);
+  const r=await send('/api/audience/load',{sheets});msg('');
+  box.innerHTML='<h2>Load '+esc(file.name)+'?</h2><p style="margin:8px 0 12px">It holds '+esc(list(r.found))+'. '+(r.kept.length?'Not in this file, so kept as they are: '+esc(list(r.kept))+'.':'')+' Everyone with access to the planner will see it.</p><div class="toolbar" style="margin:0"><button class="primary" id="go">Load insights</button><button id="no">Cancel</button></div>';box.hidden=false;
+  $('no').onclick=()=>{box.hidden=true};
+  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/audience/load',{sheets,apply:true});await pull();box.hidden=true;render();msg('Insights loaded.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
+ }catch(x){box.hidden=true;msg(x.message,'bad')}};
+(async()=>{try{st.role=(await api('/api/me')).role;await pull();$('load').hidden=!canEdit();render();
+ setInterval(async()=>{if(document.hidden||document.activeElement?.tagName==='SELECT')return;try{if(await pull())render()}catch(e){}},30000)}catch(e){msg(e.message,'bad')}})();
+</script>
+</body>
+</html>

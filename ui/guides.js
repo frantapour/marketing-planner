@@ -23,7 +23,7 @@ const GUIDES = [
     { page: 'overview', at: '#figs', title: 'Start with the key figures', text: 'Overview shows budget, spend, targets and what is overdue for the initiatives you can see.' },
     { page: 'overview', at: '.toolbar', title: 'Choose what you are looking at', text: 'These filters change the figures on the page. The line below them always says what is included.' },
     { page: 'overview', at: '#v5-month', title: 'Decide what to fund', text: 'Pick a month and send its budget to the portfolio, which works out which products and channels to fund. Your budget is not changed.' },
-    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Calendar, content calendar, initiatives, budgets, media plans and suppliers.' },
+    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Calendar, content calendar, initiatives, audience insights, budgets, media plans and suppliers.' },
     { page: 'multi', at: '.pfHero', title: 'Portfolio: where the money works hardest', text: 'Split one month across products. Everything here is a proposal: it stays in this tab until you save a shared scenario.' },
     { page: 'actuals', at: [section('Results'), '.appmenu'], title: 'Results: what happened', text: 'Bring in actual spend and leads, close each month, then download reports.' },
     { page: 'connectors', at: [section('Modelling'), '.appmenu'], title: 'Modelling: what the data says', text: 'Weekly data from your other systems, and a model that estimates what each channel adds.' },
@@ -94,6 +94,12 @@ const GUIDES = [
     { page: 'content', at: ['#cal .post', '#cal'], title: 'Open the post', text: 'Click the post, then Upload creative. Images, videos and PDFs up to 60 MB.', tip: 'Uploading again makes a new version, so results of the two stay apart.' },
     { page: 'creatives', at: ['#body .card::Creatives from the content calendar', '#body'], title: 'Set up the placement', text: 'Every uploaded creative is listed here. Press Set up for each channel it runs on.' },
     { page: 'creatives', at: '#body', title: 'Add the results', text: 'The creative, dates and message are filled in. Add the territory, placement, spend and delivery each week it runs.' },
+  ] },
+  { id: 'audience', group: 'Plan', title: 'How to use audience insights for targeting and budgets', intro: 'See who becomes a customer, where they are and who passes credit.', steps: [
+    { page: 'audience', at: '#filters', title: 'Choose the brand and dates', text: 'Wetility and Versofy attract different people, so look at one brand at a time.', tip: 'A short period has few signed customers, and recent leads have had less time to sign. Use the whole period for decisions.' },
+    { page: 'audience', at: '#tabs', title: 'Start with the summary', text: 'Summary says what to do. The other tabs show the figures behind it: age, area, credit and positioning.' },
+    { page: 'audience', at: ['#view', '#main'], title: 'Compare spend with results', text: 'On Age and Area, a group with a longer results bar than spend bar gives back more than its share.', tip: 'A gap is a reason to test, not proof. Move a small part of the budget first, then check signed customers.' },
+    { page: 'audience', at: '#load', title: 'Load newer figures', text: 'Load the insights workbook. You see what it holds before anything is saved, and sheets that are not in the file stay as they are.', need: 'edit' },
   ] },
   { id: 'budget-check', group: 'Plan', title: 'How to compare budget with spend', intro: 'See what is planned, spent and left.', steps: [
     { page: 'budgets', at: '#yr', title: 'Choose the year', text: 'Switch between fiscal and calendar years with the box beside it.' },
@@ -176,6 +182,7 @@ const GUIDES = [
 
 // Words the planner uses that are easy to misread. Shown and searched in the Help panel.
 const TERMS = [
+  ['SQL', 'Sales qualified lead: someone whose credit score is high enough to be offered a plan.'],
   ['Initiative', 'A launch or an always-on programme, with its own budget, target and dates.'],
   ['Budget option', 'A version of the budget, such as Base or Stretch. Totals use the option chosen on each initiative.'],
   ['Gate', 'A review date with results that must be met before more money is spent.'],

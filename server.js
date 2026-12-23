@@ -8,6 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const v5 = require('./v5');
 const content = require('./content');
+const audience = require('./audience');
 const stage5 = process.env.V5_STAGING === '1';
 const shell = require('./ui/shell');
 const STAGE_LABEL = stage5 ? 'V5 · STAGING · TEST DATA' : 'V5';
@@ -30,6 +31,7 @@ const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
 const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
 const CONTENT_PAGE = path.join(__dirname, 'public', 'content.html');
+const AUDIENCE_PAGE = path.join(__dirname, 'public', 'audience.html');
 const XLSX_READ = fs.readFileSync(path.join(__dirname, 'ui', 'xlsx.js'), 'utf8');
 const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
 const FAVICON = fs.readFileSync(path.join(__dirname, 'public', 'favicon.svg'));
@@ -240,7 +242,7 @@ function stateAt(hist, t) {
   for (const e of hist) if (e.at <= t) out[e.path] = e.data;
   return out;
 }
-const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status', 'settings/content': 'Content calendar guidance' }[p]) || p;
+const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/insights': 'Audience insights', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status', 'settings/content': 'Content calendar guidance' }[p]) || p;
 const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item', posts: 'Content calendar post' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
@@ -530,6 +532,18 @@ const server = http.createServer(async (req, res) => {
     if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16), { name: users[me].name || me, role }, url.searchParams.get('view') || 'multi'));
     if (p === '/media') return framed(MEDIA_PAGE, 'media');
     if (p === '/content') return framed(CONTENT_PAGE, 'content');
+    if (p === '/audience') return framed(AUDIENCE_PAGE, 'audience');
+
+    // --- audience insights: load a workbook ---
+    if (p === '/api/audience/load') {
+      if (m !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
+      if (!['admin', 'editor'].includes(role)) return json(res, 403, { error: 'Only editors and admins can load audience insights.' });
+      const d = await body(req) || {};
+      let plan;
+      try { plan = audience.planLoad(store.docs, audience.fromWorkbook(d.sheets)); } catch (e) { return json(res, 400, { error: e.message }); }
+      if (d.apply) put(audience.DOC, plan.data, me, 'loaded from a workbook');
+      return json(res, 200, { found: plan.found, kept: plan.kept, applied: !!d.apply });
+    }
 
     // --- content calendar: load a workbook, and the creative of a post ---
     if (p.startsWith('/creative/') && (m === 'GET' || m === 'HEAD')) {
@@ -585,6 +599,7 @@ const server = http.createServer(async (req, res) => {
       if (m === 'GET') { const d = store.docs[docPath]; return json(res, 200, d && d.data ? d : { data: null }); }
       if (role === 'viewer') return json(res, 403, { error: 'You can view but not change plans.' });
       if (docPath.startsWith(v5.prefix)) return json(res,403,{error:'Save a new scenario version through the portfolio.'});
+      if (docPath === audience.DOC) return json(res, 403, { error: 'Audience insights are changed by loading a workbook on that page.' });
       if (docPath === CLOSE_DOC) return json(res, 403, { error: 'Month close is changed from the Month close tab only.' });
       if (m === 'PUT') {
         const d = await body(req); if (!d) return json(res, 400, { error: 'Expected an object.' });

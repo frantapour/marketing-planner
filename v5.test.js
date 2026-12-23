@@ -363,7 +363,7 @@ test("every page uses the one shared header, navigation and stylesheet", () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
   const { fill, NAV, ADMIN } = require("./ui/shell");
   const me = { name: "<b>Ann</b>", role: "admin" };
-  for (const name of ["index", "media", "people", "history", "content"]) {
+  for (const name of ["index", "media", "people", "history", "content", "audience"]) {
     const source = read(`public/${name}.html`);
     assert.doesNotMatch(source, /--ink:|<header/, name + " sets its own frame");
     const page = fill(source, "budgets", me, "V5");
