@@ -284,12 +284,8 @@ async function pull(id, week, env = process.env, request = fetch) {
         );
         const j = x.data?.jobs;
         for (const job of list(j?.nodes)) {
-          if (
-            !["COMPLETED", "CLOSED", "PAID"].includes(
-              job.current_status?.status_type,
-            )
-          )
-            continue;
+          // Jobs move on after completion (approval, rework), so only cancelled ones are left out.
+          if (/^CANCELL?ED$/.test(job.current_status?.status_type)) continue;
           const dates = list(job.status_history)
             .filter((z) => z.status_type === "COMPLETED")
             .map((z) => day(z.created_at))

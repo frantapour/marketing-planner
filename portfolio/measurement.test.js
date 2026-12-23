@@ -140,11 +140,18 @@ test("Zuper counts first completed status per job in the configured category", a
         { status_type: "COMPLETED", created_at: "2025-01-07T08:00:00Z" },
       ],
     };
+    // Approved or in rework after completion still counts; cancelled does not.
+    const moved = { ...j, id: "moved", current_status: { status_type: "NEW" } };
+    const cancelled = {
+      ...j,
+      id: "cancelled",
+      current_status: { status_type: "CANCELED" },
+    };
     return mock({
-      data: { jobs: { nodes: [j, j], page_info: { has_next_page: false } } },
+      data: { jobs: { nodes: [j, j, moved, cancelled], page_info: { has_next_page: false } } },
     });
   });
-  assert.equal(r.days[0].count, 1);
+  assert.equal(r.days[0].count, 2);
   assert.equal(r.days[1].count, 0);
 });
 test("Amplitude totals preserve zeros and use project residency", async () => {
