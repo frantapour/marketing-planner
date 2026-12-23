@@ -1,6 +1,7 @@
 "use strict";
 const { pfSolve, v4Check, pretest } = require("./portfolio/model");
 const inputReport = require("./portfolio/readiness");
+const { ready } = require("./content");
 const { randomUUID } = require("node:crypto");
 const seed = () => ({
   "initiatives/v5-solar": {
@@ -181,6 +182,7 @@ function api({ store, put, json, body }) {
           channel: d.data.ch?.[0] || "",
           init: d.data.init,
         })),
+        calendar: ready(docs),
         tests: rows(prefix)
           .flatMap(([key, d]) => {
             const { plan, name } = d.data;

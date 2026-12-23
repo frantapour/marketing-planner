@@ -15,7 +15,7 @@ const portfolio = (id, label) => [id, label, '/portfolio?view=' + id];
 // Section, then its pages: [id, label, address]. The first page is where the section opens.
 const NAV = [
   ['Overview', [plan('overview', 'Overview')]],
-  ['Plan', [plan('calendar', 'Calendar'), plan('initiatives', 'Initiatives'), plan('budgets', 'Budgets'), ['media', 'Media planner', '/media'], plan('partners', 'Suppliers and partners'), plan('library', 'Content library')]],
+  ['Plan', [plan('calendar', 'Calendar'), ['content', 'Content calendar', '/content'], plan('initiatives', 'Initiatives'), plan('budgets', 'Budgets'), ['media', 'Media planner', '/media'], plan('partners', 'Suppliers and partners'), plan('library', 'Content library')]],
   ['Portfolio', [portfolio('multi', 'Product portfolio'), portfolio('product', 'Product plan'), portfolio('tracking', 'Product results'), portfolio('creatives', 'Creatives')]],
   ['Results', [plan('actuals', 'Actuals'), plan('close', 'Month close'), plan('reports', 'Reports')]],
   ['Modelling', [portfolio('mix', 'Mix data'), portfolio('analysis', 'Marketing mix modelling'), portfolio('connectors', 'Connectors')]],

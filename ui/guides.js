@@ -23,7 +23,7 @@ const GUIDES = [
     { page: 'overview', at: '#figs', title: 'Start with the key figures', text: 'Overview shows budget, spend, targets and what is overdue for the initiatives you can see.' },
     { page: 'overview', at: '.toolbar', title: 'Choose what you are looking at', text: 'These filters change the figures on the page. The line below them always says what is included.' },
     { page: 'overview', at: '#v5-month', title: 'Decide what to fund', text: 'Pick a month and send its budget to the portfolio, which works out which products and channels to fund. Your budget is not changed.' },
-    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Calendar, initiatives, budgets, media plans, suppliers and content.' },
+    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Calendar, content calendar, initiatives, budgets, media plans and suppliers.' },
     { page: 'multi', at: '.pfHero', title: 'Portfolio: where the money works hardest', text: 'Split one month across products. Everything here is a proposal: it stays in this tab until you save a shared scenario.' },
     { page: 'actuals', at: [section('Results'), '.appmenu'], title: 'Results: what happened', text: 'Bring in actual spend and leads, close each month, then download reports.' },
     { page: 'connectors', at: [section('Modelling'), '.appmenu'], title: 'Modelling: what the data says', text: 'Weekly data from your other systems, and a model that estimates what each channel adds.' },
@@ -83,6 +83,17 @@ const GUIDES = [
     { page: 'calendar', at: '.toolbar .seg', title: 'Choose week, month or quarter', text: 'This sets the size of each column in the table.' },
     { page: 'calendar', at: '#cal', title: 'Click a period', text: 'Each column shows the spend and work due. Click one to see its details below.' },
     { page: 'calendar', at: '#next', title: 'See what is coming up', text: 'Up next lists the work due soon, so you can catch late items early.' },
+  ] },
+  { id: 'content-calendar', group: 'Plan', title: 'How to plan posts on the content calendar', intro: 'See what each brand posts, and move or change it.', steps: [
+    { page: 'content', at: '#views', title: 'Choose month, week or list', text: 'Month shows the whole plan. List shows start dates, creatives and owners.' },
+    { page: 'content', at: '#filters', title: 'Narrow it down', text: 'Filter by brand, USP, channel or status.', tip: 'Choose Late or No creative yet once a week to see what needs work.' },
+    { page: 'content', at: '#cal', title: 'Open or move a post', text: 'Click a post to see or change it. Editors can drag it to another day, and its start date moves with it.' },
+    { page: 'content', at: '#load', title: 'Load your workbook', text: 'Fill the calendar from Excel. You see what is new or changed before anything is saved.', tip: 'After loading, change posts here. Loading an older file again puts its values back.', need: 'edit' },
+  ] },
+  { id: 'post-creative', group: 'Plan', title: 'How to add a creative and set up its placement', need: 'edit', intro: 'From a finished file to a tracked placement.', steps: [
+    { page: 'content', at: ['#cal .post', '#cal'], title: 'Open the post', text: 'Click the post, then Upload creative. Images, videos and PDFs up to 60 MB.', tip: 'Uploading again makes a new version, so results of the two stay apart.' },
+    { page: 'creatives', at: ['#body .card::Creatives from the content calendar', '#body'], title: 'Set up the placement', text: 'Every uploaded creative is listed here. Press Set up for each channel it runs on.' },
+    { page: 'creatives', at: '#body', title: 'Add the results', text: 'The creative, dates and message are filled in. Add the territory, placement, spend and delivery each week it runs.' },
   ] },
   { id: 'budget-check', group: 'Plan', title: 'How to compare budget with spend', intro: 'See what is planned, spent and left.', steps: [
     { page: 'budgets', at: '#yr', title: 'Choose the year', text: 'Switch between fiscal and calendar years with the box beside it.' },

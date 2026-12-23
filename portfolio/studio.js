@@ -539,6 +539,42 @@ const Studio = (() => {
         )
       : "";
   }
+  // Posts from the content calendar with a creative: each channel is one placement to set up.
+  const placed = (x) =>
+    db.placements.some((r) =>
+      ["creative", "version", "publisher"].every(
+        (k) => r[k].toLowerCase() === x[k].toLowerCase(),
+      ),
+    );
+  function calendarCard() {
+    const posts = window.v5Posts || [];
+    if (demo || !posts.length) return "";
+    return card(
+      "Creatives from the content calendar",
+      "Every post with an uploaded creative. Set up a placement for each channel once it runs: the creative, dates and message are filled in, and you add territory, spend and delivery.",
+      table(
+        ["Post", "Goes live", "Creative", "File", "Placements"],
+        posts.map((p, i) => [
+          E(p.name) + "<br><span class=small>" + E(p.brand) + "</span>",
+          E(p.date),
+          p.places.length
+            ? E(p.places[0].creative) + " · v" + E(p.places[0].version)
+            : "—",
+          `<a href="/creative/${encodeURIComponent(p.asset)}" target="_blank" rel="noopener">Open</a>`,
+          p.places
+            .map((x, j) =>
+              placed(x)
+                ? tag(x.publisher + " · recorded", "ok")
+                : db.edit
+                  ? button("Set up " + x.publisher, `place(${i},${j})`, "link")
+                  : tag(x.publisher + " · not set up"),
+            )
+            .join(" ") || "Add a channel to the post",
+        ]),
+      ),
+      '<a href="/content">Open the content calendar</a>',
+    );
+  }
   function creatives() {
     const head = top();
     if (!db || form) return head + (form ? editor() : "");
@@ -567,6 +603,7 @@ const Studio = (() => {
             "One row per flight and week",
           ),
       ) +
+      calendarCard() +
       testLinks(rows) +
       spendChart(rows) +
       card(
@@ -797,6 +834,19 @@ const Studio = (() => {
       nav("creatives");
       if (db?.edit) start("placements", -1, initial);
       else toast("Editor access is required to add a placement.");
+    },
+    async linkPost(post, j) {
+      const x = post.places[j];
+      if (!x) throw Error("Add a channel to this post first.");
+      demo = false;
+      if (!db) await request();
+      if (db && placed(x)) {
+        nav("creatives");
+        toast("This placement is already recorded.");
+      } else await this.linkAsset(x);
+    },
+    place(i, j) {
+      start("placements", -1, window.v5Posts[i].places[j]);
     },
     shared() {
       demo = false;

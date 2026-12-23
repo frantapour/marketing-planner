@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content calendar · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
+<style>
+/* Content calendar only. Shared styles are in ui/app.css. */
+:root{--wet:light-dark(#ffc709,#ffc709);--wetbg:light-dark(#fff0bd,#3d330f);--ver:light-dark(#0e8a84,#2bb3ab);--verbg:light-dark(#cfeeea,#0f3f3b);--both:light-dark(#66707c,#8d97a3);--bothbg:light-dark(#e6e9ec,#28343b)}
+.soft{color:var(--soft)}.small{font-size:13px}
+#msg{margin-bottom:10px}#preview{margin-bottom:14px}
+#when{min-width:9.5em;font-size:22px}
+.toolbar .end{margin-left:auto}
+#theme{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:14px;margin-bottom:12px}#theme:empty{display:none}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) repeat(2,minmax(0,.55fr));background:var(--line);gap:1px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dow{background:var(--panel);padding:8px;font-size:13px;font-weight:600;color:var(--soft)}
+.day{background:var(--panel);min-height:118px;padding:6px;display:flex;flex-direction:column;gap:5px}
+.week .day{min-height:360px}
+.day.out{background:var(--bg)}.day.out .num{opacity:.6}
+.day.over{outline:3px solid var(--hot);outline-offset:-3px}
+.dtop{display:flex;align-items:center;justify-content:space-between;min-height:26px}
+.num{font-size:13px;font-weight:600;color:var(--soft);padding:1px 6px;border-radius:999px}.today .num{background:var(--hot);color:#fff;opacity:1}
+.dtop button{min-height:26px;padding:0 8px;border-color:transparent;background:transparent;color:var(--soft);opacity:0}.day:hover .dtop button,.dtop button:focus-visible{opacity:1}
+.key{font-size:12px;font-weight:600;line-height:1.3;color:var(--bad)}
+.post{display:block;width:100%;min-height:0;text-align:left;border:0;border-left:4px solid var(--both);border-radius:5px;background:var(--bothbg);padding:6px 8px;font-weight:400;font-size:12px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.post.Wetility{background:var(--wetbg);border-left-color:var(--wet)}.post.Versofy{background:var(--verbg);border-left-color:var(--ver)}
+.post:hover{outline:2px solid var(--ink)}
+.post b{display:block;font-size:13px;line-height:1.3;margin:1px 0 2px}
+.post img,.post video{display:block;width:100%;height:74px;object-fit:cover;border-radius:3px;margin-bottom:5px;background:var(--tint)}
+.post[data-status=Done]{opacity:.65}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:var(--both);vertical-align:-1px}.sw.Wetility{background:var(--wet)}.sw.Versofy{background:var(--ver)}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto}
+.list table{min-width:820px}.list td{vertical-align:top}.list .link{border:0;background:none;padding:0;min-height:0;text-align:left;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.guide{columns:300px;column-gap:14px;margin-top:20px}.guide section{break-inside:avoid;margin-bottom:14px}
+.guide ul{list-style:none;padding:0;margin:8px 0 0}.guide li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.guide li b{display:block}
+.guide label{display:flex;gap:10px;color:var(--ink);font-size:14px;font-weight:400}.guide .done{opacity:.6;text-decoration:line-through}
+.empty{text-align:center;padding:48px 16px}.empty p{margin:8px auto 16px;max-width:44rem}
+.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer}.btnlike:hover{border-color:var(--soft)}.btnlike.primary{background:var(--hot);color:#fff;border-color:var(--hot);font-weight:600}
+.btnlike:focus-within{outline:3px solid var(--hot);outline-offset:2px}.btnlike input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{padding:20px}.dhead{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:14px}
+.f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.f label{display:grid;gap:4px;align-content:start;grid-column:span 2}.f .w3{grid-column:span 3}.f .w6{grid-column:1/-1}
+.f :is(input,select,textarea){width:100%}
+.creative{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-wrap:wrap;gap:14px;align-items:start}
+.creative :is(img,video){max-width:220px;max-height:180px;border-radius:6px;background:var(--tint)}.creative>div{flex:1 1 240px}.creative .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.dfoot .end{margin-left:auto;display:flex;gap:8px}
+@media(max-width:760px){
+ .cal{display:block;background:none;border:0;border-radius:0;overflow:visible}.dow,.day.none{display:none}
+ .day,.week .day{min-height:0;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:8px}.num::after{content:" " attr(data-long)}
+ .post b{font-size:15px}.post{font-size:13px;padding:9px 10px}.post img,.post video{height:150px}.day.out{display:none}
+ .f label,.f .w3{grid-column:1/-1}.toolbar .end{margin-left:0}
+ #nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto}#when{min-width:0;text-align:center}#views,#count{grid-column:1/-1}
+}
+@media print{.toolbar,.actions,.dtop button{display:none!important}.day{break-inside:avoid}}
+</style>
+</head>
+<body>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1 id="ctitle" tabindex="-1">Content calendar</h1><p>What each brand posts, where and when. Upload the creative on a post and it is ready to place in Creatives.</p></div>
+<div class="actions"><label class="btnlike" id="load" hidden>Load from Excel<input type="file" id="loadf" accept=".xlsx"></label><button id="new" class="primary" hidden>New post</button></div></div>
+<p class="msg" id="msg" role="status"></p>
+<div class="card" id="preview" hidden></div>
+<div id="page" hidden>
+<div class="toolbar" id="nav"><button id="prev" aria-label="Previous">‹</button><h2 id="when" aria-live="polite"></h2><button id="fwd" aria-label="Next">›</button><button id="tod">Today</button>
+ <div class="seg" role="group" aria-label="View" id="views"><button data-v="month">Month</button><button data-v="week">Week</button><button data-v="list">List</button></div>
+ <span class="end small soft" id="count" aria-live="polite"></span></div>
+<div class="toolbar" id="filters" role="group" aria-label="Filters"><select id="fb" aria-label="Brand"><option value="">All brands</option><option>Wetility</option><option>Versofy</option></select><select id="fu" aria-label="USP"></select><select id="fc" aria-label="Channel"></select><select id="fs" aria-label="Status"></select><input type="search" id="fq" placeholder="Search posts" aria-label="Search posts"></div>
+<div id="theme"></div>
+<div id="cal"></div>
+<div class="guide" id="guide"></div>
+</div>
+</main>
+<dialog id="dlg" aria-labelledby="dh"></dialog>
+<script>
+'use strict';
+/*XLSX_READ*/
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAY=864e5,iso=d=>d.toISOString().slice(0,10),D=s=>new Date(s+'T00:00:00Z'),plus=(s,n)=>iso(new Date(+D(s)+n*DAY));
+const fmt=(s,o)=>D(s).toLocaleDateString('en-ZA',{timeZone:'UTC',...o}),long=s=>fmt(s,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const today=(()=>{const d=new Date();return iso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))})();
+const monday=s=>plus(s,-((D(s).getUTCDay()+6)%7)),STATUS=['Planned','In progress','Live','Done'];
+const st={role:'viewer',docs:new Map(),rev:0,view:'month',at:today,open:null,f:{}};
+try{const v=localStorage.getItem('mp-content-view');if(['month','week','list'].includes(v))st.view=v}catch(e){}
+const canEdit=()=>['admin','editor'].includes(st.role);
+const of=p=>[...st.docs].filter(([k,d])=>k.startsWith(p)&&d).map(([k,d])=>({...d,id:k.slice(p.length)}));
+const posts=()=>of('posts/').sort((a,b)=>a.date.localeCompare(b.date)||a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
+const guide=()=>st.docs.get('settings/content')||{};
+const item=p=>p.asset?st.docs.get('library/'+p.asset):null;
+const parts=(s,by)=>String(s||'').split(by).map(x=>x.trim()).filter(Boolean),uspsOf=p=>parts(p.usp,'/'),chOf=p=>parts(p.ch,'+');
+const open_=p=>!['Live','Done'].includes(p.status),lateStart=p=>p.status==='Planned'&&p.start&&p.start<today,overdue=p=>open_(p)&&p.date<today;
+function msg(t,c){$('msg').textContent=t||'';$('msg').className='msg'+(c?' '+c:'')}
+async function api(path,o={}){const r=await fetch(path,{cache:'no-store',...o});if(r.status===401)throw Error('You are signed out. Reload to sign in.');const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Something went wrong ('+r.status+').');return j}
+const send=(path,method,data)=>api(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+
+async function pull(){const j=await api('/api/changes?since='+st.rev);if(j.rev<st.rev){st.docs.clear();st.rev=0;return pull()}
+ let n=0;for(const c of j.changes)if(/^(posts|library|initiatives)\/|^settings\/content$/.test(c.path)){st.docs.set(c.path,c.data);n++}st.rev=j.rev;return n}
+async function boot(){try{st.role=(await api('/api/me')).role;await pull();
+ const all=posts(),q=new URLSearchParams(location.search);
+ // Open on the month people need: this one when it has posts, else the next with posts, else the last.
+ if(all.length&&!all.some(p=>p.date.slice(0,7)===today.slice(0,7)))st.at=(all.find(p=>p.date>=today)||all.at(-1)).date;
+ $('load').hidden=$('new').hidden=!canEdit();if(!canEdit())msg('View only: you can look around, but not change posts.');
+ render();if(q.has('post')&&st.docs.get('posts/'+q.get('post')))edit(q.get('post'));
+ setInterval(async()=>{if(document.hidden)return;try{if(await pull()&&!dragging)render()}catch(e){}},10000)}catch(e){msg(e.message,'bad')}}
+
+function shown(){const f=st.f,q=(f.q||'').toLowerCase();return posts().filter(p=>(!f.b||p.brand===f.b||p.brand==='Both')&&(!f.u||uspsOf(p).includes(f.u))&&(!f.c||chOf(p).includes(f.c))&&
+ (!f.s||(f.s==='late'?lateStart(p)||overdue(p):f.s==='nocreative'?open_(p)&&!item(p):f.s==='check'?open_(p)&&p.need:p.status===f.s))&&(!q||[p.name,p.msg,p.usp,p.owner,p.utm,p.aud].join(' ').toLowerCase().includes(q)))}
+const options=(list,v)=>list.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===(v||'')?' selected':'')+'>'+esc(l)+'</option>').join('');
+const uniq=a=>[...new Set(a)].sort((x,y)=>x.localeCompare(y)),same=x=>[x,x];
+function render(){const all=posts();$('page').hidden=false;
+ $('fu').innerHTML=options([['','All USPs'],...uniq(all.flatMap(uspsOf)).map(same)],st.f.u);$('fc').innerHTML=options([['','All channels'],...uniq(all.flatMap(chOf)).map(same)],st.f.c);
+ $('fs').innerHTML=options([['','All statuses'],...STATUS.map(same),['late','Late'],['nocreative','No creative yet'],['check','Has something to check']],st.f.s);
+ for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===st.view);
+ const L=shown(),wk=monday(st.at),mo=st.at.slice(0,7),range=st.view==='week'?[wk,plus(wk,6)]:[mo+'-01',iso(new Date(Date.UTC(+mo.slice(0,4),+mo.slice(5),0)))],inR=L.filter(p=>p.date>=range[0]&&p.date<=range[1]);
+ $('when').textContent=st.view==='week'?fmt(wk,{day:'numeric',month:'short'})+' to '+fmt(plus(wk,6),{day:'numeric',month:'short'}):fmt(st.at,{month:'long',year:'numeric'});
+ $('count').textContent=inR.length+(inR.length===1?' post':' posts')+(L.length<all.length?' shown':'')+' of '+all.length;
+ const t=(guide().months||[]).find(m=>m.m===mo);$('theme').innerHTML=t?'<b>'+esc(t.theme)+'</b><span><span class="sw Wetility"></span>Wetility leads with: '+esc(t.wetility)+'</span><span><span class="sw Versofy"></span>Versofy leads with: '+esc(t.versofy)+'</span>':'';
+ if(!all.length){$('cal').innerHTML='<div class="card empty"><h2>No posts yet</h2><p>'+(canEdit()?'Load your content calendar workbook to fill this in one step, or add posts one at a time. The workbook needs a Calendar sheet with Date, Brand and Headline columns.':'An editor can load the content calendar workbook here.')+'</p></div>';$('guide').innerHTML='';$('nav').hidden=$('filters').hidden=true;return}
+ $('nav').hidden=$('filters').hidden=false;
+ $('cal').innerHTML=st.view==='list'?list(inR):grid(L,range);drawGuide()}
+const thumb=p=>{const i=item(p),t=i?.up?.type||'',u='/creative/'+p.asset;return/^image/.test(t)?'<img src="'+u+'" alt="" loading="lazy">':/^video/.test(t)?'<video src="'+u+'#t=0.5" preload="metadata" muted playsinline></video>':''};
+const flag=p=>overdue(p)?'<span class="tag warn">Date passed</span>':lateStart(p)?'<span class="tag warn">Late to start</span>':p.status!=='Planned'?'<span class="tag'+(p.status==='In progress'?'':' ok')+'">'+p.status+'</span>':'';
+const card=p=>'<button type="button" class="post '+p.brand+'" data-id="'+p.id+'" data-status="'+p.status+'"'+(canEdit()?' draggable="true"':'')+'>'+thumb(p)+(p.brand==='Both'?'Both brands':p.brand)+'<b>'+esc(p.name)+'</b><span class="soft">'+esc([p.ch,p.fmt].filter(Boolean).join(' · '))+'</span> '+flag(p)+'</button>';
+function grid(L,[a,b]){const by=Map.groupBy?Map.groupBy(L,p=>p.date):L.reduce((m,p)=>m.set(p.date,[...(m.get(p.date)||[]),p]),new Map()),key=new Map();for(const k of guide().dates||[])if(k.date)key.set(k.date,[...(key.get(k.date)||[]),k.what]);
+ let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<div class="dow">'+d+'</div>').join('');const end=plus(monday(b),6);
+ for(let d=monday(a);d<=end;d=plus(d,1)){const out=d<a||d>b,ps=by.get(d)||[],ks=key.get(d)||[];
+  h+='<div class="day'+(out?' out':'')+(d===today?' today':'')+(ps.length||ks.length?'':' none')+'" data-d="'+d+'"><div class="dtop"><time class="num" datetime="'+d+'" data-long="'+fmt(d,{weekday:'long',month:'short'}).replace(/[\d,]/g,'').trim()+'">'+(+d.slice(8))+'</time>'+(canEdit()?'<button type="button" data-add="'+d+'" aria-label="Add a post on '+long(d)+'">+</button>':'')+'</div>'+ks.map(k=>'<div class="key">'+esc(k)+'</div>').join('')+ps.map(card).join('')+'</div>'}
+ return'<div class="cal'+(st.view==='week'?' week':'')+'">'+h+'</div>'}
+function list(L){if(!L.length)return'<div class="card empty"><p>No posts match in this month.</p></div>';
+ return'<div class="list"><table><thead><tr><th>Goes live</th><th>Post</th><th>Channel and format</th><th>Start by</th><th>Creative</th><th>Status</th><th>Owner</th></tr></thead><tbody>'+L.map(p=>'<tr><td>'+fmt(p.date,{weekday:'short',day:'numeric',month:'short'})+'</td><td><span class="sw '+p.brand+'"></span><button class="link" data-id="'+p.id+'">'+esc(p.name)+'</button>'+(p.need&&open_(p)?'<div class="small soft">Check first: '+esc(p.need)+'</div>':'')+'</td><td>'+esc(p.ch)+'<div class="small soft">'+esc(p.fmt)+'</div></td><td>'+(p.start?fmt(p.start,{day:'numeric',month:'short'}):'')+'</td><td>'+(item(p)?'Uploaded':'<span class="soft">None yet</span>')+'</td><td>'+p.status+' '+(p.status==='Planned'||overdue(p)?flag(p):'')+'</td><td>'+esc(p.owner)+'</td></tr>').join('')+'</tbody></table></div>'}
+function drawGuide(){const g=guide(),box=(t,l,fn)=>l?.length?'<section class="card"><h2>'+t+'</h2><ul>'+l.map(fn).join('')+'</ul></section>':'';
+ $('guide').innerHTML=box('Check these first',g.checks,(c,i)=>'<li><label'+(c.done?' class="done"':'')+'><input type="checkbox" data-check="'+i+'"'+(c.done?' checked':'')+(canEdit()?'':' disabled')+'><span><b>'+esc(c.when)+': '+esc(c.what)+'</b>'+esc(c.action)+'</span></label></li>')+
+ box('Rules for every post',g.rules,r=>'<li>'+esc(r)+'</li>')+box('Key dates',g.dates,k=>'<li><b>'+esc(k.when)+'</b>'+esc(k.what)+'</li>')+
+ ['Wetility','Versofy'].map(b=>box('What '+b+' sells',(g.usps||[]).filter(u=>u.brand===b),u=>'<li><b>'+esc(u.usp)+'</b><span class="soft">'+esc(u.worry)+'</span><br>'+esc(u.say)+(u.source?' <span class="small soft">Source: '+esc(u.source)+'</span>':'')+'</li>')).join('')}
+
+// ---- moving around ----
+const step=n=>{if(st.view==='week')st.at=plus(st.at,7*n);else{const d=D(st.at.slice(0,7)+'-01');d.setUTCMonth(d.getUTCMonth()+n);st.at=iso(d)}render()};
+$('prev').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);$('tod').onclick=()=>{st.at=today;render()};
+$('views').onclick=e=>{const v=e.target.dataset.v;if(!v)return;
+ // From a month to a week: the current week, or the first with posts in that month.
+ if(v==='week'&&st.view!=='week'){const mo=st.at.slice(0,7);st.at=today.startsWith(mo)?today:shown().find(p=>p.date.startsWith(mo))?.date||mo+'-01'}
+ st.view=v;try{localStorage.setItem('mp-content-view',v)}catch(e){}render()};
+for(const[id,k]of[['fb','b'],['fu','u'],['fc','c'],['fs','s']])$(id).onchange=e=>{st.f[k]=e.target.value;render()};
+$('fq').oninput=e=>{st.f.q=e.target.value;render()};
+$('cal').onclick=e=>{const a=e.target.closest('[data-add]'),p=e.target.closest('[data-id]');if(a)edit(null,a.dataset.add);else if(p)edit(p.dataset.id)};
+$('new').onclick=()=>edit(null,st.at<today&&st.at.slice(0,7)===today.slice(0,7)?today:st.at);
+$('guide').onchange=async e=>{const i=e.target.dataset.check;if(i==null)return;const g=structuredClone(guide());g.checks[i].done=e.target.checked;try{await send('/api/doc/settings/content','PUT',g);st.docs.set('settings/content',g);msg('Saved','ok')}catch(x){msg(x.message,'bad')}drawGuide()};
+
+// ---- drag a post to another day: its start date moves by the same number of days ----
+let dragging=null;
+const cal=$('cal'),dayAt=e=>e.target.closest?.('.day');
+cal.addEventListener('dragstart',e=>{const b=e.target.closest?.('.post');if(!b)return;dragging=b.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragging)});
+cal.addEventListener('dragover',e=>{const d=dayAt(e);if(!dragging||!d)return;e.preventDefault();for(const x of cal.querySelectorAll('.over'))if(x!==d)x.classList.remove('over');d.classList.add('over')});
+cal.addEventListener('dragend',()=>{dragging=null;render()});
+cal.addEventListener('drop',async e=>{const d=dayAt(e),id=dragging;dragging=null;if(!d||!id)return;e.preventDefault();const p=st.docs.get('posts/'+id),to=d.dataset.d;if(!p||p.date===to)return render();
+ const n=(D(to)-D(p.date))/DAY;if(await save(id,{...p,date:to,start:p.start?plus(p.start,n):''}))msg('Moved to '+long(to)+(p.start?'. Start by is now '+long(plus(p.start,n)):''),'ok')});
+async function save(id,p){try{const r=await send('/api/doc/posts/'+id,'PUT',p);st.docs.set('posts/'+id,r.data);render();return true}catch(e){msg(e.message,'bad');render();return false}}
+
+// ---- one post ----
+let before=''; // the form as it opened, to notice unsaved changes
+const inp=(k,l,v,o='')=>'<label class="'+(o.c||'')+'">'+l+'<input name="'+k+'" value="'+esc(v)+'" '+(o.a||'')+'></label>';
+function edit(id,date){const p=id?{...st.docs.get('posts/'+id)}:{date,start:'',brand:st.f.b||'Wetility',status:'Planned'},ro=!canEdit(),all=posts(),dl=(n,l)=>'<datalist id="'+n+'">'+uniq(l.filter(Boolean)).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>',inits=of('initiatives/').filter(x=>!x.hidden||x.id===p.init).sort((a,b)=>String(a.name).localeCompare(b.name));
+ st.open=id;
+ $('dlg').innerHTML='<form method="dialog"><div class="dhead"><h2 id="dh">'+(id?esc(p.name):'New post')+'</h2><button type="button" data-x="close" aria-label="Close">✕</button></div><fieldset style="border:0;padding:0;margin:0" '+(ro?'disabled':'')+'><div class="f">'+
+ '<div id="creative" class="creative"></div>'+
+ inp('name','Headline',p.name,{c:'w6',a:'maxlength="160" required'})+'<label class="w6">What it says<textarea name="msg" maxlength="1500">'+esc(p.msg)+'</textarea></label>'+
+ inp('date','Goes live',p.date,{a:'type="date" required'})+inp('start','Start by',p.start,{a:'type="date"'})+'<label>Status<select name="status">'+options(STATUS.map(same),p.status)+'</select></label>'+
+ '<label>Brand<select name="brand">'+options([['Wetility','Wetility'],['Versofy','Versofy'],['Both','Both brands']],p.brand)+'</select></label>'+inp('ch','Channel (use + for more than one)',p.ch,{a:'maxlength="100" list="d-ch" placeholder="Meta + TikTok"'})+inp('fmt','Format',p.fmt,{a:'maxlength="60" list="d-fmt"'})+
+ inp('usp','USP',p.usp,{c:'w3',a:'maxlength="160" list="d-usp"'})+inp('worry','Worry it answers',p.worry,{c:'w3',a:'maxlength="160" list="d-worry"'})+
+ inp('cta','Button',p.cta,{a:'maxlength="100" list="d-cta"'})+inp('aud','Audience',p.aud,{a:'maxlength="120" list="d-aud"'})+inp('owner','Owner',p.owner,{a:'maxlength="80" list="d-owner"'})+
+ inp('need','Check first',p.need,{c:'w6',a:'maxlength="400"'})+
+ '<label class="w3">Initiative<select name="init">'+options([['','Not linked'],...inits.map(x=>[x.id,x.name])],p.init)+'</select></label>'+inp('utm','Tracking code (utm_content), also the creative ID',p.utm,{c:'w3',a:'maxlength="100"'})+
+ '</div></fieldset>'+dl('d-ch',all.map(x=>x.ch))+dl('d-fmt',all.map(x=>x.fmt))+dl('d-usp',[...all.map(x=>x.usp),...(guide().usps||[]).map(u=>u.usp)])+dl('d-worry',all.map(x=>x.worry))+dl('d-cta',all.map(x=>x.cta))+dl('d-aud',all.map(x=>x.aud))+dl('d-owner',all.map(x=>x.owner))+
+ '<div class="dfoot">'+(ro?'':(id?'<button type="button" class="danger" data-x="delete">Delete post</button>':'')+'<span class="end"><button type="button" data-x="close">Cancel</button><button class="primary" data-x="save">'+(id?'Save':'Add post')+'</button></span>')+'</div><p class="msg" id="dmsg" role="alert"></p></form>';
+ drawCreative();before=JSON.stringify(values());$('dlg').showModal();$('dlg').scrollTop=0}
+function drawCreative(){const box=$('creative'),id=st.open;if(!box)return;const p=id&&st.docs.get('posts/'+id),i=p&&item(p),t=i?.up?.type||'',u=p&&'/creative/'+p.asset;
+ const pick=(l,c='')=>canEdit()?'<label class="btnlike '+c+'">'+l+'<input type="file" id="upf" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/quicktime,video/webm,application/pdf"></label>':'';
+ box.innerHTML=!id?'<div><b>Creative</b><p class="small soft">Add the post first, then open it to upload its creative.</p></div>':!i?'<div><b>Creative</b><p class="small soft">None yet. Image, video or PDF, up to 60 MB. It is added to the Content library and to Creatives, ready to place.</p><div class="row">'+pick('Upload creative','primary')+'</div></div>':
+ (/^image/.test(t)?'<img src="'+u+'" alt="The creative for this post">':/^video/.test(t)?'<video src="'+u+'" controls preload="metadata"></video>':'')+'<div><b>Creative</b> <span class="tag">Version '+esc(i.ver||'01')+'</span><p class="small soft">'+esc(i.file||'')+' · '+esc(i.stt||'')+'</p><div class="row"><a class="btnlike" href="'+u+'" target="_blank" rel="noopener">Open file</a>'+pick('Upload a new version')+'</div>'+
+ (chOf(p).length?'<div class="row">'+(canEdit()?chOf(p).map((c,n)=>'<a href="/portfolio?view=creatives&post='+encodeURIComponent(id)+'&place='+n+'">Set up '+esc(c)+' placement</a>').join(' '):'')+'</div>':'<p class="small soft">Add a channel to set up its placement.</p>')+'</div>'}
+const dmsg=(t,c='bad')=>{$('dmsg').textContent=t;$('dmsg').className='msg '+c};
+const values=()=>Object.fromEntries(new FormData($('dlg').querySelector('form')));
+const changed=()=>before!==JSON.stringify(values());
+$('dlg').addEventListener('click',async e=>{const x=e.target.closest('[data-x]')?.dataset.x,f=$('dlg').querySelector('form');if(!x)return;
+ if(x==='close')return shut();
+ if(x==='delete'){if(!confirm('Delete "'+st.docs.get('posts/'+st.open).name+'" from the calendar? Its creative stays in the Content library.'))return;
+  try{await api('/api/doc/posts/'+st.open,{method:'DELETE'});st.docs.set('posts/'+st.open,null);$('dlg').close();render();msg('Post deleted. An admin can undo this in History.','ok')}catch(err){dmsg(err.message)}return}
+ if(x==='save'){e.preventDefault();if(!f.reportValidity())return;const id=st.open||crypto.randomUUID();
+  try{const r=await send('/api/doc/posts/'+id,'PUT',values());st.docs.set('posts/'+id,r.data);$('dlg').close();if(!st.open)st.at=r.data.date;render();msg('Saved','ok')}catch(err){dmsg(err.message)}}});
+function shut(){if(canEdit()&&changed()&&!confirm('Discard your changes to this post?'))return;$('dlg').close()}
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();shut()});
+$('dlg').addEventListener('change',e=>{if(e.target.id!=='upf')return;const file=e.target.files[0],id=st.open;e.target.value='';if(!file)return;
+ if(file.size>60*1048576)return dmsg('This file is over 60 MB. Keep it in SharePoint and add its link in the Content library.');
+ const x=new XMLHttpRequest();x.open('PUT','/api/content/creative?post='+encodeURIComponent(id)+'&name='+encodeURIComponent(file.name));
+ x.upload.onprogress=v=>dmsg('Uploading… '+Math.round(100*v.loaded/v.total)+'%','');
+ x.onerror=()=>dmsg('The upload stopped. Check your connection and try again.');
+ x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(err){}if(x.status!==200)return dmsg(j.error||'Upload failed ('+x.status+').');
+  st.docs.set('posts/'+id,j.post);st.docs.set('library/'+j.id,j.item);render();if(st.open===id&&$('dlg').open){drawCreative();dmsg('Creative uploaded. It is now in the Content library and in Creatives.','ok')}};
+ x.send(file)});
+
+// ---- load the workbook: show what would change, then apply ----
+const SHEETS=['Calendar','USPs','Months','Check first','Key dates','Rules'];
+$('loadf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const box=$('preview');msg('Reading '+file.name+'…');
+ try{const wb=await xlsxRead(file),sheets={};for(const n of SHEETS)if(wb.names.includes(n))sheets[n]=await wb.rows(n);
+  const {counts:c}=await send('/api/content/load','POST',{sheets});msg('');
+  box.innerHTML='<h2>Load '+esc(file.name)+'?</h2><p style="margin:8px 0 12px">'+c.new+' new, '+c.changed+' changed and '+c.same+' unchanged posts.'+(c.changed?' Changed posts take the values in the file.':'')+(c.kept?' '+c.kept+' posts that are only in the planner stay as they are.':'')+'</p><div class="toolbar" style="margin:0"><button class="primary" id="go">Load posts</button><button id="no">Cancel</button></div>';box.hidden=false;
+  $('no').onclick=()=>{box.hidden=true};
+  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/content/load','POST',{sheets,apply:true});const first=!posts().length;await pull();box.hidden=true;if(first&&posts().length)st.at=(posts().find(p=>p.date>=today)||posts().at(-1)).date;render();msg('Calendar loaded: '+c.new+' new, '+c.changed+' changed.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
+ }catch(x){box.hidden=true;msg(x.message,'bad')}};
+boot();
+</script>
+</body>
+</html>

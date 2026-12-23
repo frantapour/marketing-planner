@@ -216,6 +216,7 @@ const Team = (() => {
       catalog = await api();
       window.v5Assets = catalog.library;
       window.v5Tests = catalog.tests;
+      window.v5Posts = catalog.calendar;
       if (q.has("case")) {
         opened = await api("?case=" + encodeURIComponent(q.get("case")));
         openCase(true);
@@ -254,6 +255,11 @@ const Team = (() => {
         ].includes(view)
       )
         nav(view);
+      if (q.has("post")) {
+        const post = catalog.calendar.find((x) => x.id === q.get("post"));
+        if (!post) throw Error("Upload a creative to this post first.");
+        await Studio.linkPost(post, +q.get("place") || 0);
+      }
       if (q.has("asset")) {
         const a = catalog.library.find((x) => x.id === q.get("asset"));
         if (!a)

@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const v5 = require('./v5');
+const content = require('./content');
 const stage5 = process.env.V5_STAGING === '1';
 const shell = require('./ui/shell');
 const STAGE_LABEL = stage5 ? 'V5 · STAGING · TEST DATA' : 'V5';
@@ -18,6 +19,7 @@ const syncMod = require('./sync');
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = stage5 && process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const measurementApi = require('./portfolio/registry')(DATA_DIR);
+const creatives = require('./creatives').create(DATA_DIR, +process.env.CREATIVE_LIMIT_MB || undefined);
 const DATA_FILE = path.join(DATA_DIR, 'planner-data.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const HIST_FILE = path.join(DATA_DIR, 'history.jsonl');
@@ -27,6 +29,8 @@ const PAGE_FILE = path.join(__dirname, 'public', 'index.html');
 const ADMIN_FILE = path.join(__dirname, 'public', 'people.html');
 const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
+const CONTENT_PAGE = path.join(__dirname, 'public', 'content.html');
+const XLSX_READ = fs.readFileSync(path.join(__dirname, 'ui', 'xlsx.js'), 'utf8');
 const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
 const FAVICON = fs.readFileSync(path.join(__dirname, 'public', 'favicon.svg'));
 let mediaGz = null; // gzipped once, on first request
@@ -39,7 +43,7 @@ const COOKIE = 'mp_session';
 const SESSION_DAYS = 14;
 const LINK_DAYS = 7;
 const MAX_BODY = 2 * 1024 * 1024;
-const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media|library)\/[A-Za-z0-9_-]{1,64}$/;
+const PATH_RE = /^(initiatives|templates|partners|attributes|settings|media|library|posts)\/[A-Za-z0-9_-]{1,64}$/;
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const ROLES = ['admin', 'editor', 'finance', 'viewer'];
 const ROLE_NAME = { admin: 'Admin', editor: 'Can edit', finance: 'Finance editor', viewer: 'View only' };
@@ -236,8 +240,8 @@ function stateAt(hist, t) {
   for (const e of hist) if (e.at <= t) out[e.path] = e.data;
   return out;
 }
-const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status' }[p]) || p;
-const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item' }[p.split('/')[0]] || 'Item');
+const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status', 'settings/content': 'Content calendar guidance' }[p]) || p;
+const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item', posts: 'Content calendar post' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
   if (d && p.startsWith('initiatives/')) Object.assign(o, { budget: +d.budget || 0, status: d.status || 'Draft', type: d.type === 'bau' ? 'BAU' : 'Launch', version: d.bv || d.scen || 'Base', options: d.bopts ? Object.keys(d.bopts).length + 1 : 1, launch: d.launch || '', hidden: !!d.hidden });
@@ -423,7 +427,7 @@ const SEC_HEADERS = {
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Strict-Transport-Security': 'max-age=31536000',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
 };
 // Text bodies over 1 KB go out gzipped when the browser accepts it (the planner page is about 250 KB, a full data load about 80 KB).
 const gzCache = new Map();
@@ -513,10 +517,10 @@ const server = http.createServer(async (req, res) => {
       return html(res, 200, pages.login('', ''));
     }
     const role = users[me].role;
-    const framed = (file, active) => html(res, 200, shell.fill(fs.readFileSync(file, 'utf8'), active, { name: users[me].name || me, role }, STAGE_LABEL));
+    const framed = (file, active) => html(res, 200, shell.fill(fs.readFileSync(file, 'utf8').replace('/*XLSX_READ*/', () => XLSX_READ), active, { name: users[me].name || me, role }, STAGE_LABEL));
 
     if (p === '/' || p === '/index.html') {
-      const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8'));
+      const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8')).replace('/*XLSX_READ*/',()=>XLSX_READ);
       return html(res,200,shell.fill(page,'overview',{name:users[me].name||me,role},STAGE_LABEL));
     }
     if (p === '/people') return framed(ADMIN_FILE, 'people');
@@ -525,6 +529,42 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/measurement') return measurementApi(req, res, role);
     if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16), { name: users[me].name || me, role }, url.searchParams.get('view') || 'multi'));
     if (p === '/media') return framed(MEDIA_PAGE, 'media');
+    if (p === '/content') return framed(CONTENT_PAGE, 'content');
+
+    // --- content calendar: load a workbook, and the creative of a post ---
+    if (p.startsWith('/creative/') && (m === 'GET' || m === 'HEAD')) {
+      const id = p.slice(10), d = store.docs['library/' + id];
+      return creatives.serve(req, res, id, d && d.data, { ...SEC_HEADERS, 'Content-Security-Policy': "default-src 'none'; sandbox" }) || send(res, 404, 'This file is no longer here.');
+    }
+    if (p === '/api/content/load' || p === '/api/content/creative') {
+      if (!['admin', 'editor'].includes(role)) return json(res, 403, { error: 'Only editors and admins can change the content calendar.' });
+      if (p === '/api/content/load' && m === 'POST') {
+        const d = await body(req) || {};
+        let plan;
+        try { plan = content.planLoad(store.docs, content.fromWorkbook(d.sheets)); } catch (e) { return json(res, 400, { error: e.message }); }
+        if (d.apply) {
+          for (const r of plan.rows) put(r.path, r.after, me, 'loaded from a workbook');
+          put(content.GUIDE, plan.guide, me, 'loaded from a workbook');
+        }
+        return json(res, 200, { counts: plan.counts, applied: !!d.apply });
+      }
+      const postPath = 'posts/' + (url.searchParams.get('post') || ''), post = () => store.docs[postPath] && store.docs[postPath].data;
+      if (!PATH_RE.test(postPath) || !post()) return json(res, 404, { error: 'This post is no longer in the calendar.' });
+      if (m === 'PUT') {
+        let f;
+        try { f = await creatives.receive(req); } catch (e) { if (!e.code || typeof e.code !== 'number') throw e; res.setHeader('Connection', 'close'); return json(res, e.code, { error: e.message }); }
+        const x = post();
+        if (!x) { creatives.remove(f.id); return json(res, 404, { error: 'This post is no longer in the calendar.' }); }
+        // A new file on the same post is the next version; the one before stays in the library, retired.
+        const before = x.asset && store.docs['library/' + x.asset] && store.docs['library/' + x.asset].data;
+        const item = { name: x.name, fmt: x.fmt === 'Carousel' ? 'Carousel' : f.fmt, cut: f.fmt === 'Video' ? 'Full' : '', init: x.init || '', ch: x.ch.split(/\s*\+\s*/).filter(Boolean), stt: 'Ready for review', live: x.date.slice(0, 7), url: '', note: '', file: String(url.searchParams.get('name') || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 200), size: f.size, added: new Date().toISOString().slice(0, 10), up: { type: f.type }, post: postPath.slice(6), ver: String((+(before && before.ver) || 0) + 1).padStart(2, '0'), ...(x.brand === 'Both' ? {} : { brand: x.brand.toLowerCase() }) };
+        put('library/' + f.id, item, me, 'creative uploaded');
+        if (before) put('library/' + x.asset, { ...before, stt: 'Retired' }, me, 'replaced by a new version');
+        put(postPath, { ...x, asset: f.id }, me, 'creative uploaded');
+        return json(res, 200, { post: post(), id: f.id, item });
+      }
+      return json(res, 405, { error: 'Method not allowed.' });
+    }
     if (p === '/media-data.json') {
       // Browsers keep a copy but check it each time (ETag), so a rebuilt data file shows straight after a deploy
       const tag = '"' + fs.statSync(MEDIA_DATA).mtimeMs.toString(36) + '"', cc = { 'Cache-Control': 'private, no-cache', ETag: tag };
@@ -549,10 +589,19 @@ const server = http.createServer(async (req, res) => {
       if (m === 'PUT') {
         const d = await body(req); if (!d) return json(res, 400, { error: 'Expected an object.' });
         const no = role === 'finance' && financeBlock(docPath, d); if (no) return json(res, 403, { error: no });
+        if (docPath.startsWith('posts/')) {
+          let post; try { post = content.clean(d, store.docs[docPath] && store.docs[docPath].data); } catch (e) { return json(res, 400, { error: e.message }); }
+          return json(res, 200, { rev: put(docPath, post, me), data: post });
+        }
         return json(res, 200, { rev: put(docPath, d, me) });
       }
       if (m === 'DELETE') {
         const no = role === 'finance' && financeBlock(docPath, null); if (no) return json(res, 403, { error: no });
+        if (docPath.startsWith('library/')) { // its uploaded file goes too, and the post that used it needs a new one
+          const id = docPath.slice(8);
+          creatives.remove(id);
+          for (const [k, x] of Object.entries(store.docs)) if (k.startsWith('posts/') && x.data && x.data.asset === id) { const { asset, ...rest } = x.data; put(k, rest, me, 'creative removed'); }
+        }
         return json(res, 200, { rev: put(docPath, null, me) });
       }
       return json(res, 405, { error: 'Method not allowed.' });
