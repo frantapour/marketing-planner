@@ -134,21 +134,33 @@ test("Zuper counts first completed status per job in the configured category", a
     assert.equal(JSON.parse(o.body).variables.category, "uid");
     const j = {
       id: "job",
-      current_status: { status_type: "CLOSED" },
+      current_status: { status_name: "Closed", status_type: "CLOSED" },
       status_history: [
         { status_type: "COMPLETED", created_at: date },
         { status_type: "COMPLETED", created_at: "2025-01-07T08:00:00Z" },
       ],
     };
-    // Approved or in rework after completion still counts; cancelled does not.
-    const moved = { ...j, id: "moved", current_status: { status_type: "NEW" } };
+    // Approved after completion still counts; in rework or cancelled does not.
+    const moved = {
+      ...j,
+      id: "moved",
+      current_status: { status_name: "Approved", status_type: "NEW" },
+    };
+    const rework = {
+      ...j,
+      id: "rework",
+      current_status: {
+        status_name: "Compl Inst.-Rework Needed",
+        status_type: "NEW",
+      },
+    };
     const cancelled = {
       ...j,
       id: "cancelled",
-      current_status: { status_type: "CANCELED" },
+      current_status: { status_name: "Cancelled", status_type: "CANCELED" },
     };
     return mock({
-      data: { jobs: { nodes: [j, j, moved, cancelled], page_info: { has_next_page: false } } },
+      data: { jobs: { nodes: [j, j, moved, rework, cancelled], page_info: { has_next_page: false } } },
     });
   });
   assert.equal(r.days[0].count, 2);

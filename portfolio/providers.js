@@ -274,7 +274,7 @@ async function pull(id, week, env = process.env, request = fetch) {
           {},
           { "x-api-key": env.ZUPER_API_KEY },
           {
-            query: `query Completions($after:String,$since:DateTime!,$category:ID!){jobs(first:50,after:$after,filter:{updated_after:$since,category_uid:$category}){nodes{id current_status{status_type} status_history{status_type created_at}} page_info{has_next_page end_cursor}}}`,
+            query: `query Completions($after:String,$since:DateTime!,$category:ID!){jobs(first:50,after:$after,filter:{updated_after:$since,category_uid:$category}){nodes{id current_status{status_name status_type} status_history{status_type created_at}} page_info{has_next_page end_cursor}}}`,
             variables: {
               after: cursor,
               since: startTime,
@@ -284,8 +284,17 @@ async function pull(id, week, env = process.env, request = fetch) {
         );
         const j = x.data?.jobs;
         for (const job of list(j?.nodes)) {
-          // Jobs move on after completion (approval, rework), so only cancelled ones are left out.
-          if (/^CANCELL?ED$/.test(job.current_status?.status_type)) continue;
+          // Approved jobs still count. Cancelled jobs and those now marked for rework do not.
+          const now = job.current_status;
+          check(
+            typeof now?.status_name === "string",
+            "Missing job status name. Check field mappings.",
+          );
+          if (
+            /^CANCELL?ED$/.test(now.status_type) ||
+            /rework/i.test(now.status_name)
+          )
+            continue;
           const dates = list(job.status_history)
             .filter((z) => z.status_type === "COMPLETED")
             .map((z) => day(z.created_at))
