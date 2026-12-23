@@ -23,7 +23,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tbody th{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
 .few td,.few th{color:var(--soft)}.few .fill{opacity:.4}
 .bars{width:42%;min-width:240px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
-.fill{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--c0);min-width:1px}.fill.r{background:var(--c1)}
+.fill{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--c0);min-width:1px}.fill.r{background:var(--c1)}.fill.h{background:var(--c3)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--soft);margin-top:12px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c0)}
 .sw.a,.stack .a{background:var(--c1)}.stack .a{color:light-dark(#fff,#06222e)}.sw.b,.stack .b{background:var(--c2)}.stack .b{color:#fff}td:has(>.stack){width:68%}.sw.c,.stack .c{background:var(--c3)}
@@ -60,10 +60,10 @@ details{margin-top:12px}details table{margin-top:8px}details ul{padding-left:18p
 /*XLSX_READ*/
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DOC='settings/insights',FEW=30,ENOUGH=100;
-const SHEETS=['Notes','Age','Province','Town','Age x Province','Ads+funnel by age','Ads+funnel by province','Credit results','Lead quality','Home demand','Takeaways','Brand positions','Maps','Map points'];
+const SHEETS=['Notes','Age','Province','Town','Age x Province','Ads+funnel by age','Ads+funnel by province','Credit results','Lead quality','Home demand','Census homes','Census heads','Takeaways','Brand positions','Maps','Map points'];
 const TABS=[['summary','Summary'],['age','Age'],['area','Area'],['credit','Credit'],['positioning','Positioning']];
 const STEPS=[['leads','Leads'],['sql','SQLs'],['signed','Signed'],['approved','Credit approved'],['installed','Installed']];
-const st={role:'viewer',d:null,rev:0,brand:'',period:'',tab:'summary',step:'',heat:'signed',allTowns:false};
+const st={role:'viewer',d:null,rev:0,brand:'',period:'',tab:'summary',step:'',heat:'signed',homes:'owned',allTowns:false,allPlaces:false};
 {const t=new URLSearchParams(location.search).get('tab');if(TABS.some(x=>x[0]===t))st.tab=t}
 const WORD={leads:'leads',sql:'SQLs',signed:'signed customers',approved:'credit approvals',installed:'installs'};
 const num=n=>Math.round(n).toLocaleString('en-ZA'),share=(a,b)=>b?100*a/b:0,pct=n=>(n>0&&n<1?'under 1':Math.round(n))+'%';
@@ -119,6 +119,23 @@ function towns(){const T=mine('town').filter(t=>known(t.town)).sort((a,b)=>b.lea
  show.map(t=>{const few=t.leads<FEW;return'<tr'+(few?' class="few"':'')+'><th scope="row">'+esc(t.town)+'</th><td class="n">'+num(t.leads)+'</td><td class="n">'+(few?'too few':pct(share(t.sql,t.leads)))+'</td><td class="n">'+(few?'too few':pct(share(t.signed,t.leads)))+'</td><td class="n">'+num(t.installed)+'</td></tr>'}).join('')+'</tbody></table></div>'+(T.length>12?'<button id="towns" style="margin-top:12px">'+(st.allTowns?'Show fewer':'Show all '+T.length)+'</button>':''))}
 function demand(){const D=st.d.demand||[];if(!D.length)return'';const max=Math.max(1,...D.map(x=>x.share));
  return card('Where home solar demand is','<p>Share of the national home solar opportunity. It favours high incomes and good credit, so it may understate demand for a cheaper plan. Same for both brands.</p>'+uniq(D.map(x=>x.level)).map(l=>'<div class="scroll"><table class="thin"><thead><tr><th>'+esc(l)+'</th><th class="bars">Share of opportunity</th></tr></thead><tbody>'+D.filter(x=>x.level===l).map(x=>'<tr><th scope="row">'+esc(x.place)+'</th><td class="bars"><div class="bar"><span><span class="fill r" style="width:'+100*x.share/max+'%"></span></span><span>'+pct(x.share)+'</span></div></td></tr>').join('')+'</tbody></table></div>').join(''))}
+// ---------- homes that suit rooftop solar, from the census ----------
+const HOMES=[['owned','Owned homes'],['loan','Owned homes with a home loan'],['car','Houses with a car']];
+const bars=(vals,max)=>vals.map(([v,c])=>'<div class="bar"><span><span class="fill '+c+'" style="width:'+(100*v/max).toFixed(1)+'%"></span></span><span>'+(v>0&&v<1?'&lt;1%':pct(v))+'</span></div>').join('');
+const scale=rows=>Math.max(1,...rows.flatMap(r=>r.map(x=>x[0])));
+function homes(){const C=(st.d.homes||[]).filter(r=>/^province$/i.test(r.level));if(!C.length)return'';
+ const g=groups('area'),k=stepFor(g),word=WORD[k],S=sum(g,'spend'),R=sum(g,k),N=sum(C,st.homes),of=n=>g.find(x=>x.name===n)||{};
+ const L=C.map(c=>({...c,h:share(c[st.homes],N),s:share(of(c.area).spend||0,S),r:share(of(c.area)[k]||0,R)})).sort((a,b)=>b.h-a.h),max=scale(L.map(x=>[[x.h],[x.s],[x.r]]));
+ const say=x=>x.area+' ('+pct(x.h)+' of homes, '+pct(x.s)+' of spend, '+pct(x.r)+' of '+word+')',less=L.filter(x=>x.h-x.s>=5),more=L.filter(x=>x.s-x.h>=5).sort((a,b)=>b.s-b.h-a.s+a.h);
+ const read=!S?'No ad spend for these dates.':[less.length?'Spend is well below the share of homes: '+list(less.map(say))+'.':'',more.length?'Spend is well above it: '+list(more.map(say))+'.':''].filter(Boolean).join(' ')||'Ad spend follows the homes closely.';
+ return'<section class="card"><div class="chead"><div><h2>Where the homes that suit solar are</h2><p class="soft small">Houses, town houses and semi-detached homes from the 2022 census. Flats are left out. The census shows no income or credit, so this is where people could have solar, not who will buy.</p></div><label>Count<select id="homes">'+options(HOMES,st.homes)+'</select></label></div><p class="read">'+esc(read)+'</p>'+
+ '<div class="legend"><span><span class="sw c"></span>Share of homes</span><span><span class="sw"></span>Share of ad spend</span><span><span class="sw a"></span>Share of '+word+'</span></div><div class="scroll"><table><thead><tr><th>Area</th><th class="bars">Homes, spend and '+word+'</th><th class="n">'+HOMES.find(h=>h[0]===st.homes)[1]+'</th><th class="n">Ownership not recorded</th></tr></thead><tbody>'+
+ L.map(x=>'<tr><th scope="row">'+esc(x.area)+'</th><td class="bars">'+bars([[x.h,'h'],[x.s,''],[x.r,'r']],max)+'</td><td class="n">'+num(x[st.homes])+'</td><td class="n">'+pct(x.unknown)+'</td></tr>').join('')+'</tbody></table></div><p class="small" style="margin-top:8px">'+(st.homes==='car'?'Houses with a car can be owned or rented.':'Owned homes are outside traditional areas. Where ownership was often not recorded, the true share is probably higher.')+'</p></section>'}
+function places(){const P=(st.d.homes||[]).filter(r=>!/^province$/i.test(r.level)).sort((a,b)=>b[st.homes]-a[st.homes]);if(!P.length)return'';const N=sum(P,st.homes),show=st.allPlaces?P:P.slice(0,12);
+ return card('Municipalities with the most of these homes','<p>'+(st.allPlaces?'Every municipality':'The top 12')+', by '+esc(HOMES.find(h=>h[0]===st.homes)[1].toLowerCase())+'.</p><div class="scroll"><table class="thin"><thead><tr><th>Municipality</th><th class="n">Owned</th><th class="n">Home loan</th><th class="n">With a car</th><th class="n">Share</th></tr></thead><tbody>'+
+ show.map(x=>'<tr><th scope="row" style="white-space:normal">'+esc(x.place)+'<div class="small soft">'+esc(x.area)+'</div></th><td class="n">'+num(x.owned)+'</td><td class="n">'+num(x.loan)+'</td><td class="n">'+num(x.car)+'</td><td class="n">'+pct(share(x[st.homes],N))+'</td></tr>').join('')+'</tbody></table></div>'+(P.length>12?'<button id="places" style="margin-top:12px">'+(st.allPlaces?'Show fewer':'Show all '+P.length)+'</button>':''))}
+function heads(){const C=st.d.heads||[],g=groups('age');if(!C.length||!g.length)return'';const N=sum(C,'houses'),A=sum(g,'leads'),k=stepFor(g),R=sum(g,k),of=n=>g.find(x=>x.name===n)||{},rows=C.map(c=>[c,[[share(c.houses,N),'h'],[share(of(c.age).leads||0,A),''],[share(of(c.age)[k]||0,R),'r']]]),max=scale(rows.map(r=>r[1])),two=k!=='leads';
+ return card('How that compares with who heads a household','<p>Age of the person who heads the household in houses, town houses and semi-detached homes, owned or rented, from the 2022 census.</p><div class="legend"><span><span class="sw c"></span>Share of household heads</span><span><span class="sw"></span>Share of our leads</span>'+(two?'<span><span class="sw a"></span>Share of '+WORD[k]+'</span>':'')+'</div><div class="scroll"><table class="thin"><thead><tr><th>Age</th><th class="bars" style="width:70%">Homes and results</th><th class="n">Houses</th></tr></thead><tbody>'+rows.map(([c,v])=>'<tr><th scope="row">'+esc(c.age)+'</th><td>'+bars(two?v:v.slice(0,2),max)+'</td><td class="n">'+num(c.houses)+'</td></tr>').join('')+'</tbody></table></div>')}
 const stack=parts=>'<div class="stack" role="img" aria-label="'+esc(parts.map(([n,v])=>n+' '+pct(v)).join(', '))+'">'+parts.filter(p=>p[1]>0).map(([n,v,c])=>'<span class="'+c+'" style="flex:'+v+' 1 0" title="'+esc(n+': '+pct(v))+'">'+(v>=6?pct(v):'')+'</span>').join('')+'</div>';
 const legend=a=>'<div class="legend">'+a.map(([n,c])=>'<span><span class="sw '+c+'"></span>'+n+'</span>').join('')+'</div>';
 function credit(){const all=add(mine('area')),C=(st.d.credit||[]).filter(r=>r.brand===st.brand),Q=(st.d.quality||[]).filter(r=>r.brand===st.brand);
@@ -169,14 +186,14 @@ function render(){const d=st.d,has=d&&(d.age||d.area);$('page').hidden=!d;
  $('cover').textContent=(st.tab==='positioning'?'Positions are partly our judgement. Check prices and terms before using them outside the team.':has?'Direction only: we know the age of '+pct(coverage('age'))+' of '+st.brand+' leads and the area of '+pct(coverage('area'))+'. Most of those are already in the sales process, so rates run higher than for all leads.':'')+
   (old&&st.tab==='summary'?' The advice below was loaded on '+day(at.takeaways)+', before the latest figures. Check that it still holds.':'');
  const need=st.tab==='positioning'||has?'':card('No lead figures','<p>Load a workbook with an Age or Province sheet.</p>');
- $('view').innerHTML=need||{summary,age:()=>spendTable('age')+heat(),area:()=>spendTable('area')+'<div class="two">'+towns()+demand()+'</div>',credit,positioning}[st.tab]();
+ $('view').innerHTML=need||{summary,age:()=>spendTable('age')+heads()+heat(),area:()=>spendTable('area')+homes()+'<div class="two">'+places()+towns()+demand()+'</div>',credit,positioning}[st.tab]();
  drawMaps()}
 const canEdit=()=>['admin','editor'].includes(st.role);
 $('brands').onclick=e=>{const v=e.target.dataset.v;if(v){st.brand=v;st.step='';render()}};
 $('periods').onclick=e=>{const v=e.target.dataset.v;if(v){st.period=v;st.step='';render()}};
 $('tabs').onclick=e=>{const v=e.target.dataset.t;if(!v)return;msg('');st.tab=v;history.replaceState(null,'','/audience'+(v==='summary'?'':'?tab='+v));render();$('tabs').querySelector('[data-t="'+v+'"]').focus()};
-$('view').addEventListener('change',e=>{if(e.target.id==='step')st.step=e.target.value;else if(e.target.id==='heat')st.heat=e.target.value;else return;const id=e.target.id;render();$(id)?.focus()});
-$('view').addEventListener('click',e=>{if(e.target.id==='towns'){st.allTowns=!st.allTowns;render();$('towns')?.focus()}});
+$('view').addEventListener('change',e=>{if(e.target.id==='step')st.step=e.target.value;else if(e.target.id==='heat')st.heat=e.target.value;else if(e.target.id==='homes')st.homes=e.target.value;else return;const id=e.target.id;render();$(id)?.focus()});
+$('view').addEventListener('click',e=>{if(e.target.id==='towns'){st.allTowns=!st.allTowns;render();$('towns')?.focus()}else if(e.target.id==='places'){st.allPlaces=!st.allPlaces;render();$('places')?.focus()}});
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;if(st.d)drawMaps()}});
 
 $('loadf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const box=$('preview');msg('Reading '+file.name+'…');

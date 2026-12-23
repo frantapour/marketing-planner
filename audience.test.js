@@ -38,3 +38,9 @@ test('the page sends every sheet the server reads', () => {
   const sent = JSON.parse(/const SHEETS=(\[.*?\]);/.exec(page)[1].replace(/'/g, '"'));
   assert.deepEqual([...sent].sort(), [...a.SHEETS].sort());
 });
+test('census sheets are optional and need whole counts', () => {
+  const head = ['Level', 'Place', 'Province', 'Owned homes', 'With a home loan', 'Houses with a car', 'Houses', 'Ownership not recorded %'];
+  const p = a.fromWorkbook({ 'Census homes': [head, ['Province', 'A', 'A', 10, 4, 5, 20, 12.5]] });
+  assert.deepEqual(p.homes, [{ level: 'Province', place: 'A', area: 'A', owned: 10, loan: 4, car: 5, unknown: 12.5 }]);
+  assert.throws(() => a.fromWorkbook({ 'Census homes': [head, ['Province', 'A', 'A', 10.5, 4, 5, 20, 12.5]] }), /row 2: Owned homes must be a whole number/);
+});
