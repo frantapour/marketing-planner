@@ -1197,7 +1197,7 @@ function renderBudgets(){const p=$('budgets');if(!p)return;if((document.querySel
    Figures come from the same sources as Reports: plan from each initiative, actuals from act[m]. */
 const CSTEPS=[['scope','Month and scope'],['data','Bring in data'],['map','Review mappings'],['rec','Reconcile'],['review','Review and approve'],['pub','Publish and export']];
 const CLOCK=['Approved','Published'];
-const clMonth=()=>st.cm||(st.cm=repMonthDefault());
+const clMonth=()=>st.clm||(st.clm=repMonthDefault());
 const clState=m=>st.closes?.[m]||{m,status:'Draft',ver:1,acc:{},snaps:[],log:[]};
 const clRole=()=>window.__me?.role||'viewer';
 const clWho=e=>e||'someone';
@@ -1305,7 +1305,7 @@ $('close').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='approve'){if(!confirm('Approve '+mLabel(m)+' (version '+(clState(m).ver||1)+')? The figures are frozen as they were sent for review.'))return;clPost({action:'approve'});return}
  clPost({action:a,reason})});
 $('close').addEventListener('change',e=>{const t=e.target;
- if(t.dataset.rnote){const k=t.dataset.rnote,v=t.value.trim().slice(0,4000);st.rnotes={...(st.rnotes||{})};if(v)st.rnotes[k]=v;else delete st.rnotes[k];saveSetting('settings/rnotes',st.rnotes,'the report commentary');return}if(t.id==='cl-m'&&/^\d{4}-\d{2}$/.test(t.value)){st.cm=t.value;st.cmsg=null;t.blur();renderClose()}});
+ if(t.dataset.rnote){const k=t.dataset.rnote,v=t.value.trim().slice(0,4000);st.rnotes={...(st.rnotes||{})};if(v)st.rnotes[k]=v;else delete st.rnotes[k];saveSetting('settings/rnotes',st.rnotes,'the report commentary');return}if(t.id==='cl-m'&&/^\d{4}-\d{2}$/.test(t.value)){st.clm=t.value;st.cmsg=null;t.blur();renderClose()}});
 
 function renderEditor(){renderPartners();renderBudgets();renderActuals();renderReports();renderLibrary();renderClose();const el=$('editor');if(el.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
  if(st.sel==='all'){const all=[...st.inits.values()].filter(x=>!st.brand||(x.brand||'none')===st.brand).sort((a,b)=>a.launch<b.launch?-1:1),hid=all.filter(x=>x.hidden),xs=all.filter(x=>!x.hidden||st.showHidden);
