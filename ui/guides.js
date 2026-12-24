@@ -87,6 +87,12 @@ const GUIDES = [
     { page: 'initiatives', at: '#editor [data-tab="gates"]', open: true, title: 'Set the spending gates', text: 'Gates are the reviews that decide whether spending continues.', tip: 'Decide now what result would make you stop. It is harder to agree once the money is spent.' },
     { page: 'initiatives', at: '#editor [data-tab="overview"]', open: true, title: 'Check what is missing', text: 'The setup checklist on this tab lists what still needs filling in, with a button to each item.' },
   ] },
+  { id: 'campaign-hub', group: 'Plan', title: 'How to link an initiative to Campaign Hub', need: 'edit', intro: 'Go from the budget to the brief and approvals, and back.', steps: [
+    { page: 'initiatives', at: '#hub', title: 'Find the Campaign Hub box', text: 'Open an initiative. The box is on its Overview tab and lists the campaigns it covers.' },
+    { page: 'initiatives', at: '#hub-id', title: 'Enter the campaign ID', text: 'Use the ID shown in Campaign Hub, such as CMP-2027-001. Add the campaign\'s web address too if you want the link to open it directly.' },
+    { page: 'initiatives', at: '#hub [data-act="hubadd"]', title: 'Link it', text: 'The link is saved for the team. An initiative can have several campaigns.' },
+    { page: 'initiatives', at: '#hub [data-act="hubcopy"]', title: 'Link back', text: 'Copy the link to this initiative and paste it into the campaign description in Campaign Hub.' },
+  ] },
   { id: 'whats-due', group: 'Plan', title: 'How to see what is due', intro: 'Spend, content and martech by period.', steps: [
     { page: 'calendar', at: '.toolbar .seg', title: 'Choose week, month or quarter', text: 'This sets the size of each column in the table.' },
     { page: 'calendar', at: '#cal', title: 'Click a period', text: 'Each column shows the spend and work due. Click one to see its details below.' },
