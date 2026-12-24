@@ -541,6 +541,10 @@ const server = http.createServer(async (req, res) => {
 
     // --- companion: what it found, what it learned, and disagreements to settle ---
     if (p === '/companion') return framed(COMPANION_PAGE, 'companion');
+    if ((p === '/api/companion/ask' || p === '/api/companion/instruct') && m === 'POST') {
+      const d = await body(req) || {};
+      return json(res, 200, p.endsWith('ask') ? companion.answer(me, role, String(d.q ?? '').slice(0, 300)) : companion.preview(me, role, String(d.text ?? '').slice(0, 300)));
+    }
     if (p === '/api/companion') {
       if (m === 'GET') return json(res, 200, url.searchParams.has('brief') ? companion.brief(me, role) : { ...companion.view(me, role), role, ...(role === 'viewer' ? {} : { topics: companion.topics(), others: companion.others(me) }) });
       if (m !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
@@ -808,7 +812,7 @@ const server = http.createServer(async (req, res) => {
 mergeVersions();
 const sync = syncMod.create({ put, get: p => (store.docs[p] && store.docs[p].data) || null });
 if(!stage5)sync.schedule();
-companion = companionMod.create({ file: path.join(DATA_DIR, 'companion.json'), history: HIST_FILE, store: () => store, users: () => users, audit });
+companion = companionMod.create({ file: path.join(DATA_DIR, 'companion.json'), history: HIST_FILE, store: () => store, users: () => users, audit, put });
 companion.schedule();
 server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }

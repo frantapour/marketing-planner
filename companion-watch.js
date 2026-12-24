@@ -19,7 +19,7 @@ function dates(d) {
 function cleanWord(d) {
   const say = phrases(d?.say); if (!say.length) throw Error('Enter the words to look for.');
   if (!text(d.why, 300)) throw Error('Say why, so everyone can follow the rule.');
-  return { id: idOf(d.id), say, ok: phrases(d.ok), why: text(d.why, 300), use: text(d.use, 300), brand: BRANDS.includes(d.brand) ? d.brand : '', level: LEVELS.includes(d.level) ? d.level : 'never', ...dates(d) };
+  return { id: idOf(d.id), say, ok: phrases(d.ok), why: text(d.why, 300), use: text(d.use, 300), brand: BRANDS.includes(d.brand) ? d.brand : '', level: LEVELS.includes(d.level) ? d.level : 'never', ...(d.off === true || d.off === 'on' ? { off: true } : {}), ...dates(d) };
 }
 // A campaign that runs outside the planner.
 function cleanAway(d) {
@@ -49,7 +49,7 @@ const finder = p => new RegExp('(?<![\\p{L}\\p{N}])' + plain(p).replace(/\*$/, '
 // "Do not say X" or "Remove X" is about the rule, not a breach of it.
 const AGAINST = /(?:\b(?:not|never|don't|avoid|remove|replace|instead of|without|no longer|rather than|whether|stop|drop|take down)\b)[^.!?;:]{0,40}$/i;
 function matcher(words) {
-  const rules = words.map(w => ({ ...w, find: w.say.map(finder), clear: w.ok.map(finder) }));
+  const rules = words.filter(w => !w.off).map(w => ({ ...w, find: w.say.map(finder), clear: w.ok.map(finder) }));
   const test = (r, s) => { r.lastIndex = 0; return r.test(s); };
   // parts: the texts that are read together, such as a headline and what the post says.
   return (parts, brand, date) => rules.flatMap(w => {
@@ -132,7 +132,7 @@ function watch({ docs, inits, t, put }) {
     all.sort((x, y) => x.from.localeCompare(y.from)); all.forEach(x => used.add(x.key));
     const lead = all.find(x => !x.away && x.from >= t) || all.find(x => x.open), soon = lead.from <= addDays(t, SOON);
     const span = x => x.from === x.to ? day(x.from) : day(x.from) + (x.to > '9998' ? ', no end date' : ' to ' + day(x.to));
-    put('people', hash(lead.key), { ...lead.open, ...(soon ? { kind: 'decide' } : {}), mark: all.map(x => x.key + x.from).join(), title: many(all.length, 'message') + ' may reach the same ' + (a.who === 'leads' ? 'unsigned leads' : 'customers') + ' close together', why: some(all.map(x => x.name + ' (' + span(x) + ')'), 5) + '. The planner has no names, so it cannot tell who is on more than one list.', todo: 'Compare the lists and take out anyone who is on more than one, or move one of them.' });
+    put('people', hash(lead.key), { ...lead.open, ...(soon ? { kind: 'decide' } : {}), span: [all[0].from, all.map(x => x.to).sort().at(-1)], mark: all.map(x => x.key + x.from).join(), title: many(all.length, 'message') + ' may reach the same ' + (a.who === 'leads' ? 'unsigned leads' : 'customers') + ' close together', why: some(all.map(x => x.name + ' (' + span(x) + ')'), 5) + '. The planner has no names, so it cannot tell who is on more than one list.', todo: 'Compare the lists and take out anyone who is on more than one, or move one of them.' });
   }
 
   // The same page: website work for that brand while a test runs on one of its pages.
@@ -140,7 +140,7 @@ function watch({ docs, inits, t, put }) {
   for (const z of tests) {
     const work = posts.filter(([, p]) => /website|landing page/i.test(p.ch + ' ' + p.fmt) && near(p.brand, z.brand) && p.date >= z.from && p.date <= z.to);
     const twin = tests.filter(o => o !== z && o.name === z.name && o.from <= z.to && o.to >= z.from), list = [...work.map(([, p]) => p.name + ' (' + day(p.date) + ')'), ...twin.map(o => o.t)];
-    if (list.length) put('page', z.id + z.i.id, { ...plan(z.id, 'work|'), mark: list.join() + z.from + z.to, title: many(list.length, 'website change') + ' planned during the test on the ' + z.name, why: 'The test runs from ' + day(z.from) + ' to ' + day(z.to) + '. In that time: ' + some(list, 4) + '. A change to the page during a test spoils the result.', todo: 'Check that none of them changes this page. Move any that does to after ' + day(z.to) + '.' });
+    if (list.length) put('page', z.id + z.i.id, { ...plan(z.id, 'work|'), span: [z.from, z.to], mark: list.join() + z.from + z.to, title: many(list.length, 'website change') + ' planned during the test on the ' + z.name, why: 'The test runs from ' + day(z.from) + ' to ' + day(z.to) + '. In that time: ' + some(list, 4) + '. A change to the page during a test spoils the result.', todo: 'Check that none of them changes this page. Move any that does to after ' + day(z.to) + '.' });
   }
 
   // The same area: only plans that name one, because always-on plans run everywhere.
@@ -156,7 +156,12 @@ function watch({ docs, inits, t, put }) {
   for (const [k, { at, inside }] of spots) {
     inside.sort((a, b) => a.from.localeCompare(b.from));
     const lead = inside.findLast(x => x.open);
-    put('area', hash(at.join()), { ...lead.open, mark: k + inside.map(x => x.from + x.to).join(), title: many(inside.length, 'campaign') + ' run in ' + and(at) + ' at the same time', why: some(inside.map(x => x.name + ' (from ' + day(x.from) + (x.to > '9998' ? ', no end date' : ' to ' + day(x.to)) + ')'), 5) + '. Where they overlap you cannot tell which one brought a sale.', todo: 'Give each its own area or weeks, or agree that you will judge them together.' });
+    put('area', hash(at.join()), { ...lead.open, span: [inside[1].from, inside.map(x => x.to).sort().at(-2)], mark: k + inside.map(x => x.from + x.to).join(), title: many(inside.length, 'campaign') + ' run in ' + and(at) + ' at the same time', why: some(inside.map(x => x.name + ' (from ' + day(x.from) + (x.to > '9998' ? ', no end date' : ' to ' + day(x.to)) + ')'), 5) + '. Where they overlap you cannot tell which one brought a sale.', todo: 'Give each its own area or weeks, or agree that you will judge them together.' });
   }
 }
-module.exports = { DOC, read, clean, watch };
+// One phrase against the rules, for Ask. hits is null when there is no phrase to check.
+function wording(docs, said, { brand, date }) {
+  const words = read(docs[DOC]?.data).words.filter(w => !w.off);
+  return { words, hits: said ? matcher(words)([said], brand, date) : null };
+}
+module.exports = { DOC, read, clean, watch, wording, phrases, matcher };

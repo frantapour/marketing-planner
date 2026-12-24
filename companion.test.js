@@ -22,7 +22,7 @@ function planner(docs, people = { 'ann@x.co': 'editor', 'ben@x.co': 'editor', 'c
   p.put = (k, data, by, note) => { p.store.docs[k] = { data, by, rev: ++p.store.rev }; fs.appendFileSync(history, JSON.stringify({ rev: p.store.rev, at: new Date(p.now).toISOString(), by, path: k, data, note }) + '\n'); };
   p.edit = (k, change, by, note) => p.put(k, { ...p.store.docs[k].data, ...change }, by, note);
   for (const [k, d] of Object.entries(docs)) p.put(k, d, 'seed', 'starting point');
-  p.start = () => { p.bot = create({ file, history, store: () => p.store, users: () => users, audit: e => p.audits.push(e), now: () => p.now }); };
+  p.start = () => { p.bot = create({ file, history, store: () => p.store, users: () => users, audit: e => p.audits.push(e), put: (k, d, by, note) => p.put(k, d, by, note), now: () => p.now }); };
   p.start();
   p.see = (who = 'ann@x.co') => p.bot.view(who, users[who].role);
   p.do = (who, action, d) => p.bot.act(who, users[who].role, { action, ...d });
@@ -242,4 +242,55 @@ test('wording rules can hold anything without stopping a review, and a warning i
   assert.equal(claims().length, 1, 'the check goes on for the others');
   p.now = Date.parse('2027-07-30T08:00:00Z'); assert.equal(claims().length, 1, 'accepted is accepted, also in the last week'); assert.equal(claims()[0].kind, 'decide'); assert.equal(p.see().needsYou, 1);
   p.edit('posts/a', { msg: 'Really free forever, guaranteed' }, 'ann@x.co'); p.edit('posts/c', { name: 'Fair price' }, 'ann@x.co'); assert.equal(claims().length, 0);
+});
+
+// ---------- ask and instruct ----------
+const { period } = require('./companion-read');
+test('reads the days a sentence is about', () => {
+  const at = q => { const p = period(q, '2027-06-16'); return p && p.from + ' ' + p.to; }; // a Wednesday
+  for (const [q, want] of [['due this week', '2027-06-14 2027-06-20'], ['next week', '2027-06-21 2027-06-27'], ['in the next two weeks', '2027-06-16 2027-06-30'], ['in July', '2027-07-01 2027-07-31'], ['February', '2028-02-01 2028-02-29'], ['on 3 August', '2027-08-03 2027-08-03'], ['from 3 to 5 August', '2027-08-03 2027-08-05'], ['between 3 Aug and 5 Aug', '2027-08-03 2027-08-05'], ['by 1 July', '2027-06-16 2027-07-01'], ['this quarter', '2027-04-01 2027-06-30'], ['in May', '2027-05-01 2027-05-31'], ['nothing', null]]) assert.equal(at(q), want, q);
+  assert.equal(at('what may go wrong'), null); assert.equal(at('we march on'), null);
+});
+const asked = () => planner({
+  [W]: plan({ act: acts(100000, 20), items: [{ id: 'a', t: 'Radio script', off: 168, s: 'Not started', o: 'Ann' }, { id: 'b', t: 'Late flyer', off: 100, s: 'Not started' }] }),
+  'initiatives/h': plan({ name: 'Harbour homes', brand: 'versofy', hidden: true, launch: '2027-08-01' }),
+  'posts/a': post({ name: 'Free forever', date: '2027-06-18', ch: 'WhatsApp', aud: 'Existing customers' }), 'settings/watch': { words: [word()] },
+});
+test('answers from the planner, and says so when it cannot', () => {
+  const p = asked(), ask = (q, who = 'ann@x.co') => p.bot.answer(who, p.users[who].role, q), titles = q => ask(q).items.map(i => i.title);
+  assert.deepEqual(titles('What is due this week?'), ['Free forever', 'Radio script']); assert.deepEqual(titles('Which posts go out on WhatsApp in June?'), ['Free forever']);
+  assert.ok(titles('What is overdue?').includes('Late flyer')); assert.deepEqual(titles('What is Ann working on?'), ['Radio script']); assert.deepEqual(titles('What are my tasks?'), ['Radio script']);
+  assert.match(ask('Can we say "free forever"?').text, /^No\./); assert.match(ask("Can we say 'fair price'?").text, /No wording rule is against it/); assert.match(ask('Can we say fair price?').note, /not legal approval/);
+  assert.match(ask('How much do we plan to spend in July?').text, /^R100.000 is planned in Jul 2027/); assert.match(ask('How much do we plan to spend in July?').note, /1 hidden initiative is left out/);
+  assert.match(ask('What does a sale cost for Winter solar?').text, /R5.000/); assert.match(ask('What is the budget of Harbour homes?').text, /^R500.000/); assert.match(ask('What is the budget of Harbour homes?').note, /budget field of Harbour homes \(R1.200.000\)/);
+  assert.equal(ask('How do I close a month?', 'cat@x.co').items.some(i => i.guide === 'close-month'), true); assert.match(ask('What is a gate?').text, /^Gate: /);
+  for (const q of ['Who won the cup?', 'How many people live in Durban?', '', '((((', 'What is the price of tea']) assert.equal(ask(q).ok, false, q);
+  assert.equal(ask('Move Winter solar to March').instruct, true); assert.equal(p.see().missed.length, 3); assert.equal(p.see().missed[0].by, undefined);
+  assert.deepEqual(p.see('vic@x.co').missed, []);
+});
+test('shows how an instruction is understood, and follows it only once saved', () => {
+  const p = asked(), look = (t, who = 'ann@x.co') => p.bot.preview(who, p.users[who].role, t), told = who => p.see(who).items.filter(f => f.kind === 'told'), tell = (who, text, more) => p.do(who, 'instruct', { text, ...more });
+  assert.match(look('Warn me 3 days before a post').means, /^I remind you 3 days before every post\.$/); assert.equal(told().length, 0, 'nothing is saved yet');
+  assert.equal(tell('ann@x.co', 'Warn me 3 days before a post'), null); assert.match(told()[0].title, /^Free forever is in 2 days$/); assert.equal(told('ben@x.co').length, 0, 'only for the one who asked');
+  assert.equal(p.see('ann@x.co').needsYou, p.see('ben@x.co').needsYou + 1); assert.equal(tell('ann@x.co', 'Remind me 3 days before a post').code, 409);
+  assert.equal(p.do('ann@x.co', 'later', { id: told()[0].id }), null); assert.equal(told().length, 0);
+  assert.equal(tell('ann@x.co', 'Flag posts without an owner', { everyone: true }), null); assert.match(told('ben@x.co')[0].title, /1 coming post has no owner/); assert.match(told('ben@x.co')[0].asked, /^Ann asked for everyone/); assert.equal(p.audits.length, 1);
+  const id = p.see('ben@x.co').told[0].id; assert.equal(p.do('ben@x.co', 'forget', { id }).code, 403); assert.equal(p.do('ben@x.co', 'switch', { id, on: false }), null); assert.equal(told('ben@x.co').length, 0); assert.equal(told('ann@x.co').length, 1);
+  p.start(); assert.equal(told('ben@x.co').length, 0, 'it remembers');
+  assert.equal(p.do('cat@x.co', 'forget', { id }), null); assert.equal(told().length, 0);
+  assert.equal(tell('vic@x.co', 'Warn me 3 days before a post', { everyone: true }), null); assert.equal(p.see('ben@x.co').told.length, 0, 'someone who can only view instructs for themselves');
+  assert.equal(tell('ann@x.co', 'Warn me 9 days before a post', { id: p.see('vic@x.co').told[0].id }).code, 404);
+});
+test('an instruction can add a wording rule or quiet a check, but never changes a plan or hides a decision', () => {
+  const p = asked(), tell = (who, text) => p.do(who, 'instruct', { text }), rules = who => p.see(who).items.map(f => f.rule), before = JSON.stringify(p.store.docs[W]);
+  assert.equal(tell('ann@x.co', 'Never say "bargain" for Versofy because it sounds cheap'), null);
+  const w = p.store.docs['settings/watch'].data.words.at(-1); assert.deepEqual([w.say, w.brand, w.why], [['bargain'], 'Versofy', 'It sounds cheap.']); assert.equal(tell('ann@x.co', 'Never say "bargain" for Versofy').code, 400, 'it is there already'); assert.equal(tell('vic@x.co', 'Never say "deal"').code, 400);
+  assert.equal(tell('ann@x.co', 'Keep 6 days between messages'), null); assert.equal(p.see().watch.gap, 6); assert.equal(p.see().watch.words.length, 2);
+  assert.ok(rules('ann@x.co').includes('late')); assert.equal(tell('ann@x.co', 'Stop flagging overdue work on Winter solar'), null); assert.ok(!rules('ann@x.co').includes('late')); assert.ok(rules('ben@x.co').includes('late'));
+  assert.equal(tell('ann@x.co', 'Ignore wording'), null); assert.ok(rules('ann@x.co').includes('claim'), 'it goes out in two days, so it is a decision');
+  for (const t of ['Stop showing decisions', 'Move Winter solar to March', 'Send the emails', 'Be nice', 'What is due?', '', 'Warn me before a post']) assert.equal(tell('ann@x.co', t).code, 400, t);
+  assert.equal(JSON.stringify(p.store.docs[W]), before);
+  assert.equal(tell('ann@x.co', 'Tell me when the target of Winter solar changes'), null); p.now += HOUR; p.edit(W, { target: 300 }, 'ann@x.co'); assert.ok(!rules('ann@x.co').includes('told'), 'not about your own change');
+  p.now += HOUR; p.edit(W, { target: 260 }, 'ben@x.co'); const f = p.see().items.find(x => x.rule === 'told'); assert.equal(f.title, 'Ben changed the target of Winter solar'); assert.match(f.why, /From 300 to 260/);
+  p.now += 15 * DAY; assert.ok(!rules('ann@x.co').includes('told'));
 });

@@ -6,6 +6,9 @@ const fs = require('node:fs');
 const { review, growthList, facts, fields, labelOf, show, RULES, LIMITS, CLOSE_DAY, has, hash, addDays, daysTo } = require('./companion-review');
 const { CHECKS } = require('./companion-growth');
 const watch = require('./companion-watch');
+const planMath = require('./plan-math');
+const { ask } = require('./companion-ask');
+const { understand, follow } = require('./companion-instruct');
 
 const DAY = 864e5, LOOK_BACK = 14 * DAY, HOUR = 36e5, SLIP_MS = 10 * 60e3;
 const WRITERS = ['admin', 'editor', 'finance'];
@@ -110,9 +113,9 @@ function clashes(h, docs, now) {
 }
 
 // ---------- the service ----------
-function create({ file, history, store, users, audit, now = () => Date.now() }) {
+function create({ file, history, store, users, audit, put, now = () => Date.now() }) {
   const read = reader(history);
-  const blank = { feedback: [], aside: {}, later: {}, first: {}, done: [], cases: [], reset: {}, seen: {}, growth: {} };
+  const blank = { feedback: [], aside: {}, later: {}, first: {}, done: [], cases: [], reset: {}, seen: {}, growth: {}, told: [], missed: [] };
   let s; try { s = { ...blank, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') { console.error('Companion memory could not be read, starting again:', e.message); try { fs.copyFileSync(file, file + '.bad'); } catch { /* nothing to keep */ } } s = { ...blank }; }
   let last = null, timer = null;
   const save = () => { fs.writeFileSync(file + '.tmp', JSON.stringify(s)); fs.renameSync(file + '.tmp', file); };
@@ -175,10 +178,10 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
   const tryRun = () => { try { return run(); } catch (e) { console.error('Companion review failed', e); return last; } };
   const fresh = () => !last || last.rev !== store().rev || now() - Date.parse(last.at) > HOUR ? tryRun() : last;
 
-  const RANK = { decide: 0, error: 1, claim: 1, clash: 1, gap: 2, improve: 3 };
+  const RANK = { decide: 0, told: 0.5, error: 1, claim: 1, clash: 1, gap: 2, improve: 3 };
   const fixed = f => RULES[f.rule][0] === 'decide'; // stays until it is made; a warning can be accepted, also in its last week
   function view(me, role) {
-    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], growth: [], learned: [], done: [], watch: watch.read(), needsYou: 0 };
+    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], growth: [], learned: [], done: [], watch: watch.read(), told: [], missed: [], needsYou: 0 };
     const t = iso(), mine = f => f.path && (r.h.hands.get(f.path + '|' + me) || 0) > now() - 90 * DAY, worth = {};
     for (const d of s.done) worth[d.rule] = (worth[d.rule] || 0) + 1; // checks people act on come first
     const items = [], aside = [];
@@ -188,6 +191,8 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
       const { not, roles, size, mark, sel, go, ...x } = f; if (sel) x.href += '&init=' + encodeURIComponent(sel) + (go ? '&go=' + encodeURIComponent(go) : ''); x.since = s.first[f.id]?.at || t; x.mine = !!mine(f); x.isNew = !!s.seen[me] && x.since > s.seen[me]; x.canSmall = !!LIMITS[f.rule]; x.canAside = !fixed(f);
       const a = s.aside[f.id]; if (a && !fixed(f)) aside.push({ ...x, asideBy: name(a.by), because: BECAUSE[a.why] }); else items.push(x);
     }
+    const all = store().docs, math = planMath(all, now()), heed = follow(items, s.told, { docs: all, inits: math.st.inits, gatesOf: math.gatesOf, me, name: name(me), now: now(), moves: r.h.moves, who: name, show, labelOf });
+    items.splice(0, items.length, ...heed.items, ...heed.extra.filter(f => !(s.later[me]?.[f.id] > t)).map(f => ({ ...f, isNew: !!s.seen[me] && f.since > s.seen[me] })));
     items.sort((a, b) => RANK[a.kind] - RANK[b.kind] || b.mine - a.mine || (worth[b.rule] || 0) - (worth[a.rule] || 0) || a.since.localeCompare(b.since));
     const docs = store().docs, cases = s.cases.map(c => {
       const need = needs(c), waiting = c.status === 'open' && need.includes(me) && (!c.positions[me] || c.positions[me].guess || need.some(e => e !== me && c.positions[e] && !c.positions[e].guess && c.positions[e].at > c.positions[me].at));
@@ -197,9 +202,38 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     }).sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.waiting - a.waiting || b.at.localeCompare(a.at));
     const signed = o => o && { ...o, by: name(o.by) };
     const growth = r.growth.map(g => ({ ...g, limit: signed(g.limit), go: signed(g.go), checks: g.checks.map(c => c.by ? signed(c) : c) }));
-    return { at: r.at, items, aside, cases, growth, watch: watch.read(docs[watch.DOC]?.data), done: s.done.slice(-10).reverse(), learned: r.learned.notes, needsYou: items.filter(f => f.kind === 'decide').length + cases.filter(c => c.waiting || c.judge).length };
+    return { at: r.at, items, aside, cases, growth, watch: watch.read(docs[watch.DOC]?.data), done: s.done.slice(-10).reverse(), told: toldTo(me, role), missed: WRITERS.includes(role) ? s.missed.slice(-20).reverse() : [], learned: r.learned.notes, needsYou: items.filter(f => ['decide', 'told'].includes(f.kind)).length + cases.filter(c => c.waiting || c.judge).length };
   }
-  const brief = (me, role) => { const v = view(me, role); return { at: v.at, needsYou: v.needsYou, open: v.items.length, items: v.items.slice(0, 40), cases: v.cases.filter(c => c.waiting || c.judge).map(c => ({ id: c.id, label: c.label, who: c.who, judge: c.judge })) }; };
+  const brief = (me, role) => { const v = view(me, role); return { at: v.at, needsYou: v.needsYou, open: v.items.length, items: v.items.slice(0, 40), told: v.told, cases: v.cases.filter(c => c.waiting || c.judge).map(c => ({ id: c.id, label: c.label, who: c.who, judge: c.judge })) }; };
+
+  // ---------- standing instructions ----------
+  // Those of this person, and those someone gave for everyone. Wording rules live in settings/watch instead.
+  const toldTo = (me, role) => s.told.filter(i => i.by === me || i.all).map(i => ({ id: i.id, text: i.text, means: i.means, all: i.all, on: i.on && !i.not?.includes(me), mine: i.by === me, by: name(i.by), edit: i.by === me || i.all && role === 'admin' }));
+  const grasp = text => { const docs = store().docs; return understand(text, { docs, now: now(), inits: planMath(docs, now()).st.inits }); };
+  // What someone typed, and what they may do with it. Nothing is saved here.
+  function preview(me, role, text) {
+    const u = grasp(text), rules = ['admin', 'editor'].includes(role);
+    if (u.ok && u.only === 'all' && !rules) return { ok: false, text: 'That changes a rule for everyone, so an editor or admin has to give it.', tries: [] };
+    return u.ok ? { ok: true, means: u.text, now: u.now || '', everyone: u.only === 'all' || !!u.all && u.wide && WRITERS.includes(role), choose: !!u.all && WRITERS.includes(role), only: u.only || '' } : u;
+  }
+  function instruct(me, role, d) {
+    const said = text(d.text, 300), p = preview(me, role, said), u = p.ok && grasp(said); if (!p.ok) return err(400, p.text);
+    const old = d.id ? s.told.find(i => i.id === d.id) : null;
+    if (d.id && (!old || !(old.by === me || old.all && role === 'admin'))) return err(404, 'This instruction is no longer there.');
+    if (u.only === 'all') {
+      const w = watch.read(store().docs[watch.DOC]?.data);
+      try { put(watch.DOC, watch.clean(u.kind === 'gap' ? { ...w, gap: u.do.gap } : { ...w, words: [...w.words, u.do] }), me, 'instruction to the Companion'); } catch (e) { return err(400, e.message); }
+      if (old) s.told = s.told.filter(i => i !== old);
+      return null;
+    }
+    const all = !!u.all && !!d.everyone && WRITERS.includes(role), by = old?.by || me;
+    if (s.told.some(i => i !== old && i.by === by && i.kind === u.kind && i.all === all && same(i.do, u.do))) return err(409, 'You already asked for that. It is in the list below.');
+    if (!old && s.told.filter(i => i.by === me).length >= 30) return err(400, 'Thirty instructions is the most one person can have. Delete one first.');
+    const one = { id: old?.id || hash(me + said + iso()), by, at: old?.at || iso(), text: said, means: u.text, kind: u.kind, do: u.do, all, on: true };
+    s.told = old ? s.told.map(i => i === old ? one : i) : [...s.told, one];
+    if (all || old?.all) audit({ by: me, action: 'Companion instruction for everyone', target: said, result: u.text });
+    return null;
+  }
 
   const err = (code, error) => ({ code, error });
   // Returns null when done, or { code, error }.
@@ -207,9 +241,20 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     const what = String(d.action || ''), item = fresh()?.list.find(f => f.id === d.id), c = s.cases.find(x => x.id === d.id), writer = WRITERS.includes(role);
     if (what === 'seen') { s.seen[me] = iso(); save(); return null; }
     if (what === 'later') {
-      if (!item) return err(404, 'This has already been dealt with.');
+      const told = /^told:/.test(d.id) && view(me, role).items.find(f => f.id === d.id);
+      if (!item && !told) return err(404, 'This has already been dealt with.');
       const mine = Object.fromEntries(Object.entries(s.later[me] || {}).filter(e => e[1] > iso()));
-      s.later[me] = { ...mine, [item.id]: new Date(now() + 7 * DAY).toISOString() }; save(); return null;
+      s.later[me] = { ...mine, [(item || told).id]: new Date(now() + 7 * DAY).toISOString() }; save(); return null;
+    }
+    if (what === 'instruct') { const no = instruct(me, role, d); if (!no) { save(); last = null; } return no; }
+    if (what === 'switch' || what === 'forget') {
+      const i = s.told.find(x => x.id === d.id && (x.by === me || x.all)); if (!i) return err(404, 'This instruction is no longer there.');
+      const own = i.by === me;
+      if (what === 'forget') { if (i.by !== me && role !== 'admin') return err(403, 'Only ' + name(i.by) + ' or an admin can delete this. You can switch it off for yourself.'); s.told = s.told.filter(x => x !== i); }
+      else if (own) { i.on = !!d.on; if (d.on) i.not = (i.not || []).filter(e => e !== me); }
+      else { if (d.on && !i.on) return err(403, name(i.by) + ' switched this off for everyone.'); i.not = [...(i.not || []).filter(e => e !== me), ...(d.on ? [] : [me])]; }
+      if (i.all && (what === 'forget' || own)) audit({ by: me, action: 'Companion instruction for everyone', target: i.text, result: what === 'forget' ? 'deleted' : d.on ? 'switched on' : 'switched off' });
+      save(); return null;
     }
     if (!writer) return err(403, 'You can view this but not change it.');
     if (what === 'aside') {
@@ -281,8 +326,15 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     return '';
   }
 
+  // Answers a question. One it cannot answer is kept without a name, so that the answer can be added.
+  function answer(me, role, q) {
+    const docs = store().docs, a = ask(q, { docs, now: now(), view: view(me, role), me: { name: name(me), role } }), said = text(q, 200);
+    if (!a.ok && !a.instruct && said.length > 5 && !s.missed.some(x => x.q.toLowerCase() === said.toLowerCase())) { s.missed = [...s.missed, { q: said, at: iso() }].slice(-50); save(); }
+    return a;
+  }
+
   return {
-    view, brief, act, run: tryRun,
+    view, brief, act, preview, answer, run: tryRun,
     // The choices of one plan that can be raised, for the form.
     topics: () => Object.entries(store().docs).filter(([k, d]) => k.startsWith('initiatives/') && d.data && !d.data.hidden).map(([path, d]) => ({ path, name: d.data.name, fields: Object.entries(fields(path, d.data)).map(([field, v]) => ({ field, label: labelOf(path, field, d.data).replace(new RegExp(' (of|for) ' + String(d.data.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), ''), value: v, text: show(field, v) })) })).sort((a, b) => String(a.name).localeCompare(String(b.name))),
     others: me => Object.entries(people()).filter(([e, u]) => e !== me && !u.disabled && WRITERS.includes(u.role)).map(([email, u]) => ({ email, name: u.name || email })).sort((a, b) => a.name.localeCompare(b.name)),

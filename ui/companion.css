@@ -14,3 +14,29 @@
 @media (max-width: 1220px) { .menuopen .appbot { display: none; } }
 @media (max-width: 700px) { .appbar { gap: 8px; } .appbot, .apphelp, .appmenu { padding-inline: 8px; font-size: 14px; } .appbot + .apphelp { margin-left: 0; } }
 @media print { .botpanel { display: none !important; } }
+/* Ask and Instruct, at the top of the panel */
+.bottalk { margin-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.botmodes { display: flex; gap: 6px; margin-bottom: 10px; }
+.botmodes button { min-height: 36px; padding: 4px 14px; }
+.botmodes [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.botline { display: flex; gap: 8px; align-items: end; }
+.botline label { flex: 1; min-width: 0; font-weight: 500; }
+.botpanel .botline input { margin-top: 4px; }
+.botline button { flex: none; }
+.botsaid { display: grid; gap: 8px; }
+.botsaid .botlist { margin: 0; }
+.botsaid > button { justify-self: start; }
+.botanswer { font-weight: 600; }
+.botnote { font-size: 14px; color: var(--soft); }
+.bottries { display: grid; gap: 6px; justify-items: start; }
+.bottries button { min-height: 36px; padding: 4px 12px; text-align: left; font-weight: 400; font-size: 14px; }
+.botall { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.botpanel .botall input { width: auto; margin: 0; }
+.botacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bottold { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.bottold .botacts { margin-top: 4px; }
+.bottold .botacts button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+/* Pages style their own forms and paragraphs; the panel looks the same on all of them. */
+.botpanel .bottalk form { display: block; margin: 0; padding: 0; border: 0; background: none; max-width: none; }
+.botpanel .botsaid p { margin: 0; padding: 0; max-width: none; }
+.botpanel .botsaid > :first-child { margin-top: 12px; }
