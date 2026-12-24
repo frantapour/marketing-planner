@@ -51,7 +51,20 @@ const list = (a) => {
   );
   return a;
 };
+// Pasted keys often carry spaces, quotes or a "Bearer " prefix.
+const tidy = (v) =>
+  v
+    .trim()
+    .replace(/^(["'])(.*)\1$/s, "$2")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
 async function pull(id, week, env = process.env, request = fetch) {
+  env = Object.fromEntries(
+    Object.entries(env).map(([k, v]) => [
+      k,
+      /_(API_KEY|SECRET_KEY|API_TOKEN)$/.test(k) ? tidy(v) : v,
+    ]),
+  );
   const entry = inventory(env).find((x) => x.id === id);
   check(
     entry && !entry.missing.length,
@@ -410,6 +423,23 @@ function fromFile(x) {
   return report;
 }
 // Tries each source once, or only those named after the week ("2026-12-14 amplitude"), for a completed week and logs one line per source: a total or the reason it failed. Stores nothing.
+// Describes a key's form without showing any of it.
+function keyForm(v) {
+  const key = tidy(v),
+    parts = key.split(".");
+  let form = `${key.length} characters`;
+  if (key !== v) form += ", extra characters removed";
+  if (/\s/.test(key)) form += ", contains a space or line break";
+  if (parts.length === 3)
+    try {
+      const x = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+      const date = (n) => new Date(n * 1000).toISOString().slice(0, 10);
+      form += ", token format";
+      if (x.iat) form += ", created " + date(x.iat);
+      if (x.exp) form += ", expires " + date(x.exp);
+    } catch {}
+  return form;
+}
 async function checkConnections(
   setting,
   env = process.env,
@@ -417,18 +447,30 @@ async function checkConnections(
   log = console.log,
 ) {
   const [week, ...only] = setting.trim().split(/[\s,]+/);
-  for (const { id, name, missing } of inventory(env)) {
+  for (const { id, name, keys, missing } of inventory(env)) {
     if (only.length && !only.includes(id)) continue;
-    let line = "missing " + missing.join(", ");
+    let line = "missing " + missing.join(", "),
+      reason = "";
+    const secrets = keys.filter((k) => /_(KEY|TOKEN)$/.test(k));
     if (!missing.length)
       try {
-        const r = await pull(id, week, env, request);
+        const r = await pull(id, week, env, async (u, o) => {
+          const x = await request(u, o);
+          if (!x.ok)
+            try {
+              reason = String((await x.clone().json()).message).slice(0, 120);
+            } catch {}
+          return x;
+        });
         line =
           id === "windsor"
             ? `OK, ${r.rows.length} rows, spend ${r.rows.reduce((s, x) => s + x.spend, 0).toFixed(2)}`
             : `OK, total ${r.days.reduce((s, d) => s + d.count, 0)}`;
       } catch (e) {
         line = "FAILED: " + e.message;
+        if (reason && !secrets.some((k) => reason.includes(tidy(env[k]))))
+          line += ` Reason given: ${reason}.`;
+        line += secrets.map((k) => ` ${k}: ${keyForm(env[k])}.`).join("");
       }
     log(`Connection check, week ${week}, ${name}: ${line}`);
   }

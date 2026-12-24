@@ -268,6 +268,20 @@ test("connection check reports each source without leaking keys", async () => {
   );
   assert.equal(calls, 1);
   assert.match(lines.join(), /^Connection check, week [\d-]+, Amplitude: FAILED/);
+  lines.length = 0;
+  let sent;
+  await checkConnections(
+    week + " respond",
+    { RESPOND_API_TOKEN: ' "Bearer private" \n' },
+    async (u, o) => {
+      sent = o.headers.Authorization;
+      return new Response('{"message":"Unauthorized"}', { status: 401 });
+    },
+    (l) => lines.push(l),
+  );
+  assert.equal(sent, "Bearer private");
+  assert.match(lines[0], /Reason given: Unauthorized\. RESPOND_API_TOKEN: 7 characters, extra/);
+  assert.doesNotMatch(lines[0], /private/);
 });
 test("shared registry enforces roles, stale write detection, atomic imports and repeatable pulls", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-register-"));
