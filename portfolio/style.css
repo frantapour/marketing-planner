@@ -151,7 +151,7 @@ select[aria-invalid="true"] {
   padding: 12px 14px;
 }
 .stat h3 {
-  font: 500 13px/1.5 Inter, system-ui, sans-serif;
+  font: 500 13px/1.5 "Open Sans", Arial, sans-serif;
   letter-spacing: 0;
 }
 .amount {
