@@ -409,14 +409,16 @@ function fromFile(x) {
   }
   return report;
 }
-// Tries each source once for a completed week and logs one line per source: a total or the reason it failed. Stores nothing.
+// Tries each source once, or only those named after the week ("2026-12-14 amplitude"), for a completed week and logs one line per source: a total or the reason it failed. Stores nothing.
 async function checkConnections(
-  week,
+  setting,
   env = process.env,
   request = fetch,
   log = console.log,
 ) {
+  const [week, ...only] = setting.trim().split(/[\s,]+/);
   for (const { id, name, missing } of inventory(env)) {
+    if (only.length && !only.includes(id)) continue;
     let line = "missing " + missing.join(", ");
     if (!missing.length)
       try {

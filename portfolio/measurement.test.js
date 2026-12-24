@@ -258,6 +258,16 @@ test("connection check reports each source without leaking keys", async () => {
   assert.match(lines[0], /Freshsales: FAILED: .*401/);
   assert.match(lines[4], /missing RESPOND_API_TOKEN/);
   assert.doesNotMatch(lines.join(), /private|secret/);
+  lines.length = 0;
+  let calls = 0;
+  await checkConnections(
+    week + " amplitude",
+    env,
+    async () => (calls++, new Response("", { status: 403 })),
+    (l) => lines.push(l),
+  );
+  assert.equal(calls, 1);
+  assert.match(lines.join(), /^Connection check, week [\d-]+, Amplitude: FAILED/);
 });
 test("shared registry enforces roles, stale write detection, atomic imports and repeatable pulls", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-register-"));
