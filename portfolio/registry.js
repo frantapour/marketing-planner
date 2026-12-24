@@ -28,7 +28,8 @@ function registry(dir, env = process.env, request = fetch) {
     fs.writeFileSync(file + ".tmp", value, { mode: 0o600 });
     fs.renameSync(file + ".tmp", file);
   };
-  return async function handle(req, res, role) {
+  // loaded(file name, number of reports) is told when reports came in from a file.
+  return async function handle(req, res, role, loaded = () => {}) {
     function reply(status, data) {
       res.writeHead(status, {
         "Content-Type": "application/json",
@@ -135,6 +136,7 @@ function registry(dir, env = process.env, request = fetch) {
       }
       db.version++;
       write(db);
+      if (action === "load") loaded(input.name, input.reports.length);
       response(db);
     } catch (e) {
       reply(e.safe ? 400 : 500, {

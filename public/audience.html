@@ -225,7 +225,7 @@ $('loadf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
   const r=await send('/api/audience/load',{sheets});msg('');
   box.innerHTML='<h2>Load '+esc(file.name)+'?</h2><p style="margin:8px 0 12px">It holds '+esc(list(r.found))+'. '+(r.kept.length?'Not in this file, so kept as they are: '+esc(list(r.kept))+'.':'')+' Everyone with access to the planner will see it.</p><div class="toolbar" style="margin:0"><button class="primary" id="go">Load insights</button><button id="no">Cancel</button></div>';box.hidden=false;
   $('no').onclick=()=>{box.hidden=true};
-  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/audience/load',{sheets,apply:true});await pull();box.hidden=true;render();msg('Insights loaded.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
+  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/audience/load',{sheets,apply:true,name:file.name});await pull();box.hidden=true;render();msg('Insights loaded.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
  }catch(x){box.hidden=true;msg(x.message,'bad')}};
 (async()=>{try{st.role=(await api('/api/me')).role;await pull();$('load').hidden=!canEdit();render();
  setInterval(async()=>{if(document.hidden||document.activeElement?.tagName==='SELECT')return;try{if(await pull())render()}catch(e){}},30000)}catch(e){msg(e.message,'bad')}})();

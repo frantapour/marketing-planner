@@ -31,11 +31,10 @@ input[type=number]{text-align:right}
 .pk-f{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 10px 2px;font-size:14px;color:var(--soft)}
 [data-gk=k]{min-width:18em;width:100%}
 .ghost{background:transparent}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-@media (max-width:1199px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:767px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:359px){.figs{grid-template-columns:1fr}}
-.figs div{background:var(--panel);padding:12px 14px;min-width:0;outline:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.figs{display:flex;flex-wrap:wrap;gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+@media (max-width:1199px){.figs>div{flex-basis:30%}}
+@media (max-width:767px){.figs>div{flex-basis:45%}}
+:where(.figs)>div{flex:1 1 18%;background:var(--panel);padding:12px 14px;min-width:0;outline:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
 .figs b{display:block;font:600 clamp(20px,2.2vw,28px)/1.15 "Space Grotesk",sans-serif;overflow-wrap:anywhere}
 .figs span{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
 .figs .fl{color:var(--ink);font-weight:500}
@@ -120,6 +119,7 @@ button.link{border:0;background:none;padding:0;min-height:0;color:inherit;text-d
 #abrieft{width:100%;font-family:ui-monospace,monospace;font-size:13px}
 .tog{display:inline-flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap}
 .empty{padding:28px;text-align:center}
+#todo{margin-bottom:14px}#todo .chead a{font-size:14px}#todo p{margin-top:8px}#todo ol{list-style:none;margin:8px 0 0;padding:0}#todo li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}#todo li:last-child{padding-bottom:0}#todo li .tag{justify-self:start;margin-top:1px}#todo li a{text-decoration:none}#todo li b{display:block;font-weight:600}#todo li a:hover b{text-decoration:underline}#todo li a span{font-size:14px;color:var(--soft)}@media(max-width:700px){#todo li a span{display:none}}
 #v5-month{margin:14px 0;overflow-wrap:anywhere}#v5-month summary{cursor:pointer}#v5-month details{margin-top:8px}
 .v5setup{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}.v5setup.todo{background:var(--warnbg);color:var(--warnink);border-color:var(--warnline)}.v5setup.todo .note{color:inherit}.v5setup.todo button{color:inherit;border-color:var(--warnline)}
 .fst td:first-child,.sst td:first-child{min-width:9em}.sst td:nth-child(6){min-width:14em}.sft td:first-child{min-width:10em}.drt td:first-child{min-width:16em}.drt td:nth-child(7){min-width:14em}.sft td:last-child{min-width:14em}.fst td:nth-child(5){min-width:16em}.fst td:nth-child(3){text-align:center}.fst input[type=radio]{width:auto;min-height:20px;accent-color:var(--hot)}
@@ -146,6 +146,8 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
   <div id="banner" hidden></div>
   <section id="print" class="card" hidden></section>
   <section id="newform" class="card" hidden></section>
+  <section id="todo" class="card" data-in="overview" aria-labelledby="todoh" hidden></section>
+  <button type="button" class="fold" aria-expanded="false" data-in="overview calendar initiatives budgets partners actuals close reports">Filters</button>
   <div class="toolbar" role="group" aria-label="Filters" data-in="overview calendar initiatives budgets partners actuals close reports">
     <select id="pick" aria-label="Initiative" hidden tabindex="-1"></select>
     <div class="pickw" data-in="overview calendar initiatives budgets"><button id="pickb" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickp"><span id="pickl">All initiatives</span><span aria-hidden="true">▾</span></button><div id="pickp" class="pickp" hidden role="dialog" aria-label="Choose an initiative, or hide and show initiatives"></div></div>
@@ -159,13 +161,13 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
   </div>
   <p id="scope" class="note" data-in="overview" style="margin:0 0 6px"></p>
   <div id="figs" class="figs" data-in="overview" role="list" aria-label="Key figures"></div>
-  <section id="v5-month" data-in="overview budgets initiatives" class="card"></section>
   <section class="chartbox" data-in="overview">
     <div class="chead"><h2 id="ctitle">Spend by period</h2><div class="seg2" id="cmodes" role="group" aria-label="Chart shows"><button type="button" data-cm="rev">Revenue</button><button type="button" data-cm="sales">Quantity</button><button type="button" data-cm="spend">Spend</button></div><div class="seg2" id="csplit" role="group" aria-label="Split spend by" hidden><button type="button" data-cs="type">By spend type</button><button type="button" data-cs="init">By initiative</button></div><span style="flex:1"></span><span class="muted" id="cnote"></span></div>
     <div class="fig" id="fig"><div id="ctip" class="ctip" hidden></div><svg id="svg" role="img" aria-label="Spend by period, stacked by category"></svg></div>
     <div class="legend" id="legend"></div>
     <div class="scroll" id="ckpi"></div>
   </section>
+  <section id="v5-month" data-in="overview" class="card"></section>
   <section class="grid" data-in="calendar" style="margin-top:0">
     <div class="chead" style="padding:12px 14px 0"><h2>Spend and work due</h2><span><button id="copy" class="ghost">Copy as table</button> <button id="calcsv" class="ghost">Download CSV</button></span></div>
     <div class="scroll"><table id="cal"></table></div>
@@ -256,7 +258,7 @@ function pkey(d,v){if(v==='fy'){const fy=fq(d).fy;return{k:'FY'+fy,l:'FY'+String
 const st={inits:new Map(),sel:'all',view:'month',per:null,db:null,loaded:false,saving:new Map(),tpls:new Map(),partners:new Map(),attrs:new Map()};
 st.yt='fy';st.yr=fq(today).fy;try{const a=localStorage.getItem('mp-yt'),b=localStorage.getItem('mp-yr');if(a==='cy'||a==='fy')st.yt=a;if(b)st.yr=b==='all'?'all':(+b||st.yr)}catch(e){}
 // Pages of the planner: heading and one line on what it is for. The address keeps the page (?tab=), so links, Back and reload work.
-const PAGES={overview:['Overview','Spend, targets and what is due across the initiatives you pick.'],calendar:['Calendar','Spend, content and martech by week, month or quarter.'],initiatives:['Initiatives','Every launch and always-on programme, with its plan, budget and gates.'],budgets:['Budgets','Planned, spent and left, by initiative and spend type.'],partners:['Suppliers and partners','Who does what, on which platforms, and what they cost.'],library:['Content library','Finished and in-production assets, and where each file is kept.'],actuals:['Actuals','Bring in spend and leads each month, and match them to initiatives.'],close:['Month close','Check, approve and publish one month of figures.'],reports:['Reports','Budget and performance reports, the finance pack and the executive deck.']};
+const PAGES={overview:['Overview','Spend, targets and what is due across the initiatives you pick.'],calendar:['Spend calendar','Spend, content and martech by week, month or quarter.'],initiatives:['Initiatives','Every launch and always-on programme, with its plan, budget and gates.'],budgets:['Budgets','Planned, spent and left, by initiative and spend type.'],partners:['Suppliers and partners','Who does what, on which platforms, and what they cost.'],library:['Content library','Finished and in-production assets, and where each file is kept.'],actuals:['Actuals','Bring in spend and leads each month, and match them to initiatives.'],close:['Month close','Check, approve and publish one month of figures.'],reports:['Reports','Budget and performance reports, the finance pack and the executive deck.']};
 const TAB=()=>new URLSearchParams(location.search).get('tab');
 st.vtab='overview';try{st.vtab=PAGES[TAB()]?TAB():localStorage.getItem('mp-tab')||'overview';const v=localStorage.getItem('mp-view');if(v)st.view=v;const s=localStorage.getItem('mp-sel');if(s)st.sel=s}catch(e){}
 
@@ -312,7 +314,7 @@ function renderTop(){yrOpts();const ids=[...st.inits.values()].sort((a,b)=>a.lau
  if(st.sel!=='all'&&!st.inits.has(st.sel))st.sel='all';$('brandf').innerHTML='<option value="">All brands</option>'+Object.entries(BRANDS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'<option value="none">Brand not set</option>';$('brandf').value=st.brand||'';if(st.bt&&!btypes().some(b=>b.k===st.bt))st.bt='';$('btf').innerHTML='<option value="">Budget: as chosen on each initiative</option>'+btypes().map(b=>'<option value="'+esc(b.k)+'">Budget: '+esc(b.l)+' where there is one</option>').join('');$('btf').value=st.bt||'';
  const nh=ids.filter(x=>x.hidden).length;$('pick').innerHTML='<option value="all">All initiatives ('+(ids.length-nh)+(nh?' shown, '+nh+' hidden':'')+')</option>'+[['Business as usual',ids.filter(isBAU)],['Launches',ids.filter(x=>!isBAU(x))]].filter(g=>g[1].length).map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.status||'Draft')+(x.hidden?' · hidden':'')+'</option>').join('')+'</optgroup>').join('');$('pick').value=st.sel;renderPick(ids);
  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.v===st.view);
- const vt=PAGES[st.vtab]?st.vtab:'overview';document.querySelector('main').dataset.tab=vt;const[pt,pd]=PAGES[vt];$('ptitle').textContent=vt==='initiatives'&&st.sel!=='all'?'Initiative details':pt;$('pdesc').textContent=pd;AppNav.set(vt);if(TAB()!==vt)history[TAB()?'pushState':'replaceState'](null,'','/?tab='+vt)}
+ const vt=PAGES[st.vtab]?st.vtab:'overview';document.querySelector('main').dataset.tab=vt;const[pt,pd]=PAGES[vt];$('ptitle').textContent=vt==='initiatives'&&st.sel!=='all'?'Initiative details':pt;$('pdesc').textContent=pd;const nf=!!st.brand+!!st.bt+(st.sel!=='all');document.querySelector('.fold').textContent='Filters'+(nf?' ('+nf+' on)':'');AppNav.set(vt);if(TAB()!==vt)history[TAB()?'pushState':'replaceState'](null,'','/?tab='+vt)}
 const yrBud=x=>{const p=planFor(x);return p.ms.reduce((s,k)=>s+(inYr(k)?p.spend[k]||0:0),0)};
 const yrTag=()=>st.yr==='all'?'from Apr 2026':yrLabel();
 function renderFigs(list,cp){const yb=new Map(list.map(x=>[x,yrBud(x)])),bud=list.reduce((s,x)=>s+yb.get(x),0),life=list.reduce((s,x)=>s+(+x.budget||0),0),items=list.flatMap(x=>x.items||[]),ct=items.filter(i=>i.kind==='content'),mt=items.filter(i=>i.kind==='martech');
@@ -322,7 +324,7 @@ function renderFigs(list,cp){const yb=new Map(list.map(x=>[x,yrBud(x)])),bud=lis
  // Actual spend against plan over the same months, and the last month with an actual.
  let aS=0,pS=0,lastA='';for(const x of list){const p=planFor(x);for(const k of p.ms){const a=x.act?.[k]?.s;if(a!=null&&a!==''){aS+=+a;pS+=p.spend[k];if(k>lastA)lastA=k}}}
  const cur=pkey(today,st.view),now=cp.tot[cur.k]||0,rt=Object.values(cp.rev).reduce((a,b)=>a+b,0),agreed=list.filter(x=>x.status==='Agreed').length,va=aS-pS;
- const need=(a,l)=>a.length?[done(a)+' / '+a.length,'done',done(a)+' of '+a.length+' '+l+' items done']:['–','none planned yet','No '+l+' items planned'];
+ const need=(a,l)=>[done(a)+' / '+a.length,'done',done(a)+' of '+a.length+' '+l+' items done'];
  // Cards in three groups: plan and revenue, spend and actuals, work due. Values are compact; the full amount is the title and the accessible name.
  const F=[['Revenue in plan, '+yrTag(),rt?R(rt):'R0',one?(pl.rv.price?(pl.rv.model==='once'?'':'run-rate '+R(pl.runRate)+' a month at end'):'set a price per customer'):'initiatives with a price',RF(rt)],
   ['Budget '+yrTag(),R(bud),one?(isBAU(one)?'Business as usual · ':'')+esc(one.status||'Draft')+' · '+esc(btL(bvOf(one))):(st.brand?esc(BRANDS[st.brand]||'Brand not set')+' only':Object.entries({...BRANDS,none:'not set'}).map(([b,l])=>[l,list.filter(x=>(x.brand||'none')===b).reduce((s,x)=>s+yb.get(x),0)]).filter(z=>z[1]).map(z=>z[0]+' '+R(z[1])).join(' · ')||'no budget yet')+(Math.abs(life-bud)>1?' · whole plans '+R(life):''),RF(bud)+(Math.abs(life-bud)>1?' in '+yrTag()+'; whole plans '+RF(life):'')],
@@ -330,7 +332,7 @@ function renderFigs(list,cp){const yb=new Map(list.map(x=>[x,yrBud(x)])),bud=lis
   one?['Payback',pl.payback?mLabel(pl.payback):'Not in plan','cumulative revenue covers spend']:null,
   ['Planned spend this '+(VL[st.view]||st.view),R(now),cur.t,RF(now)],
   aS||pS?['Actual spend',R(aS),(lastA?'to '+mLabel(lastA)+' · ':'')+'plan '+R(pS)+' in the same months · '+(va>0?R(va)+' over':va<0?R(-va)+' under':'on plan'),RF(aS)+' actual vs '+RF(pS)+' planned in the months with actuals'+(lastA?', up to '+mLabel(lastA):'')]:['Actual spend','–','no actuals entered yet','No actual spend entered yet'],
-  ['Content needs',...need(ct,'content')],['Martech needs',...need(mt,'martech')],
+  ct.length?['Content needs',...need(ct,'content')]:null,mt.length?['Martech needs',...need(mt,'martech')]:null,
   ['Overdue',String(lateAll),lateAll?lateG+' spending decision'+(lateG===1?'':'s')+' · '+late+' content and martech':'nothing overdue','Spending gates and reviews still Pending after their date, plus open content and martech items past their due date. A gate due today is not overdue. The list is under Up next.'],
   ['Due in 7 days',String(soon),soon?soonG+' spending decision'+(soonG===1?'':'s')+' · '+soonI+' content and martech':'nothing due','Open items and Pending gates due from today to 7 days from today'],
   (!one&&over.length?['Over budget cap',String(over.length),over.slice(0,2).join(', ')+(over.length>2?'…':'')]:null)].filter(Boolean);
@@ -1647,6 +1649,13 @@ document.addEventListener('click',e=>{const w=document.querySelector('.pickw');i
 document.addEventListener('focusin',e=>{const w=document.querySelector('.pickw');if(w&&e.target!==document.body&&!w.contains(e.target)&&!$('pickp').hidden)pickOpen(false)});
 // Open one tab of the initiative at one field: 'tab|field id'. A link asks for it with ?init= and &go=.
 function goTo(to){const[tb,f]=to.split('|');if(!TABS.some(t=>t[0]===tb))return;st.tab=tb;renderEditor();setTimeout(()=>{const e=f&&$(f);if(e){e.focus();e.scrollIntoView({block:'center'})}else $('editor').scrollIntoView({block:'start'})},0)}
+// What to do next: the first few things the Companion found, for this person. It is asked once, by the header.
+const TODO={decide:'Decide',error:'Fix',claim:'Check',clash:'Check',gap:'Fill in',improve:'Improve'};
+function renderTodo(){const b=window.companionBrief,p=$('todo');if(!b)return;const n=3,
+  xs=[...b.cases.map(c=>({k:'Agree',t:(c.judge?'Settle: ':'Agree on: ')+c.label,d:c.who,h:'/companion?tab=align'})),...b.items.filter(f=>f.kind!=='improve').map(f=>({k:TODO[f.kind],hot:f.kind==='decide',t:f.title,d:f.todo,h:f.href}))],more=b.cases.length+b.open-Math.min(n,xs.length);
+ p.innerHTML='<div class="chead"><h2 id="todoh">What to do next</h2>'+(more>0?'<a href="/companion">'+(xs.length?'See '+more+' more':'See '+more+' idea'+(more===1?'':'s'))+'</a>':'')+'</div>'+
+  (xs.length?'<ol>'+xs.slice(0,n).map(x=>'<li><span class="tag'+(x.hot?' warn':'')+'">'+x.k+'</span><a href="'+esc(x.h)+'"><b>'+esc(x.t)+'</b><span>'+esc(x.d)+'</span></a></li>').join('')+'</ol>':'<p class="muted">Nothing is waiting for you.</p>');p.hidden=false}
+addEventListener('companion-brief',renderTodo);renderTodo();
 AppNav.go=id=>{if(!PAGES[id])return false;st.vtab=id;render();scrollTo(0,0);$('ptitle').focus({preventScroll:true});return true};
 addEventListener('popstate',()=>{if(PAGES[TAB()]){st.vtab=TAB();render()}});
 function applyAQ(){const q=(st.aq||'').trim().toLowerCase();for(const c of document.querySelectorAll('[data-an]'))c.hidden=!!q&&!c.dataset.an.includes(q);for(const g of document.querySelectorAll('.agrp'))g.hidden=![...g.querySelectorAll('[data-an]')].some(c=>!c.hidden)}

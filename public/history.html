@@ -43,7 +43,7 @@ dialog ul{margin:0;padding-left:20px}
 </section>
 <section class="card">
  <h2>Import plan data</h2>
- <p>Load a prepared import file (.json), for example budgets and actuals from a finance workbook. You see what will change before anything is saved. The import is saved as changes you can undo below.</p>
+ <p>Load a prepared import file (.json), for example budgets and actuals from a finance workbook. <a href="/load">Load files</a> takes several files at once, of any kind. You see what will change before anything is saved. The import is saved as changes you can undo below.</p>
  <form id="impf"><label>Import file<input type="file" id="impfile" accept=".json,application/json" required></label><button class="primary">Check file</button></form>
  <p class="msg" id="imsg" role="status"></p>
  <div id="impask" hidden>
@@ -75,7 +75,7 @@ dialog ul{margin:0;padding-left:20px}
 <section class="card">
  <h2>People and access log</h2>
  <p>Who added, changed, turned off or removed access, issued links, restored or imported, and every month close step. Passwords and link addresses are never recorded.</p>
- <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and imports</option><option value="close">Month close</option></select></label></div>
+ <div class="bar"><label>Show<select id="afilt"><option value="">Everything</option><option value="people">People and access</option><option value="restore">Restores, undos and loaded files</option><option value="close">Month close</option></select></label></div>
  <p class="msg" id="lmsg" role="status"></p>
  <div class="table"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>For</th><th>Result</th></tr></thead><tbody id="arows"></tbody></table></div>
 </section>
@@ -157,7 +157,7 @@ $('impgo').onclick=async()=>{if(!imp)return;const n=document.querySelectorAll('#
  if(await ask('Import '+imp.name+'?','<p><strong>'+n+'</strong> item'+(n===1?'':'s')+' will change, as shown in the check. Each one can be undone under Recent changes.</p>','Import now',false)==null)return;
  try{const r=await api('/api/history/import','POST',{items:imp.items,name:imp.name,apply:true});say('imsg',r.imported+' item'+(r.imported===1?'':'s')+' imported. You can undo each one under Recent changes.',true);$('impres').hidden=true;imp=null;$('impfile').value='';oldest=null;loadChanges(true)}
  catch(err){say('imsg',err.message)}};
-const ACT={'person added':'people','set-up link issued':'people','reset link issued':'people','role changed':'people','name changed':'people','access off':'people','access on':'people','person removed':'people','undo':'restore','restore item':'restore','restore all':'restore','import':'restore'};
+const ACT={'person added':'people','set-up link issued':'people','reset link issued':'people','role changed':'people','name changed':'people','access off':'people','access on':'people','person removed':'people','undo':'restore','restore item':'restore','restore all':'restore','import':'restore','load file':'restore'};
 let audits=[];
 function showAudit(){const f=$('afilt').value,xs=audits.filter(a=>!f||(ACT[a.action]||(/^month close/.test(a.action)?'close':''))===f);
  $('arows').innerHTML=xs.length?xs.map(a=>'<tr><td class="num">'+when(a.at)+'</td><td>'+esc(a.by)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.target)+(a.detail?'<br><span class="sub">'+esc(a.detail.replace(/^to (\S+)$/,(m,t)=>'to '+when(t)))+'</span>':'')+'</td><td>'+esc(a.result)+(a.reason?'<br><span class="sub">Reason: '+esc(a.reason)+'</span>':'')+'</td></tr>').join(''):'<tr><td colspan="5">Nothing logged yet. Logging started with this release.</td></tr>'}

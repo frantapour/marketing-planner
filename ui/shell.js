@@ -14,25 +14,26 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 const plan = (id, label) => [id, label, '/?tab=' + id];
 const portfolio = (id, label) => [id, label, '/portfolio?view=' + id];
-// Section, then its pages: [id, label, address]. The first page is where the section opens.
+// Section, then its pages: [id, label, address, who sees it (left out = everyone)]. The first page is where the section opens.
 const NAV = [
   ['Overview', [plan('overview', 'Overview'), ['companion', 'Companion', '/companion']]],
-  ['Plan', [plan('calendar', 'Calendar'), ['content', 'Content calendar', '/content'], plan('initiatives', 'Initiatives'), ['audience', 'Audience insights', '/audience'], plan('budgets', 'Budgets'), ['media', 'Media planner', '/media'], plan('partners', 'Suppliers and partners'), plan('library', 'Content library')]],
-  ['Portfolio', [portfolio('multi', 'Product portfolio'), portfolio('product', 'Product plan'), portfolio('tracking', 'Product results'), portfolio('creatives', 'Creatives')]],
+  ['Plan', [plan('initiatives', 'Initiatives'), plan('calendar', 'Spend calendar'), plan('budgets', 'Budgets'), ['media', 'Media planner', '/media'], ['audience', 'Audience insights', '/audience'], plan('partners', 'Suppliers and partners')]],
+  ['Content', [['content', 'Content calendar', '/content'], plan('library', 'Content library'), portfolio('creatives', 'Creatives')]],
+  ['Portfolio', [portfolio('multi', 'Product portfolio'), portfolio('product', 'Product plan'), portfolio('tracking', 'Product results'), portfolio('mix', 'Mix data'), portfolio('analysis', 'Marketing mix modelling')]],
   ['Results', [plan('actuals', 'Actuals'), plan('close', 'Month close'), plan('reports', 'Reports')]],
-  ['Modelling', [portfolio('mix', 'Mix data'), portfolio('analysis', 'Marketing mix modelling'), portfolio('connectors', 'Connectors')]],
+  ['Data', [['load', 'Load files', '/load', ['admin', 'editor']], portfolio('connectors', 'Connectors')]],
 ];
 const ADMIN = ['Admin', [['people', 'People', '/people'], ['history', 'History', '/history']]];
 
 const FONTS = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
 const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}${helpCss}${botCss}</style>`;
 
-const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand"><b>Wetility Group Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
+const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand"><b><i>Wetility Group </i>Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
 
 // me: { name, role }. Without it (sign-in pages, the offline preview) only the name of the app shows.
 function header(active, me, stage) {
   if (!me) return `<header class="appbar">${brand(stage, false)}</header>`;
-  const groups = me.role === 'admin' ? [...NAV, ADMIN] : NAV;
+  const groups = (me.role === 'admin' ? [...NAV, ADMIN] : NAV).map(([name, pages]) => [name, pages.filter(([, , , who]) => !who || who.includes(me.role))]);
   const link = ([id, label, href], text) => `<a href="${href}" data-nav="${id}"${id === active && !text ? ' aria-current="page"' : ''}>${esc(text || label)}</a>`;
   const on = pages => pages.some(([id]) => id === active);
   return `<a class="skip" href="#main">Skip to content</a><header class="appbar">${brand(stage, true)}

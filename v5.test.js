@@ -229,6 +229,32 @@ test(
       fs.readFileSync(path.join(dir, "measurement-v1.json"), "utf8"),
       register,
     );
+    // Load files: an editor sees what was loaded, by name; plan data stays with admins.
+    assert.match(await (await get("/load", options)).text(), /"Audience guide"/);
+    const post = (route, data) =>
+      get(route, {
+        method: "POST",
+        headers: { ...options.headers, "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+    const sheets = {
+      Calendar: [
+        ["Date", "Brand", "Headline"],
+        ["2027-01-20", "Wetility", "A post"],
+      ],
+    };
+    const load = (extra) =>
+      post("/api/content/load", { sheets, ...extra }).then((r) => r.json());
+    assert.equal((await load()).applied, false);
+    assert.deepEqual((await (await get("/api/loads", options)).json()).loads, []);
+    await load({ apply: true, name: "January.xlsx" });
+    const { loads } = await (await get("/api/loads", options)).json();
+    assert.deepEqual(
+      loads.map((l) => [l.name, l.result]),
+      [["January.xlsx", "1 new, 0 changed posts"]],
+    );
+    assert.equal((await load()).counts.same, 1);
+    assert.equal((await post("/api/history/import", { items: [] })).status, 403);
   },
 );
 
@@ -363,7 +389,7 @@ test("every page uses the one shared header, navigation and stylesheet", () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
   const { fill, NAV, ADMIN } = require("./ui/shell");
   const me = { name: "<b>Ann</b>", role: "admin" };
-  for (const name of ["index", "media", "people", "history", "content", "audience", "companion"]) {
+  for (const name of ["index", "media", "people", "history", "content", "audience", "companion", "load"]) {
     const source = read(`public/${name}.html`);
     assert.doesNotMatch(source, /--ink:|<header/, name + " sets its own frame");
     const page = fill(source, "budgets", me, "V5");

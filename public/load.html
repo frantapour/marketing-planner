@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Load files · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
+<style>
+/* Load files only. Shared styles are in ui/app.css. */
+main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.pagehead{margin-bottom:2px}
+#drop{display:grid;justify-items:center;gap:10px;padding:28px 16px;border:2px dashed var(--line);border-radius:8px;background:var(--panel);text-align:center}
+#drop.over{border-color:var(--hot);background:var(--hotbg)}
+#drop p{font-size:14px;color:var(--soft)}
+.pick{display:inline-flex;align-items:center;min-height:40px;padding:7px 16px;border-radius:6px;background:var(--hot);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.pick:focus-within{outline:3px solid var(--hot);outline-offset:2px}.pick input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#files{list-style:none;margin:8px 0 0;padding:0}
+#files li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+#files input{margin-top:2px}#files b{overflow-wrap:anywhere;font-weight:600}
+#files p{font-size:14px;color:var(--soft);margin-top:2px}#files .why{color:var(--ink)}
+#files details{margin-top:6px;font-size:14px}#files ul{margin:6px 0 0;padding-left:18px;max-height:260px;overflow:auto}
+.scroll{overflow-x:auto;margin-top:8px}.scroll td{overflow-wrap:anywhere}.when{white-space:nowrap}
+#msg{min-height:0}.card>p{font-size:14px;color:var(--soft);margin-top:4px}
+@media(max-width:640px){#pastt thead{display:none}#pastt,#pastt tbody{display:block}#pastt tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}#pastt td{display:block;border:0;padding:1px 0}#files li{grid-template-columns:18px minmax(0,1fr)}#files .tag{grid-column:2;justify-self:start;order:3}}
+</style>
+</head>
+<body>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1 tabindex="-1">Load files</h1><p>Choose your prepared files, several at once if you like. The planner works out what each one is and shows what would change before anything is saved.</p></div></div>
+<div id="drop"><label class="pick">Choose files<input type="file" id="pick" accept=".xlsx,.json" multiple></label><p>Or drop them here. Excel (.xlsx) and planner files (.json).</p></div>
+<p class="msg" id="msg" role="status"></p>
+<section class="card" id="box" hidden aria-labelledby="boxh"><div class="head"><h2 id="boxh">Your files</h2><div><button id="clear">Clear list</button> <button id="go" class="primary">Load</button></div></div><ul id="files"></ul></section>
+<section class="card" aria-labelledby="pasth"><h2 id="pasth">Loaded so far</h2><p>Check here before loading a file again.</p><div class="scroll"><table id="pastt"><thead><tr><th>File</th><th>Result</th><th>By</th><th>When</th></tr></thead><tbody id="past"></tbody></table></div></section>
+<section class="card" aria-labelledby="elseh"><h2 id="elseh">Loaded on another page</h2><p>Monthly spend and leads: <a href="/?tab=actuals">Actuals</a>, where the lines are matched to initiatives. Finished creatives: open the post in the <a href="/content">Content calendar</a>.</p></section>
+</main>
+<script>
+'use strict';
+/*XLSX_READ*/
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const many=(n,one,more=one+'s')=>n+' '+(n===1?one:more);
+const day=d=>new Date(d).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let files=[],past=[],role='',busy=false;
+const msg=(t,c)=>{$('msg').textContent=t;$('msg').className='msg '+(c||'')};
+async function api(path,data,head){const r=await fetch(path,{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json',...head},body:JSON.stringify(data)}:{})});
+ if(r.status===401)throw Error('You are signed out. Reload to sign in.');const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Something went wrong. Try again.');return j}
+
+// ---- the kinds of file ----
+// Each kind: where it goes, the order it loads in, check() = what would change, load() = save it.
+// check returns { changes: number, text, list? } and saves nothing.
+const KINDS={
+ plan:{label:'Plan data',order:f=>f.data.some(i=>i.set&&String(i.path||'').startsWith('initiatives/'))?0:1,admin:true,
+  async check(f){const r=await api('/api/history/import',{items:f.data});
+   if(r.asks.length)return{stop:'Some plans in this file have to be matched by hand. ',href:'/history',link:'Import it on History'};
+   const ch=r.preview.filter(x=>!x.same),add=ch.filter(x=>!x.before).length;
+   return{changes:ch.length,text:[add&&many(add,'new item'),ch.length-add&&many(ch.length-add,'item')+' to update'].filter(Boolean).join(', '),list:ch.map(x=>(x.before?'Update: ':'New: ')+x.after.kind+', '+x.after.label)}},
+  load:f=>api('/api/history/import',{items:f.data,name:f.name,apply:true})},
+ posts:{label:'Content calendar',order:()=>2,
+  async check(f){const{counts:c}=await api('/api/content/load',{sheets:f.data});return{changes:c.new+c.changed,text:[c.new&&many(c.new,'new post'),c.changed&&many(c.changed,'post')+' to update',c.same&&c.same+' already the same'].filter(Boolean).join(', ')}},
+  load:f=>api('/api/content/load',{sheets:f.data,name:f.name,apply:true})},
+ insights:{label:'Audience insights',order:()=>3,
+  async check(f){const r=await api('/api/audience/load',{sheets:f.data});return{changes:r.same?0:r.found.length,text:many(r.found.length,'part')+' to put in place',list:r.found}},
+  load:f=>api('/api/audience/load',{sheets:f.data,name:f.name,apply:true})},
+ reports:{label:'Weekly reports',order:()=>4,
+  async check(f){const{reports:have}=await api('/api/measurement'),key=r=>r.id+'|'+r.week+'|'+r.scope,was=new Map(have.map(r=>[key(r),r]));
+   const add=f.data.filter(r=>!was.has(key(r))).length,upd=f.data.filter(r=>was.has(key(r))&&was.get(key(r)).at!==r.at).length;
+   return{changes:add+upd,text:[add&&many(add,'new report'),upd&&many(upd,'report')+' to replace'].filter(Boolean).join(', ')}},
+  async load(f){const{version}=await api('/api/measurement');return api('/api/measurement',{action:'load',version,reports:f.data,name:f.name},{'X-Planner-Request':'measure'})}},
+};
+const INSIGHTS=/*INSIGHT_SHEETS*/[];
+const POSTS=['Calendar','USPs','Months','Check first','Key dates','Rules'];
+const no=(why,x={})=>({kind:null,stop:why,...x});
+async function read(file){
+ if(file.size>20e6)return no('This file is larger than 20 MB.');
+ if(/\.json$/i.test(file.name)){let d;try{d=JSON.parse(await file.text())}catch{return no('This file cannot be read. Download it again.')}
+  if(Array.isArray(d?.reports))return{kind:'reports',data:d.reports};
+  const items=Array.isArray(d)?d:d?.items;if(Array.isArray(items)&&items.some(i=>i&&(i.set||i.merge)))return{kind:'plan',data:items,name:d.name||file.name};
+  return no('The planner does not know this kind of file.')}
+ if(!/\.xlsx$/i.test(file.name))return no('Only .xlsx and .json files can be loaded here.');
+ const wb=await xlsxRead(file),has=n=>wb.names.includes(n);
+ const take=async(names,pad)=>{const o={};for(const n of names)if(has(n)){const r=await wb.rows(n);o[n]=pad?Array.from(r,x=>x?Array.from(x,v=>v??''):[]):r}return o};
+ if(has('Calendar'))return{kind:'posts',data:await take(POSTS)};
+ if(has('Account Transactions')||has('Processed Data'))return no('Monthly spend and leads are matched to initiatives first. ',{href:'/?tab=actuals',link:'Load it on Actuals'});
+ if(INSIGHTS.some(n=>n!=='Notes'&&has(n)))return{kind:'insights',data:await take(INSIGHTS,true)};
+ return no('No sheet in this workbook matches anything in the planner.')}
+
+// ---- the list ----
+async function check(f){const k=KINDS[f.kind];if(!k||f.done)return;
+ if(k.admin&&role!=='admin'){f.stop='Only an admin can load plan data.';return}
+ f.stop=f.href=f.link=null;f.wait=false;f.before=past.find(p=>p.name===f.name||p.name===f.name.slice(0,80))||null;
+ try{const r=await k.check(f);Object.assign(f,r);if(r.stop)return;f.text=r.changes?r.text:'';if(!f.touched)f.on=r.changes>0&&!f.before}
+ catch(e){f.changes=0;f.on=false;if(f.before)f.stop=null;else{f.stop=e.message;f.wait=true}}}
+const waits=f=>f.wait&&!f.done&&files.some(o=>o!==f&&o.on&&!o.done);
+function draw(){const li=f=>{
+  const state=f.done?['ok','Loaded']:f.busy?['','Working…']:f.stop?['warn',waits(f)?'Waiting':'Cannot load']:f.before&&f.changes?['warn','Loaded before']:!f.changes?['ok','Nothing new']:['','Ready'];
+  const can=!f.done&&!f.stop&&f.changes>0,when=f.before?'Loaded '+day(f.before.at)+' by '+f.before.by+'. ':'';
+  const why=f.done?f.done:waits(f)?'It adds to plans that are not in the planner yet. It is checked again after the other files, and loaded if it fits.':f.stop?f.stop:!f.changes?(f.before?when+'You do not need to load it again.':'The planner already has everything in this file.'):f.before?when+'Loading it again puts its values back over any changes made since.':'';
+  return'<li><input type="checkbox" data-f="'+f.id+'" aria-label="Load '+esc(f.name)+'"'+(f.on&&can?' checked':'')+(can&&!busy?'':' disabled')+'><div><b>'+esc(f.name)+'</b><p>'+esc([f.kind&&KINDS[f.kind].label,!f.done&&!f.stop&&f.text].filter(Boolean).join(': '))+'</p>'+(why?'<p class="why">'+esc(why)+(f.href&&f.stop?'<a href="'+esc(f.href)+'">'+esc(f.link)+'</a>':'')+'</p>':'')+
+   (can&&f.list?.length?'<details><summary>See what changes</summary><ul>'+f.list.map(x=>'<li style="display:list-item;border:0;padding:0">'+esc(x)+'</li>').join('')+'</ul></details>':'')+'</div><span class="tag '+state[0]+'">'+state[1]+'</span></li>'};
+ $('box').hidden=!files.length;$('files').innerHTML=files.map(li).join('');
+ const n=files.filter(ready).length;$('go').disabled=busy||!n;$('clear').disabled=busy;$('go').textContent=n?'Load '+many(n,'file'):'Load'}
+const ready=f=>f.on&&!f.done&&!f.stop&&f.changes>0;
+let last=0;
+async function add(list){if(busy||!list.length)return;busy=true;msg('Checking '+many(list.length,'file')+'…');
+ const fresh=[];
+ for(const file of list){files=files.filter(f=>f.file!==file.name||f.done);const f={id:++last,file:file.name,name:file.name,busy:true};files.push(f);fresh.push(f);draw();
+  try{Object.assign(f,await read(file))}catch(e){f.stop=e.message}}
+ files.sort((a,b)=>(a.kind?KINDS[a.kind].order(a):9)-(b.kind?KINDS[b.kind].order(b):9)||a.id-b.id);
+ for(const f of fresh){await check(f);f.busy=false;draw()}
+ busy=false;draw();const n=files.filter(ready).length;
+ msg(n?'Nothing is saved yet. Check the list, then load.':files.some(f=>!f.stop&&f.changes>0)?'Nothing is ticked, because these files were loaded before.':'There is nothing to load in '+(files.length===1?'this file.':'these files.'));}
+$('go').onclick=async()=>{if(busy)return;busy=true;let n=0,bad=0;const tried=new Set();
+ for(;;){const f=files.find(x=>ready(x)&&!tried.has(x));if(!f)break;tried.add(f);f.busy=true;draw();msg('Loading '+f.name+'…');
+  try{await KINDS[f.kind].load(f);f.done='Loaded'+(f.text?': '+f.text+'.':'.');n++;
+   for(const w of files)if(w.wait&&!w.done)await check(w)} // it may have been waiting for this file
+  catch(e){f.stop=e.message;bad++}
+  f.busy=false;draw()}
+ busy=false;try{await history()}catch{}
+ for(const f of files)if(!f.done&&!f.stop)await check(f);
+ draw();msg(many(n,'file')+' loaded.'+(bad?' '+many(bad,'file')+' could not be loaded, see the list.':''),bad?'bad':'ok');dispatchEvent(new Event('companion'))};
+$('clear').onclick=()=>{files=[];draw();msg('')};
+$('files').onchange=e=>{const f=files.find(x=>x.id===+e.target.dataset.f);if(f){f.on=e.target.checked;f.touched=true;draw();document.querySelector('[data-f="'+f.id+'"]')?.focus()}};
+$('pick').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l)};
+const drop=$('drop');for(const t of['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');add([...e.dataTransfer.files])});
+async function history(){const r=await api('/api/loads');role=r.role;past=r.loads;
+ $('past').innerHTML=past.length?past.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.result)+'</td><td>'+esc(p.by)+'</td><td class="when">'+esc(day(p.at))+'</td></tr>').join(''):'<tr><td colspan="4">No files loaded yet.</td></tr>'}
+busy=true;history().then(()=>{busy=false}).catch(e=>msg(e.message,'bad'));
+</script>
+</body>
+</html>

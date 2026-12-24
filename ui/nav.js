@@ -16,6 +16,8 @@
     },
   };
   menu.onclick = () => open(menu.getAttribute('aria-expanded') !== 'true');
+  // On a phone, filters stay folded away until asked for.
+  document.addEventListener('click', e => { const b = e.target.closest?.('.fold'); if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { open(false); menu.focus(); } });
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[data-nav]');

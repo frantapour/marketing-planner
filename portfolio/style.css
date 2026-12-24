@@ -13,6 +13,10 @@ main {
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
 }
+/* These buttons hold the figures of the first three pages, not the team's records */
+body:is([data-page="creatives"], [data-page="mix"], [data-page="analysis"], [data-page="connectors"]) #actions {
+  display: none;
+}
 #team {
   margin-bottom: 14px;
 }

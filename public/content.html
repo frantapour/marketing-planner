@@ -67,7 +67,7 @@ dialog form{padding:20px}.dhead{display:flex;justify-content:space-between;gap:1
 <div class="toolbar" id="nav"><button id="prev" aria-label="Previous">‹</button><h2 id="when" aria-live="polite"></h2><button id="fwd" aria-label="Next">›</button><button id="tod">Today</button>
  <div class="seg" role="group" aria-label="View" id="views"><button data-v="month">Month</button><button data-v="week">Week</button><button data-v="list">List</button></div>
  <span class="end small soft" id="count" aria-live="polite"></span></div>
-<div class="toolbar" id="filters" role="group" aria-label="Filters"><select id="fb" aria-label="Brand"><option value="">All brands</option><option>Wetility</option><option>Versofy</option></select><select id="fu" aria-label="USP"></select><select id="fc" aria-label="Channel"></select><select id="fs" aria-label="Status"></select><input type="search" id="fq" placeholder="Search posts" aria-label="Search posts"></div>
+<button type="button" class="fold" aria-expanded="false">Filters</button><div class="toolbar" id="filters" role="group" aria-label="Filters"><select id="fb" aria-label="Brand"><option value="">All brands</option><option>Wetility</option><option>Versofy</option></select><select id="fu" aria-label="USP"></select><select id="fc" aria-label="Channel"></select><select id="fs" aria-label="Status"></select><input type="search" id="fq" placeholder="Search posts" aria-label="Search posts"></div>
 <div id="theme"></div>
 <div id="cal"></div>
 <div class="guide" id="guide"></div>
@@ -207,7 +207,7 @@ $('loadf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
   const {counts:c}=await send('/api/content/load','POST',{sheets});msg('');
   box.innerHTML='<h2>Load '+esc(file.name)+'?</h2><p style="margin:8px 0 12px">'+c.new+' new, '+c.changed+' changed and '+c.same+' unchanged posts.'+(c.changed?' Changed posts take the values in the file.':'')+(c.kept?' '+c.kept+' posts that are only in the planner stay as they are.':'')+'</p><div class="toolbar" style="margin:0"><button class="primary" id="go">Load posts</button><button id="no">Cancel</button></div>';box.hidden=false;
   $('no').onclick=()=>{box.hidden=true};
-  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/content/load','POST',{sheets,apply:true});const first=!posts().length;await pull();box.hidden=true;if(first&&posts().length)st.at=(posts().find(p=>p.date>=today)||posts().at(-1)).date;render();msg('Calendar loaded: '+c.new+' new, '+c.changed+' changed.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
+  $('go').onclick=async()=>{$('go').disabled=true;try{await send('/api/content/load','POST',{sheets,apply:true,name:file.name});const first=!posts().length;await pull();box.hidden=true;if(first&&posts().length)st.at=(posts().find(p=>p.date>=today)||posts().at(-1)).date;render();msg('Calendar loaded: '+c.new+' new, '+c.changed+' changed.','ok')}catch(x){$('go').disabled=false;msg(x.message,'bad')}};$('go').focus()
  }catch(x){box.hidden=true;msg(x.message,'bad')}};
 boot();
 </script>

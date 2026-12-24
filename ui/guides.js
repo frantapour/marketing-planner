@@ -20,19 +20,21 @@ const f = label => `#body [aria-label="${label}"]`;
 
 const GUIDES = [
   { id: 'tour', group: 'Start here', title: 'Take the tour', intro: 'What each part of the planner is for.', steps: [
-    { page: 'overview', at: '#figs', title: 'Start with the key figures', text: 'Overview shows budget, spend, targets and what is overdue for the initiatives you can see.' },
-    { page: 'overview', at: '.toolbar', title: 'Choose what you are looking at', text: 'These filters change the figures on the page. The line below them always says what is included.' },
+    { page: 'overview', at: ['#todo', '#figs'], title: 'Start with what to do next', text: 'The first few things that need you, most urgent first. Click one to go straight to it.' },
+    { page: 'overview', at: '#figs', title: 'See the key figures', text: 'Overview shows budget, spend, targets and what is overdue for the initiatives you can see.' },
+    { page: 'overview', at: ['.toolbar', '.fold'], title: 'Choose what you are looking at', text: 'These filters change the figures on the page. The line below them always says what is included.' },
     { page: 'overview', at: '#v5-month', title: 'Decide what to fund', text: 'Pick a month and send its budget to the portfolio, which works out which products and channels to fund. Your budget is not changed.' },
-    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Calendar, content calendar, initiatives, audience insights, budgets, media plans and suppliers.' },
-    { page: 'multi', at: '.pfHero', title: 'Portfolio: where the money works hardest', text: 'Split one month across products. Everything here is a proposal: it stays in this tab until you save a shared scenario.' },
+    { page: 'overview', at: [section('Plan'), '.appmenu'], title: 'Plan: what we intend to do', text: 'Initiatives, the spend calendar, budgets, media plans, audience insights and suppliers.' },
+    { page: 'overview', at: [section('Content'), '.appmenu'], title: 'Content: what we publish', text: 'The content calendar with every post, the library of finished files, and how each creative performed.' },
+    { page: 'multi', at: '.pfHero', title: 'Portfolio: where the money works hardest', text: 'Split one month across products, and test the channel mix. Everything here is a proposal: it stays in this tab until you save a shared scenario.' },
     { page: 'actuals', at: [section('Results'), '.appmenu'], title: 'Results: what happened', text: 'Bring in actual spend and leads, close each month, then download reports.' },
-    { page: 'connectors', at: [section('Modelling'), '.appmenu'], title: 'Modelling: what the data says', text: 'Weekly data from your other systems, and a model that estimates what each channel adds.' },
+    { page: 'connectors', at: [section('Data'), '.appmenu'], title: 'Data: where the figures come from', text: 'Weekly totals from your other systems. Editors also load prepared files here.' },
     { page: 'overview', at: ['.appbot', '.appmenu'], title: 'The Companion keeps watch', text: 'It reviews the plans by itself. A number here means something needs a decision from you.' },
     { page: 'overview', at: '.apphelp', title: 'Help is always here', text: 'Open Help on any page for step-by-step guides. The ones for the page you are on come first.' },
   ] },
 
   { id: 'routine', group: 'Start here', title: 'How to use the planner each month', intro: 'The monthly routine: plan, decide, record, close and learn.', steps: [
-    { page: 'initiatives', at: ['#editor', '.toolbar'], title: 'Keep the plan up to date', text: 'Before the month starts, every active initiative needs dates, a budget and a target.', tip: 'Everything else builds on this. A missing target or budget here leaves a gap in every later step.' },
+    { page: 'initiatives', at: ['#editor', '.toolbar', '.fold'], title: 'Keep the plan up to date', text: 'Before the month starts, every active initiative needs dates, a budget and a target.', tip: 'Everything else builds on this. A missing target or budget here leaves a gap in every later step.' },
     { page: 'overview', at: '#v5-month', title: 'Decide what to fund', text: 'Model the month before you commit money. Clear the outstanding checks shown here first.', tip: 'Compare two or three options, not one. Change a single input each time, so you know what made the difference.' },
     { page: 'multi', at: ['#team', '.pfHero'], title: 'Agree on one scenario', text: 'Save the option you prefer as a shared scenario, so everyone discusses the same numbers.', tip: 'A scenario is a proposal. Once it is agreed, change the budget on the initiative yourself.', need: 'edit' },
     { page: 'calendar', at: '#next', title: 'Check what is due each week', text: 'Look at Up next once a week and deal with late content or reviews early.' },
@@ -96,17 +98,17 @@ const GUIDES = [
     { page: 'initiatives', at: '#hub [data-act="hubcopy"]', title: 'Link back', text: 'Copy the link to this initiative and paste it into the campaign description in Campaign Hub.' },
   ] },
   { id: 'whats-due', group: 'Plan', title: 'How to see what is due', intro: 'Spend, content and martech by period.', steps: [
-    { page: 'calendar', at: '.toolbar .seg', title: 'Choose week, month or quarter', text: 'This sets the size of each column in the table.' },
+    { page: 'calendar', at: ['.toolbar .seg', '.fold'], title: 'Choose week, month or quarter', text: 'This sets the size of each column in the table.' },
     { page: 'calendar', at: '#cal', title: 'Click a period', text: 'Each column shows the spend and work due. Click one to see its details below.' },
     { page: 'calendar', at: '#next', title: 'See what is coming up', text: 'Up next lists the work due soon, so you can catch late items early.' },
   ] },
-  { id: 'content-calendar', group: 'Plan', title: 'How to plan posts on the content calendar', intro: 'See what each brand posts, and move or change it.', steps: [
+  { id: 'content-calendar', group: 'Content', title: 'How to plan posts on the content calendar', intro: 'See what each brand posts, and move or change it.', steps: [
     { page: 'content', at: '#views', title: 'Choose month, week or list', text: 'Month shows the whole plan. List shows start dates, creatives and owners.' },
-    { page: 'content', at: '#filters', title: 'Narrow it down', text: 'Filter by brand, USP, channel or status.', tip: 'Choose Late or No creative yet once a week to see what needs work.' },
+    { page: 'content', at: ['#filters', '.fold'], title: 'Narrow it down', text: 'Filter by brand, USP, channel or status.', tip: 'Choose Late or No creative yet once a week to see what needs work.' },
     { page: 'content', at: '#cal', title: 'Open or move a post', text: 'Click a post to see or change it. Editors can drag it to another day, and its start date moves with it.' },
     { page: 'content', at: '#load', title: 'Load your workbook', text: 'Fill the calendar from Excel. You see what is new or changed before anything is saved.', tip: 'After loading, change posts here. Loading an older file again puts its values back.', need: 'edit' },
   ] },
-  { id: 'post-creative', group: 'Plan', title: 'How to add a creative and set up its placement', need: 'edit', intro: 'From a finished file to a tracked placement.', steps: [
+  { id: 'post-creative', group: 'Content', title: 'How to add a creative and set up its placement', need: 'edit', intro: 'From a finished file to a tracked placement.', steps: [
     { page: 'content', at: ['#cal .post', '#cal'], title: 'Open the post', text: 'Click the post, then Upload creative. Images, videos and PDFs up to 60 MB.', tip: 'Uploading again makes a new version, so results of the two stay apart.' },
     { page: 'creatives', at: ['#body .card::Creatives from the content calendar', '#body'], title: 'Set up the placement', text: 'Every uploaded creative is listed here. Press Set up for each channel it runs on.' },
     { page: 'creatives', at: '#body', title: 'Add the results', text: 'The creative, dates and message are filled in. Add the territory, placement, spend and delivery each week it runs.' },
@@ -119,7 +121,7 @@ const GUIDES = [
     { page: 'audience', at: '#load', title: 'Load newer figures', text: 'Load the insights workbook. You see what it holds before anything is saved, and sheets that are not in the file stay as they are.', need: 'edit' },
   ] },
   { id: 'budget-check', group: 'Plan', title: 'How to compare budget with spend', intro: 'See what is planned, spent and left.', steps: [
-    { page: 'budgets', at: '#yr', title: 'Choose the year', text: 'Switch between fiscal and calendar years with the box beside it.' },
+    { page: 'budgets', at: ['#yr', '.fold'], title: 'Choose the year', text: 'Switch between fiscal and calendar years with the box beside it.' },
     { page: 'budgets', at: '#budgets h3::Budget vs actuals', title: 'Budget against actuals', text: 'Click an initiative in this table to open its detail. Only months with actual spend are compared.', tip: 'Spend under budget is not always good news. Check whether the activity ran and whether the invoice has arrived.' },
     { page: 'budgets', at: '#budgets h3::Budget caps', title: 'Quarterly caps', text: 'The most each brand may spend per fiscal quarter.' },
   ] },
@@ -135,13 +137,13 @@ const GUIDES = [
     { page: 'partners', at: ['#p-name', '#partners summary::Add supplier or partner'], title: 'Fill in the details', text: 'Enter the name, type, what they do and the brand they work for.' },
     { page: 'partners', at: ['#partners [data-padd]', '#partners summary::Add supplier or partner'], act: true, filled: '#p-name', title: 'Add them', text: 'They appear in the list and can be chosen in initiatives.' },
   ] },
-  { id: 'content', group: 'Plan', title: 'How to add content to the library', need: 'edit', intro: 'Keep a record of each asset and where it is stored.', steps: [
+  { id: 'content', group: 'Content', title: 'How to add content to the library', need: 'edit', intro: 'Keep a record of each asset and where it is stored.', steps: [
     { page: 'library', at: '#lib-ninit', title: 'Choose the initiative first', text: 'New items are linked to the initiative chosen here.' },
     { page: 'library', at: ['#library .btnlike::Add files', '[data-act="libnew"]'], title: 'Add files, or an item without one', text: 'Add files to list them here, or use the button beside it for an asset that is still being made.' },
     { page: 'library', at: ['#library [data-li="url"]', '#library'], title: 'Paste the link', text: 'Add the SharePoint or Drive link so others can open the file, and set its status.' },
   ] },
 
-  { id: 'creative', group: 'Results', title: 'How to record a creative placement', need: 'edit', intro: 'Log where a creative ran and what it delivered.', steps: [
+  { id: 'creative', group: 'Content', title: 'How to record a creative placement', need: 'edit', intro: 'Log where a creative ran and what it delivered.', steps: [
     { page: 'creatives', at: '#body button::Add placement', open: true, done: '#recordForm', title: 'Add a placement', text: 'One record covers one creative, in one area, for one week.' },
     { page: 'creatives', at: '#recordForm [name="week"]', title: 'Fill in the required fields', text: 'Fields with * are required. The list at the top shows what is still missing.' },
     { page: 'creatives', at: '#recordForm [name="creative"]', title: 'Reuse the same creative ID', text: 'Use one ID for the same creative on every channel, so its results can be compared.', tip: 'Change the version, not the ID, when the message or format changes.' },
@@ -173,13 +175,19 @@ const GUIDES = [
     { page: 'tracking', at: ['#body button::Refresh results', '#body'], title: 'Refresh the results', text: 'The page then shows the gap between plan and actual. Save a backup if you want to keep it.' },
   ] },
 
-  { id: 'load-data', group: 'Modelling', title: 'How to load data from your other systems', need: 'edit', intro: 'Weekly totals from Freshsales, Zuper, Windsor.ai, Amplitude and respond.io.', steps: [
+  { id: 'load-files', group: 'Data', title: 'How to load prepared files', need: 'edit', intro: 'Calendars, insights, plan data and weekly reports, all in one place.', steps: [
+    { page: 'load', at: '.pick', title: 'Choose your files', text: 'Pick several at once, in any order. The planner works out what each one is and loads them in the right order.' },
+    { page: 'load', at: ['#files', '#drop'], title: 'Check what would change', text: 'Each file says what is new and what would be updated. Untick any you do not want. Nothing is saved yet.', tip: 'A file that was loaded before is not ticked. Loading it again puts its values back over later changes.' },
+    { page: 'load', at: ['#go', '#drop'], title: 'Load them', text: 'The ticked files are saved for the whole team. Only an admin can load plan data.' },
+    { page: 'load', at: '#past', title: 'See what is in already', text: 'Every loaded file is listed here, with who loaded it and when.' },
+  ] },
+  { id: 'load-data', group: 'Data', title: 'How to load data from your other systems', need: 'edit', intro: 'Weekly totals from Freshsales, Zuper, Windsor.ai, Amplitude and respond.io.', steps: [
     { page: 'connectors', at: '#body .weekPick', title: 'Choose the week', text: 'Pick the Monday of a week that has finished.' },
     { page: 'connectors', at: ['#body .card::Freshsales', '#body'], title: 'Check each source', text: 'Each card shows whether the source is connected and its latest totals. Only an admin can pull data.' },
     { page: 'connectors', at: ['#body .upload', '#body'], title: 'Or load a file', text: 'If a source is not connected yet, load a reports file here instead.' },
     { page: 'mix', at: '#body button::Add market result', title: 'Use it in the mix data', text: 'Verified weekly outcomes are kept here, ready for the model.' },
   ] },
-  { id: 'mix-model', group: 'Modelling', title: 'How to test a different channel mix', intro: 'Try the marketing mix model on made-up data.', steps: [
+  { id: 'mix-model', group: 'Decide what to fund', title: 'How to test a different channel mix', intro: 'Try the marketing mix model on made-up data.', steps: [
     { page: 'analysis', at: ['#body button::Try 120-week example', '#body button::Use shared records'], act: true, done: '#body [name="budget"]', title: 'Load the example', text: 'Real analysis needs at least 104 weeks of data, so start with this made-up example. Nothing is saved.' },
     { page: 'analysis', at: '#body [name="budget"]', title: 'Set a budget to test', text: 'Enter four weeks of spend, and the most any channel may change.' },
     { page: 'analysis', at: '#body button::Optimise all channels', act: true, title: 'Find a better split', text: 'The model compares the current split with its suggestion.' },

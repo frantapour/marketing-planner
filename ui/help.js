@@ -202,7 +202,7 @@
 
   // ---- first visit ----
   let hello;
-  if (!run && !get(localStorage, SEEN)) {
+  if (!run && !get(localStorage, SEEN) && pageNow() === 'overview') {
     const away = () => { put(localStorage, SEEN, true); hello.remove(); };
     hello = el('section', 'helpcard helphello'); hello.setAttribute('aria-label', 'Welcome');
     const nav = el('div', 'helpnav');

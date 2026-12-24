@@ -34,6 +34,7 @@ const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
 const CONTENT_PAGE = path.join(__dirname, 'public', 'content.html');
 const AUDIENCE_PAGE = path.join(__dirname, 'public', 'audience.html');
+const LOAD_PAGE = path.join(__dirname, 'public', 'load.html');
 const COMPANION_PAGE = path.join(__dirname, 'public', 'companion.html');
 const XLSX_READ = fs.readFileSync(path.join(__dirname, 'ui', 'xlsx.js'), 'utf8');
 const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
@@ -230,6 +231,15 @@ function audit(e) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSy
 function readAudit() {
   if (!fs.existsSync(AUDIT_FILE)) return [];
   return fs.readFileSync(AUDIT_FILE, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+// Files loaded so far, newest first. Workbooks loaded before they were logged by name are taken from the history.
+const loadedFile = (me, name, result) => audit({ by: me, action: 'load file', target: String(name || 'file').replace(/[\x00-\x1f<>]/g, '').slice(0, 160), result });
+function loads() {
+  const out = readAudit().filter(e => e.action === 'import' || e.action === 'load file').map(e => ({ at: e.at, by: e.by, name: e.target, result: e.result }));
+  const named = new Set(out.map(e => e.at.slice(0, 16))), groups = new Map();
+  for (const e of readHistory()) if (e.note === 'loaded from a workbook' && !named.has(e.at.slice(0, 16))) { const k = e.at.slice(0, 16) + e.by, g = groups.get(k) || { at: e.at, by: e.by, posts: 0 }; if (e.path.startsWith('posts/')) g.posts++; else if (e.path === audience.DOC) g.insights = true; groups.set(k, g); }
+  for (const g of groups.values()) out.push({ at: g.at, by: g.by, name: g.insights ? 'Audience insights workbook' : 'Content calendar workbook', result: g.insights ? 'insights loaded' : g.posts + ' posts loaded' });
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 200).map(e => ({ ...e, by: users[e.by]?.name || e.by }));
 }
 const reasonOf = d => String((d && d.reason) || '').trim().replace(/\s+/g, ' ').slice(0, 300);
 if (!fs.existsSync(HIST_FILE)) {
@@ -524,7 +534,7 @@ const server = http.createServer(async (req, res) => {
       return html(res, 200, pages.login('', ''));
     }
     const role = users[me].role;
-    const framed = (file, active) => html(res, 200, shell.fill(fs.readFileSync(file, 'utf8').replace('/*XLSX_READ*/', () => XLSX_READ), active, { name: users[me].name || me, role }, STAGE_LABEL));
+    const framed = (file, active) => html(res, 200, shell.fill(fs.readFileSync(file, 'utf8').replace('/*XLSX_READ*/', () => XLSX_READ).replace('/*INSIGHT_SHEETS*/[]', () => JSON.stringify(audience.SHEETS)), active, { name: users[me].name || me, role }, STAGE_LABEL));
 
     if (p === '/' || p === '/index.html') {
       const page=fs.readFileSync(PAGE_FILE,'utf8').replace('/*V5_HOME*/',()=>fs.readFileSync(path.join(__dirname,'v5-home.js'),'utf8')).replace('/*XLSX_READ*/',()=>XLSX_READ);
@@ -533,11 +543,18 @@ const server = http.createServer(async (req, res) => {
     if (p === '/people') return framed(ADMIN_FILE, 'people');
     if (p === '/api/me') return json(res, 200, { email: me, name: users[me].name || '', role });
     if (p === '/api/v5') return await scenarioApi(req,res,me,role,url);
-    if (p === '/api/measurement') return measurementApi(req, res, role);
+    if (p === '/api/measurement') return measurementApi(req, res, role, (name, n) => loadedFile(me, name, n + ' weekly reports loaded'));
     if (p === '/portfolio') return html(res, 200, require('./portfolio/page')(false, stage5, sha(me).slice(0,16), { name: users[me].name || me, role }, url.searchParams.get('view') || 'multi'));
     if (p === '/media') return framed(MEDIA_PAGE, 'media');
     if (p === '/content') return framed(CONTENT_PAGE, 'content');
     if (p === '/audience') return framed(AUDIENCE_PAGE, 'audience');
+
+    // --- load files: one place for every prepared file; each kind still goes through its own loader ---
+    if (p === '/load' || p === '/api/loads') {
+      const may = ['admin', 'editor'].includes(role);
+      if (p === '/load') return may ? framed(LOAD_PAGE, 'load') : redirect(res, '/');
+      return may ? json(res, 200, { role, loads: loads() }) : json(res, 403, { error: 'Only editors and admins can load files.' });
+    }
 
     // --- companion: what it found, what it learned, and disagreements to settle ---
     if (p === '/companion') return framed(COMPANION_PAGE, 'companion');
@@ -559,8 +576,9 @@ const server = http.createServer(async (req, res) => {
       const d = await body(req) || {};
       let plan;
       try { plan = audience.planLoad(store.docs, audience.fromWorkbook(d.sheets)); } catch (e) { return json(res, 400, { error: e.message }); }
-      if (d.apply) put(audience.DOC, plan.data, me, 'loaded from a workbook');
-      return json(res, 200, { found: plan.found, kept: plan.kept, applied: !!d.apply });
+      const same = JSON.stringify({ ...store.docs[audience.DOC]?.data, at: 0 }) === JSON.stringify({ ...plan.data, at: 0 });
+      if (d.apply) { put(audience.DOC, plan.data, me, 'loaded from a workbook'); loadedFile(me, d.name, 'insights loaded'); }
+      return json(res, 200, { found: plan.found, kept: plan.kept, same, applied: !!d.apply });
     }
 
     // --- content calendar: load a workbook, and the creative of a post ---
@@ -577,6 +595,7 @@ const server = http.createServer(async (req, res) => {
         if (d.apply) {
           for (const r of plan.rows) put(r.path, r.after, me, 'loaded from a workbook');
           put(content.GUIDE, plan.guide, me, 'loaded from a workbook');
+          loadedFile(me, d.name, plan.counts.new + ' new, ' + plan.counts.changed + ' changed posts');
         }
         return json(res, 200, { counts: plan.counts, applied: !!d.apply });
       }

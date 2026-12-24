@@ -11,6 +11,7 @@
     if (!r.ok) throw Error(r.status === 401 ? 'You are signed out. Reload to sign in.' : 'The Companion cannot be reached right now.');
     data = await r.json();
     badge.hidden = !data.needsYou; badge.textContent = data.needsYou;
+    window.companionBrief = data; dispatchEvent(new Event('companion-brief')); // Overview lists the first few
     btn.setAttribute('aria-label', data.needsYou ? 'Companion, ' + data.needsYou + ' waiting for you' : 'Companion');
   }
   function fill(body) {

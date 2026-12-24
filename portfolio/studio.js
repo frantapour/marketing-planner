@@ -974,7 +974,7 @@ const Studio = (() => {
         )
           return;
         current = 0;
-        request({ action: "load", reports });
+        request({ action: "load", reports, name: file.name });
       } catch (e) {
         $("studioError").textContent = e.message;
       }
