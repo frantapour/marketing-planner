@@ -44,6 +44,7 @@ const GUIDES = [
   { id: 'companion', group: 'Start here', title: 'How to work with the Companion', intro: 'It looks for errors, gaps and improvements, and helps people agree.', steps: [
     { page: 'companion', at: '#tabs', title: 'Start with Needs you', text: 'Only decisions a person has to make are listed there. To check holds errors and gaps, and Ideas holds improvements.', tip: 'If Needs you is empty, nothing is waiting for you.' },
     { page: 'companion', at: ['#view .found', '#view'], title: 'Open it or set it aside', text: 'Open takes you to the plan it is about. A finding disappears by itself once the plan is put right.', tip: 'When you set something aside, say why. That is how the Companion learns what matters here.' },
+    { page: 'companion', at: ['#tabs [data-t="growth"]', '#tabs'], title: 'Check before you spend more', text: 'Ready to grow shows whether traffic, conversion or economics holds an initiative back, and asks four questions before its budget goes up.', tip: 'Enter the most you can pay for a sale. The Companion then warns you when a sale costs more than that.' },
     { page: 'companion', at: ['#tabs [data-t="align"]', '#tabs'], title: 'Settle a disagreement', text: 'When two people keep changing the same figure, both views are put side by side with what each would mean. You can raise one yourself too.', tip: 'Say what matters to you, not only the figure you want. The reasons usually show the way out.' },
     { page: 'companion', at: ['#tabs [data-t="learned"]', '#tabs'], title: 'See what it has learned', text: 'Every lesson says what it is based on, and can be forgotten.' },
   ] },
@@ -191,6 +192,7 @@ const GUIDES = [
 // Words the planner uses that are easy to misread. Shown and searched in the Help panel.
 const TERMS = [
   ['Companion', 'Reviews the plans by itself, points out errors, gaps and improvements, and helps people agree. It never changes a plan.'],
+  ['Weakest corner', 'Traffic is what a lead costs, conversion is how many leads buy, economics is what a sale earns against what it costs. The corner furthest below plan is the one to fix first.'],
   ['SQL', 'Sales qualified lead: someone whose credit score is high enough to be offered a plan.'],
   ['Initiative', 'A launch or an always-on programme, with its own budget, target and dates.'],
   ['Budget option', 'A version of the budget, such as Base or Stretch. Totals use the option chosen on each initiative.'],

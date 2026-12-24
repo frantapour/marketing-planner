@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { create } = require('./companion');
-const { review, today } = require('./companion-review');
+const { review, growthList, today } = require('./companion-review');
 const { seed } = require('./v5');
 
 const NOW = Date.parse('2027-06-16T08:00:00Z'), HOUR = 36e5, DAY = 24 * HOUR;
@@ -149,4 +149,53 @@ test('a damaged memory file is kept aside and the review goes on', () => {
   const p = planner({ [W]: plan({ budget: 5 }) }); p.see(); fs.writeFileSync(p.file, '{"cases":');
   const was = console.error; console.error = () => {}; try { p.start(); } finally { console.error = was; }
   assert.ok(p.see().items.length); assert.ok(fs.existsSync(p.file + '.bad'));
+});
+
+// ---------- ready to grow ----------
+const fun = { fstages: [{ id: 'lead', n: 'Lead' }, { id: 'sig', n: 'Signed', r: 10, sale: true }] }; // 200 leads for 20 sales a month, R500 a lead
+const led = (s, n, q, k = 5, r) => Object.fromEntries(Array.from({ length: k }, (_, i) => ['2027-0' + (i + 1), { s, q, ...(r ? { r } : {}), src: { Meta: { n } } }]));
+const rise = (to = 150000) => ({ ...plan().spendShape, '2027-07': to });
+const corner = (over, said) => growthList({ docs: { [W]: { data: plan({ ...fun, ...over }) } }, now: NOW, said: { w: said } })[0];
+test('names the weakest corner with the number that proves it', () => {
+  const at = (act, said) => corner({ act }, said).weak?.key;
+  assert.equal(at(led(100000, 200, 20)), undefined, 'on plan');
+  assert.equal(at(led(100000, 100, 10)), 'traffic', 'half the leads, same rate');
+  assert.equal(at(led(100000, 200, 10)), 'conversion', 'all the leads, half the rate');
+  assert.equal(at(led(100000, 200, 20, 5, 20 * 60000)), 'economics', 'R60 000 income a sale, not R90 000');
+  assert.equal(at(led(100000, 200, 20), { limit: { v: 4000 } }), 'economics');
+  assert.equal(at(acts(100000, 10)), 'win', 'no leads loaded, so the two are not told apart');
+  assert.equal(at(led(100000, 200, 2)), undefined, 'six sales prove nothing');
+  const g = corner({ act: led(100000, 200, 10, 5, 10 * 90000) }); // the three shares multiply to income for each rand against plan
+  assert.ok(Math.abs(g.corners.reduce((p, c) => p * c.share, 1) - 0.5) < 1e-9);
+  assert.match(g.weak.why, /5.0% of leads buy, against 10% planned.*about 30 more sales/);
+});
+test('asks the four questions only when a budget is about to go up', () => {
+  const rules = over => ids(look({ [W]: plan({ ...fun, act: led(100000, 200, 20), ...over }) }));
+  assert.deepEqual(rules({}), []);
+  assert.ok(rules({ spendShape: rise() }).includes('scale')); assert.ok(!rules({ spendShape: rise(110000) }).includes('scale'));
+  assert.ok(!rules({ spendShape: { ...plan().spendShape, '2027-10': 150000 } }).includes('scale'), 'too far away to ask');
+  assert.ok(!rules({ act: led(130000, 200, 16), spendShape: rise() }).includes('cost'), 'one question about money at a time');
+});
+test('results answer what they can, and win over an opinion', () => {
+  const state = (act, said) => Object.fromEntries(corner({ act }, said).checks.map(c => [c.key, c.state]));
+  assert.deepEqual(state(led(100000, 200, 20), { limit: { v: 6000 } }), { economics: 'yes', conversion: 'yes', traffic: 'open', operations: 'open' });
+  const act = led(100000, 200, 20), yes = { yes: true, by: 'ann@x.co', at: '2027-06-01T08:00:00Z' }; act['2027-03'] = { s: 200000, q: 60, src: { Meta: { n: 250 } } };
+  const s = state(act, { answers: { conversion: yes, traffic: yes, operations: yes } });
+  assert.equal(s.conversion, 'no', 'one good month is not a steady rate'); assert.equal(s.traffic, 'no', 'a lead cost more when more was spent'); assert.equal(s.operations, 'yes');
+  assert.equal(state(act, { answers: { operations: { ...yes, at: '2027-03-01T08:00:00Z' } } }).operations, 'open', 'an old answer is asked again');
+});
+test('the checklist is answered, or passed with a reason, and the limit is watched', () => {
+  const p = planner({ [W]: plan({ ...fun, act: led(100000, 200, 20), spendShape: rise() }) }), asks = () => p.see().items.some(f => f.rule === 'scale'), id = 'w';
+  assert.ok(asks()); assert.match(p.see().items[0].href, /tab=growth&init=w$/);
+  assert.equal(p.do('vic@x.co', 'limit', { id, value: 6000 }).code, 403);
+  for (const [a, d] of [['limit', { value: 'lots' }], ['answer', { check: 'economics', yes: true }], ['answer', { check: 'traffic', yes: 'yes' }], ['go', { reason: 'ok' }]]) assert.equal(p.do('ann@x.co', a, { id, ...d }).code, 400, a);
+  assert.equal(p.do('ann@x.co', 'limit', { id: 'constructor', value: 1 }).code, 404);
+  p.do('ann@x.co', 'limit', { id, value: 6000 }); p.do('ann@x.co', 'answer', { id, check: 'traffic', yes: true }); assert.ok(asks());
+  p.do('ben@x.co', 'answer', { id, check: 'operations', yes: true }); assert.ok(!asks()); assert.ok(p.see().growth[0].ready);
+  p.start(); assert.ok(!asks(), 'it remembers'); assert.equal(p.see().growth[0].checks[3].by, 'Ben');
+  p.do('ben@x.co', 'answer', { id, check: 'operations', yes: false }); assert.ok(asks());
+  assert.equal(p.do('ann@x.co', 'go', { id, reason: 'New team starts in July' }), null); assert.ok(!asks()); assert.equal(p.audits.at(-1).reason, 'New team starts in July');
+  p.edit(W, { spendShape: rise(200000) }, 'ben@x.co'); assert.ok(asks(), 'a bigger rise is a new question');
+  p.edit(W, { spendShape: plan().spendShape, act: led(130000, 200, 20) }, 'ben@x.co');
+  assert.equal(p.see().items.find(f => f.rule === 'limit').kind, 'decide');
 });

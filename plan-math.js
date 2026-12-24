@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 const parts = [...page.matchAll(/\/\*PLAN_MATH[^\n]*\*\/\n([\s\S]*?)\n\/\*END_PLAN_MATH\*\//g)].map(m => m[1]);
-const WANT = ['st', 'planFor', 'planChecks', 'checks', 'capOver', 'gatesOf', 'gateReady', 'lostMap'];
+const WANT = ['st', 'planFor', 'planChecks', 'checks', 'capOver', 'gatesOf', 'gateReady', 'lostMap', 'funnel'];
 const build = new Function('Date', 'localStorage', 'location', parts.join('\n') + '\nreturn {' + WANT.join(',') + '}');
 
 // The plan as the page would see it at a moment: every initiative, the caps and the source of sales profiles.

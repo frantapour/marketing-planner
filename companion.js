@@ -3,7 +3,8 @@
 // and helps people agree when they pull a plan in different directions. It never changes a plan.
 // What it looks for is in companion-review.js. Its memory is companion.json on the volume.
 const fs = require('node:fs');
-const { review, facts, fields, labelOf, show, RULES, LIMITS, CLOSE_DAY, has, hash, addDays, daysTo } = require('./companion-review');
+const { review, growthList, facts, fields, labelOf, show, RULES, LIMITS, CLOSE_DAY, has, hash, addDays, daysTo } = require('./companion-review');
+const { CHECKS } = require('./companion-growth');
 
 const DAY = 864e5, LOOK_BACK = 14 * DAY, HOUR = 36e5, SLIP_MS = 10 * 60e3;
 const WRITERS = ['admin', 'editor', 'finance'];
@@ -110,7 +111,7 @@ function clashes(h, docs, now) {
 // ---------- the service ----------
 function create({ file, history, store, users, audit, now = () => Date.now() }) {
   const read = reader(history);
-  const blank = { feedback: [], aside: {}, later: {}, first: {}, done: [], cases: [], reset: {}, seen: {} };
+  const blank = { feedback: [], aside: {}, later: {}, first: {}, done: [], cases: [], reset: {}, seen: {}, growth: {} };
   let s; try { s = { ...blank, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') { console.error('Companion memory could not be read, starting again:', e.message); try { fs.copyFileSync(file, file + '.bad'); } catch { /* nothing to keep */ } } s = { ...blank }; }
   let last = null, timer = null;
   const save = () => { fs.writeFileSync(file + '.tmp', JSON.stringify(s)); fs.renameSync(file + '.tmp', file); };
@@ -149,7 +150,7 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     }
     for (const c of s.cases) if (c.status === 'agreed' && c.path && !c.matched) { const d = docs[c.path]?.data; if (d && String(fields(c.path, d)[c.field]) === String(c.agreed.value)) c.matched = true; }
     const learned = learn({ docs, h, feedback: s.feedback, reset: s.reset });
-    const list = review({ docs, now: t, learned, cases: s.cases }).filter(f => !learned.quiet.includes(f.rule));
+    const list = review({ docs, now: t, learned, cases: s.cases, said: s.growth }).filter(f => !learned.quiet.includes(f.rule));
     for (const x of slips) {
       const post = x.path.startsWith('posts/'), cap = x.path === 'settings/caps', d = docs[x.path].data;
       list.push({ id: 'overwritten:' + hash(x.path + x.field), rule: 'overwritten', kind: 'error', mark: String(x.at), path: x.path, page: post ? 'content' : cap ? 'budgets' : 'initiatives', href: post ? '/content?post=' + x.path.slice(6) : cap ? '/?tab=budgets' : '/?tab=initiatives', ...(post || cap ? {} : { sel: x.path.slice(12) }), raise: { path: x.path, field: x.field, people: [x.a.by, x.b.by] },
@@ -165,7 +166,7 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     s.done = s.done.slice(-100);
     // Set aside until it is about something else, or has grown by half.
     for (const f of list) { const a = s.aside[f.id]; if (a && (f.size != null && a.size != null ? f.size > a.size * 1.5 : a.mark !== f.mark)) delete s.aside[f.id]; }
-    last = { at: iso(), rev: store().rev, list, learned, h };
+    last = { at: iso(), rev: store().rev, list, learned, h, growth: growthList({ docs, now: t, learned, said: s.growth }) };
     save();
     return last;
   }
@@ -175,7 +176,7 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
 
   const RANK = { decide: 0, error: 1, gap: 2, improve: 3 };
   function view(me, role) {
-    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], learned: [], done: [], needsYou: 0 };
+    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], growth: [], learned: [], done: [], needsYou: 0 };
     const t = iso(), mine = f => f.path && (r.h.hands.get(f.path + '|' + me) || 0) > now() - 90 * DAY, worth = {};
     for (const d of s.done) worth[d.rule] = (worth[d.rule] || 0) + 1; // checks people act on come first
     const items = [], aside = [];
@@ -192,7 +193,9 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
       return { id: c.id, label: c.label, path: c.path, field: c.field, status: c.status, at: c.at, asked: !!c.asked, agreed: c.agreed && { ...c.agreed, text: show(c.field, c.agreed.value), by: who(c.agreed.by) }, in: need.includes(me), waiting, judge, stuck, who: who(need),
         value: c.path && docs[c.path]?.data ? fields(c.path, docs[c.path].data)[c.field] : undefined, now: c.path && docs[c.path]?.data ? show(c.field, fields(c.path, docs[c.path].data)[c.field]) : '', views: Object.entries(c.positions).map(([e, p]) => ({ name: name(e), me: e === me, need: need.includes(e), value: p.value, text: show(c.field, p.value), reason: p.reason, guess: !!p.guess, at: p.at })), ...(c.status === 'open' ? { facts: facts(c, docs, now(), s.cases.filter(o => o.status === 'open' && o.path === c.path).map(o => o.field)) } : {}), log: c.log.map(l => ({ at: l.at, text: l.text })) };
     }).sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.waiting - a.waiting || b.at.localeCompare(a.at));
-    return { at: r.at, items, aside, cases, done: s.done.slice(-10).reverse(), learned: r.learned.notes, needsYou: items.filter(f => f.kind === 'decide').length + cases.filter(c => c.waiting || c.judge).length };
+    const signed = o => o && { ...o, by: name(o.by) };
+    const growth = r.growth.map(g => ({ ...g, limit: signed(g.limit), go: signed(g.go), checks: g.checks.map(c => c.by ? signed(c) : c) }));
+    return { at: r.at, items, aside, cases, growth, done: s.done.slice(-10).reverse(), learned: r.learned.notes, needsYou: items.filter(f => f.kind === 'decide').length + cases.filter(c => c.waiting || c.judge).length };
   }
   const brief = (me, role) => { const v = view(me, role); return { at: v.at, needsYou: v.needsYou, open: v.items.length, items: v.items.slice(0, 40), cases: v.cases.filter(c => c.waiting || c.judge).map(c => ({ id: c.id, label: c.label, who: c.who, judge: c.judge })) }; };
 
@@ -250,6 +253,21 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
       const value = text(d.value, 160), reason = text(d.reason, 500), bad = checkValue(c.field, value); if (bad) return err(400, bad);
       if (reason.length < 5) return err(400, 'Give a reason (5+ characters), so everyone can follow it.');
       settle(c, { who: me, value, reason }); audit({ by: me, action: 'disagreement settled', target: c.label, result: show(c.field, value), reason });
+    } else if (['limit', 'answer', 'go'].includes(what)) {
+      const g = last?.growth.find(x => x.id === d.id); if (!g) return err(404, 'This initiative is not running any more.');
+      const mine = Object.hasOwn(s.growth, g.id) ? s.growth[g.id] : {}, stamp = { by: me, at: iso() };
+      if (what === 'limit') {
+        const v = Number(d.value); if (!Number.isFinite(v) || v <= 0 || v > 1e9) return err(400, 'Use an amount above 0, without spaces.');
+        s.growth[g.id] = { ...mine, limit: { v, ...stamp } }; audit({ by: me, action: 'cost per sale limit set', target: g.name, result: show('budget', v) });
+      } else if (what === 'answer') {
+        if (!CHECKS.includes(d.check) || typeof d.yes !== 'boolean') return err(400, 'Answer yes or no.');
+        s.growth[g.id] = { ...mine, answers: { ...mine.answers, [d.check]: { yes: d.yes, ...stamp } } };
+      } else {
+        const reason = text(d.reason, 500);
+        if (!g.step) return err(404, 'No budget increase is planned any more.');
+        if (reason.length < 5) return err(400, 'Give a reason (5+ characters), so everyone can follow it.');
+        s.growth[g.id] = { ...mine, go: { month: g.step.month, to: g.step.to, reason, ...stamp } }; audit({ by: me, action: 'budget increase approved with checks open', target: g.name, result: show('budget', g.step.to) + ' in ' + g.step.month, reason });
+      }
     } else return err(400, 'Unknown action.');
     save(); last = null; // the next look takes it into account
     return null;

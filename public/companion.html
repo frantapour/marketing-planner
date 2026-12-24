@@ -19,6 +19,7 @@
 .empty{text-align:center;padding:44px 16px}.empty p{margin:8px auto 0;color:var(--soft)}
 .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
 .one{display:grid;gap:6px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:8px}.one b{font:600 20px/1.25 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}.one button{justify-self:start;margin-top:4px}
+.one.low{border:2px solid var(--hot);padding:11px}.asks{list-style:none;margin:0;padding:0}.asks li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}.asks li>div:first-child{flex:1 1 340px}.asks form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.asks form label{flex:0 1 180px}.asks .acts{margin:0}.case h3{margin:8px 0 0;font-size:15px}
 .way{padding:10px 12px;border-radius:6px;background:var(--tint)}
 form{display:grid;gap:12px}form label{display:grid;gap:4px}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-size:13px;font-weight:500;color:var(--soft);padding:0;margin-bottom:4px}.who{display:flex;flex-wrap:wrap;gap:8px 18px}.who label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:400;color:var(--ink)}
@@ -38,7 +39,7 @@ details ul{margin:8px 0 0;padding-left:18px;font-size:14px}details li{margin-top
 <script>
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const TABS=[['you','Needs you'],['check','To check'],['ideas','Ideas'],['align','Alignment'],['learned','What it has learned']];
+const TABS=[['you','Needs you'],['check','To check'],['ideas','Ideas'],['growth','Ready to grow'],['align','Alignment'],['learned','What it has learned']];
 const KIND={decide:['Decision','warn'],error:['Error','warn'],gap:['Gap',''],improve:['Idea','']};
 const WHY=[['known','We know, and it is fine'],['wrong','Not a problem here'],['small','Too small to matter']];
 const st={d:null,tab:'you',all:{},form:null,draft:{}};
@@ -50,7 +51,7 @@ async function api(o){const r=await fetch('/api/companion',{cache:'no-store',...
 async function act(data,done){try{await api({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});await load();msg(done||'','ok');dispatchEvent(new Event('companion'));return true}catch(e){msg(e.message,'bad');return false}}
 async function load(){st.d=await api();render()}
 
-const count={you:()=>st.d.needsYou,check:()=>by('error','gap').length,ideas:()=>by('improve').length,align:()=>st.d.cases.filter(c=>c.status==='open').length,learned:()=>0};
+const count={you:()=>st.d.needsYou,check:()=>by('error','gap').length,ideas:()=>by('improve').length,growth:()=>st.d.growth.filter(g=>g.step&&!g.ready&&!g.go).length,align:()=>st.d.cases.filter(c=>c.status==='open').length,learned:()=>0};
 const by=(...k)=>st.d.items.filter(f=>k.includes(f.kind));
 const empty=(h,p)=>'<div class="card empty"><h2>'+h+'</h2><p>'+p+'</p></div>';
 function found(f){const[l,c]=KIND[f.kind];
@@ -58,6 +59,22 @@ function found(f){const[l,c]=KIND[f.kind];
  (f.raise&&can()?'<button type="button" data-raise="'+esc(f.id)+'">Raise it</button>':'')+'<button type="button" data-later="'+esc(f.id)+'">Hide for a week</button>'+
  (can()&&f.kind!=='decide'?'<select data-aside="'+esc(f.id)+'" aria-label="Set aside: '+esc(f.title)+'"><option value="">Set aside because…</option>'+WHY.filter(w=>w[0]!=='small'||f.canSmall).map(w=>'<option value="'+w[0]+'">'+w[1]+'</option>').join('')+'</select>':'')+'<span class="soft small">Since '+dateOf(f.since)+'</span></div></section>'}
 function some(k,list){const n=st.all[k]?list.length:8;return list.slice(0,n).map(found).join('')+(list.length>n?'<div><button type="button" data-all="'+k+'">Show '+(list.length-n)+' more</button></div>':'')}
+
+// ---------- ready to grow ----------
+const RND=n=>'R'+Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g,'\u00a0'),MONTH=k=>new Date(k+'-15').toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
+const STATE={yes:['Yes','ok'],no:['No','warn'],open:['To answer','']};
+function growCard(g){const dr=st.draft['g:'+g.id]||{},open=g.step&&!g.ready&&!g.go,tag=open?'<span class="tag warn">Increase planned</span>':g.ready?'<span class="tag ok">Ready to grow</span>':g.go?'<span class="tag ok">Go-ahead given</span>':'';
+ let h='<section class="card case" id="g-'+esc(g.id)+'" tabindex="-1" data-grow="'+esc(g.id)+'"><div class="head"><h2>'+esc(g.name)+'</h2>'+tag+'</div>'+
+ (g.step?'<p>Planned spend goes from about <b>'+RND(g.step.from)+'</b> a month to <b>'+RND(g.step.to)+'</b> in '+MONTH(g.step.month)+', '+Math.round(g.step.size*100)+'% more.</p>':'<p class="soft">No budget increase is planned for the next two months.</p>');
+ h+='<h3>The three corners'+(g.period?', '+esc(g.period):'')+'</h3>'+(g.corners.length?'<div class="views">'+g.corners.map(c=>'<div class="one'+(g.weak?.key===c.key?' low':'')+'"><span class="small soft">'+esc(c.name)+(g.weak?.key===c.key?' · weakest':'')+'</span><b>'+Math.round(c.share*100)+'% of plan</b><span class="small">'+esc(c.text)+'.</span></div>').join('')+'</div>'+
+  '<p class="way">'+(g.weak?'<b>'+esc(g.weak.title)+'.</b> '+esc(g.weak.todo):'No corner is clearly behind the plan.')+'</p>':'<p class="soft">'+(g.sales?'Too few sales, or no plan for these months, to compare.':'Enter sales on Actuals to see which corner is weakest.')+'</p>');
+ h+='<h3>Before we scale</h3><ul class="asks">'+g.checks.map(c=>'<li><div><b>'+esc(c.question)+'</b> <span class="tag '+STATE[c.state][1]+'">'+STATE[c.state][0]+'</span><br><span class="small soft">'+esc(c.text)+(c.by?' '+esc(c.by)+' said '+(c.state==='yes'?'yes':'no')+' on '+dateOf(c.at)+'.':'')+'</span></div>'+(!can()||!c.ask?'':c.ask==='limit'?'<form data-limit><label>Most you can pay (R)<input name="value" type="number" min="1" step="any" required value="'+esc(dr.value??g.limit?.v??'')+'"></label><button>Save</button></form>':
+  '<div class="acts">'+[[1,'Yes'],[0,'No']].map(([v,l])=>'<button type="button" data-say="'+c.key+'" data-yes="'+v+'" aria-pressed="'+(!!c.by&&(c.state==='yes')===!!v)+'" aria-label="'+l+': '+esc(c.question)+'">'+l+'</button>').join('')+'</div>')+'</li>').join('')+'</ul>';
+ if(g.go)h+='<p class="way">'+esc(g.go.by)+' gave the go-ahead on '+dateOf(g.go.at)+': '+esc(g.go.reason)+'</p>';
+ if(g.step&&(g.ready||g.go))h+='<p>Raise it in steps, and stop if a sale costs more than '+(g.limit?RND(g.limit.v):'you can pay')+'.</p>';
+ if(open&&can())h+='<details'+(dr.reason?' open':'')+'><summary>Go ahead without all four</summary><form data-go style="margin-top:10px"><label>Reason<textarea name="reason" required minlength="5" maxlength="500">'+esc(dr.reason||'')+'</textarea></label><div class="acts"><button>Go ahead</button></div></form></details>';
+ return h+'</section>'}
+function showGrow(){const id=new URLSearchParams(location.search).get('init'),el=id&&st.tab==='growth'&&$('g-'+id);if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true})}}
 
 // ---------- alignment ----------
 const kindOf=f=>f==='budget'||f==='target'||/^cap:/.test(f)?'number':/^(launch|end|date)$/.test(f)?'date':'text';
@@ -87,6 +104,7 @@ function render(){const d=st.d;$('raise').hidden=!can();
  if(st.tab==='check')h=some('check',by('error','gap'))||empty('No errors or gaps found','I look again after every change, and every hour.');
  if(st.tab==='ideas')h=some('ideas',by('improve'))||empty('No ideas yet','Improvements appear here once there are results to compare with the plans.');
  if(['check','ideas'].includes(st.tab)){const A=d.aside.filter(f=>(f.kind==='improve')===(st.tab==='ideas'));if(A.length)h+='<section class="card"><details><summary>Set aside ('+A.length+')</summary>'+A.map(f=>'<div class="lesson"><div>'+esc(f.title)+'<br><span class="soft small">'+esc(f.asideBy)+': '+esc(f.because)+'</span></div>'+(can()?'<button type="button" data-back="'+esc(f.id)+'">Bring back</button>':'')+'</div>').join('')+'</details></section>'}
+ if(st.tab==='growth')h=d.growth.map(growCard).join('')||empty('Nothing to compare yet','Once an initiative has actual spend, I show which corner holds it back and whether it is ready for more budget.');
  if(st.tab==='align')h=(st.form?raiseForm():'')+(d.cases.map(caseCard).join('')||(st.form?'':empty('Everyone is aligned','If two people keep changing the same figure or date, I will show both views here and help you agree.')));
  if(st.tab==='learned'){const on=d.learned.filter(n=>n.on),off=d.learned.filter(n=>!n.on);
   h='<section class="card"><h2>What I have learned</h2>'+(on.map(n=>'<div class="lesson"><div>'+esc(n.text)+'<br><span class="soft small">Based on '+esc(n.from)+'</span></div>'+(can()?'<button type="button" data-reset="'+esc(n.id)+'">Forget this</button>':'')+'</div>').join('')||'<p class="soft" style="margin-top:8px">Nothing yet. I learn from results, from finished work, and from what you set aside.</p>')+'</section>'+
@@ -96,24 +114,26 @@ function render(){const d=st.d;$('raise').hidden=!can();
 
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){st.tab=b.dataset.t;history.replaceState(null,'','/companion?tab='+st.tab);msg('');render();$('tabs').querySelector('[data-t="'+st.tab+'"]').focus()}};
 $('raise').onclick=()=>openForm({});
-$('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=b.closest('[data-case]')?.dataset.case;
+$('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=b.closest('[data-case]')?.dataset.case,g=b.closest('[data-grow]')?.dataset.grow;
  if(d.all){st.all[d.all]=true;render()}
  else if(d.later)act({action:'later',id:d.later},'Hidden for you until next week.');
  else if(d.back)act({action:'back',id:d.back},'It is back.');
  else if(d.reset)act({action:'reset',id:d.reset},'Forgotten.');
  else if('cancel' in d){st.form=null;render()}
+ else if(d.say){if(await act({action:'answer',id:g,check:d.say,yes:d.yes==='1'},'Saved. I will ask again in 60 days.'))$('g-'+g)?.querySelector('[data-say="'+d.say+'"][data-yes="'+d.yes+'"]')?.focus()}
  else if(d.raise){const f=st.d.items.find(x=>x.id===d.raise);openForm({...f.raise})}
  else if(d.agree){const k=st.d.cases.find(x=>x.id===c),v=d.agree==='now'?k:k.views[d.agree];b.disabled=true;if(await act({action:'view',id:c,value:String(v.value),reason:''},'Saved.'))delete st.draft[c]}
  else if('ask' in d)act({action:'ask',id:c},'An admin will see this under Needs you.')};
 $('view').onchange=e=>{const t=e.target;if(t.dataset.aside&&t.value)return act({action:'aside',id:t.dataset.aside,why:t.value},'Set aside. I will take that into account.');
  if(t.form?.id==='rf'){keep();if(t.name==='path'){st.form.field=st.d.topics.find(x=>x.path===t.value)?.fields[0]?.field;st.form.value=''}if(t.name==='field')st.form.value='';if(['path','field'].includes(t.name)){render();$('rf').elements[t.name].focus()}}};
-$('view').oninput=e=>{const f=e.target.form,c=f?.closest('[data-case]')?.dataset.case;if(c)st.draft[c]={value:f.elements.value.value,reason:f.elements.reason.value};else if(f?.id==='rf')keep()};
+$('view').oninput=e=>{const f=e.target.form,g=f?.closest('[data-grow]')?.dataset.grow;if(g){(st.draft['g:'+g]??={})[e.target.name]=e.target.value;return}const c=f?.closest('[data-case]')?.dataset.case;if(c)st.draft[c]={value:f.elements.value.value,reason:f.elements.reason.value};else if(f?.id==='rf')keep()};
 function keep(){const f=new FormData($('rf'));for(const k of['path','field','topic','value','reason'])if(f.has(k))st.form[k]=f.get(k);st.form.people=f.getAll('people')}
-$('view').onsubmit=async e=>{e.preventDefault();const f=e.target,c=f.closest('[data-case]')?.dataset.case,v=n=>f.elements[n].value,go=f.querySelector('.primary');go.disabled=true;
+$('view').onsubmit=async e=>{e.preventDefault();const f=e.target,g=f.closest('[data-grow]')?.dataset.grow;if(g){const k='limit' in f.dataset?'value':'reason';if(await act({action:k==='value'?'limit':'go',id:g,[k]:f.elements[k].value},'Saved.')){delete st.draft['g:'+g]?.[k];render()}return}
+ const c=f.closest('[data-case]')?.dataset.case,v=n=>f.elements[n].value,go=f.querySelector('.primary');go.disabled=true;
  if(f.id==='rf'){keep();const p=st.form;if(!p.people.length){msg('Choose who sees it differently.','bad');go.disabled=false;return}st.form=null;if(!await act({action:'raise',...p,field:p.path?p.field:'',topic:p.path?'':p.topic},'Raised. They will see it under Needs you.')){st.form=p;render()}}
  else if(await act({action:'settle' in f.dataset?'settle':'view',id:c,value:v('value'),reason:v('reason')},'Saved.'))delete st.draft[c],render();
  go.disabled=false};
-load().then(()=>{fetch('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"seen"}'}).catch(()=>{});
+load().then(()=>{showGrow();fetch('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"seen"}'}).catch(()=>{});
  // Look again every minute, unless someone is typing.
  setInterval(()=>{if(!document.hidden&&!st.form&&!document.activeElement?.closest('#view form'))load().catch(()=>{})},60000)}).catch(e=>{$('view').innerHTML='';msg(e.message,'bad')});
 </script>

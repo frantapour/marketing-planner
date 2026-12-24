@@ -13,34 +13,15 @@ const RULES = {
   setup: ['gap', 'Initiatives with missing setup'], funnel: ['gap', 'Missing funnel rates'], evidence: ['gap', 'Gates without evidence'], actuals: ['gap', 'Months without actual spend'],
   late: ['gap', 'Overdue work'], owner: ['gap', 'Work due soon with nobody on it'], poststart: ['gap', 'Posts that should have started'], postlive: ['gap', 'Posts past their date'], postcheck: ['gap', 'Posts with an open check'],
   checklist: ['gap', 'Content checks past their date'], asset: ['gap', 'Creatives still in production after their live month'], returned: ['gap', 'Month closes sent back'], agreed: ['gap', 'Agreements not yet in the plan'],
-  gate: ['decide', 'Gates waiting for a decision'], waiver: ['decide', 'Waivers that ran out'], cost: ['decide', 'Cost per sale above plan'], caps: ['decide', 'Spend over a cap'], close: ['decide', 'Month closes waiting for approval'], broken: ['decide', 'Agreements that were changed'],
-  spend: ['improve', 'Spend far from plan'], shape: ['improve', 'Spend that does not follow sales'], shift: ['improve', 'Money that could work harder elsewhere'], slip: ['improve', 'Work that usually finishes late'],
+  gate: ['decide', 'Gates waiting for a decision'], waiver: ['decide', 'Waivers that ran out'], scale: ['decide', 'Budgets about to go up'], limit: ['decide', 'Cost per sale past the most you can pay'], cost: ['decide', 'Cost per sale above plan'], caps: ['decide', 'Spend over a cap'], close: ['decide', 'Month closes waiting for approval'], broken: ['decide', 'Agreements that were changed'],
+  corner: ['improve', 'The weakest corner: traffic, conversion or economics'], spend: ['improve', 'Spend far from plan'], shape: ['improve', 'Spend that does not follow sales'], shift: ['improve', 'Money that could work harder elsewhere'], slip: ['improve', 'Work that usually finishes late'],
 };
 // Where each measured check starts to speak, before it has learned anything. Shares, except slip (days).
-const LIMITS = { cost: 0.15, spend: 0.15, shift: 0.3, slip: 3 };
+const LIMITS = { cost: 0.15, spend: 0.15, shift: 0.3, corner: 0.15, slip: 3 };
 const CLOSE_DAY = 10;
 
-const DAY = 864e5, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// The planner is used in South Africa, which is two hours ahead of UTC all year.
-const today = now => new Date(now + 2 * 36e5).toISOString().slice(0, 10);
-const isDate = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(Date.parse(s));
-const addDays = (s, n) => new Date(Date.parse(s) + n * DAY).toISOString().slice(0, 10);
-const daysTo = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
-const addMonths = (m, n) => { const [y, k] = m.split('-').map(Number); return new Date(Date.UTC(y, k - 1 + n, 1)).toISOString().slice(0, 7); };
-const day = s => +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
-const month = m => MON[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
-const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
-const rand = n => 'R' + num(n);
-const pct = n => Math.round(n * 100) + '%';
-const has = v => v != null && v !== '';
-const some = (list, n = 3) => list.slice(0, n).join(', ') + (list.length > n ? ' and ' + (list.length - n) + ' more' : '');
-const many = (n, one, more) => n + ' ' + (n === 1 ? one : more || one + 's');
-const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
-const groupBy = (list, f) => { const g = new Map(); for (const x of list) { const k = f(x); g.has(k) ? g.get(k).push(x) : g.set(k, [x]); } return g; };
-const sum = o => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0);
-// The same sentence with different amounts or months is the same finding.
-const bare = t => t.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '').replace(/[\d\s\u00a0.,%]+/g, ' ');
-const hash = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const { MON, today, isDate, addDays, daysTo, addMonths, day, month, num, rand, pct, has, some, many, and, groupBy, sum, bare, hash } = require('./companion-text');
+const { growth } = require('./companion-growth');
 
 // 'Wetility Q4 FY27' ends on 31 March 2027.
 const quarterEnd = label => { const q = /Q(\d) FY(\d\d)$/.exec(label); return q ? 20 + String(q[1] === '4' ? +q[2] : q[2] - 1).padStart(2, '0') + ['', '-06-30', '-09-30', '-12-31', '-03-31'][q[1]] : '9'; };
@@ -55,7 +36,8 @@ function results(x, pl) {
 }
 
 // learned: { limits: {rule: number}, closeDay, slip: {v, n} }. cases: agreements the plan should follow.
-function review({ docs, now = Date.now(), learned = {}, cases = [] }) {
+// said: what people answered on Ready to grow, by initiative.
+function review({ docs, now = Date.now(), learned = {}, cases = [], said = {} }) {
   const out = [], t = today(now), m0 = t.slice(0, 7);
   const limit = r => learned.limits?.[r] ?? LIMITS[r];
   const put = (rule, key, f) => out.push({ id: rule + ':' + key, rule, kind: RULES[rule][0], mark: '', ...f });
@@ -77,6 +59,14 @@ function review({ docs, now = Date.now(), learned = {}, cases = [] }) {
     const over = x.end < t, r = results(x, pl), near = !over && (x.launch <= addDays(t, 60) || ['Agreed', 'For review'].includes(x.status));
     const starts = x.launch > t ? 'starts on ' + day(x.launch) : 'is already running';
     if (r.q > 0) ran.push({ id, x, r, over });
+
+    // One question about money at a time: the coming increase, then the limit, then cost against plan.
+    const g = growth(x, pl, m, t, said[id], limit('corner')), here = { ...at(), sel: undefined, page: 'initiatives', href: '/companion?tab=growth&init=' + encodeURIComponent(id) };
+    const weak = g?.weak, asked = !!g?.step && !g.ready && !g.go;
+    if (asked) {
+      const no = g.checks.filter(c => c.state === 'no'), open = g.checks.filter(c => c.state === 'open');
+      put('scale', id, { ...here, mark: g.step.month, title: name + ' is planned to spend ' + pct(g.step.size) + ' more in ' + month(g.step.month) + '. Is it ready?', why: 'From about ' + rand(g.step.from) + ' a month to ' + rand(g.step.to) + '. ' + [no.length && 'Not in place: ' + and(no.map(c => c.name.toLowerCase())) + '.', open.length && 'Still to answer: ' + and(open.map(c => c.name.toLowerCase())) + '.', weak && weak.title + '.'].filter(Boolean).join(' '), todo: weak || no.length ? 'Suggestion: hold spend at the current level and fix ' + (weak?.fix || no[0].name.toLowerCase()) + ' first.' + (no.length ? '' : ' To go ahead, answer what is open.') : 'Answer what is open. If all four are in place, raise it in steps.' });
+    } else if (g?.past) put('limit', id, { ...here, size: g.cost / g.limit.v - 1, mark: 'limit', title: name + ' costs ' + rand(g.cost) + ' per sale, more than the ' + rand(g.limit.v) + ' you can pay', why: 'Over ' + g.period + ', from ' + num(g.sales) + ' sales.' + (weak ? ' ' + weak.title + ': ' + weak.why : ''), todo: 'Suggestion: do not add money. Fix ' + (weak?.fix || 'the cost of a sale') + ' first, or cut the spend.' });
 
     if (!over) {
       const missing = m.checks(x).filter(c => !c[1]);
@@ -112,13 +102,16 @@ function review({ docs, now = Date.now(), learned = {}, cases = [] }) {
     }
 
     // Cost per sale: past the limit, and further out than chance explains for this many sales (about 95% sure).
-    if (!over && r.cost && r.plan) {
+    let costly = false;
+    if (!over && !asked && !g?.past && r.cost && r.plan) {
       const size = r.cost / r.plan - 1;
       if (size > limit('cost') && size > 2 / Math.sqrt(r.q)) {
+        costly = true;
         const last = +x.act[r.months.at(-1)].s / (+x.act[r.months.at(-1)].q || NaN), better = last < r.cost * 0.9;
-        put('cost', id, { ...at('plan|'), size, mark: 'cost', title: name + ' costs ' + rand(r.cost) + ' per sale, not the ' + rand(r.plan) + ' planned', why: 'From ' + many(r.months.length, 'month') + ' with both spend and sales (' + num(r.q) + ' sales). ' + (better ? 'The latest month was better, at ' + rand(last) + '.' : 'The latest month did not improve on it.'), todo: better ? 'Suggestion: keep going and look again after next month. Otherwise change the plan or cut the spend.' : 'Suggestion: do not add money yet. Fix the weakest step, lower the target, or cut the spend.' });
+        put('cost', id, { ...at('plan|'), size, mark: 'cost', title: name + ' costs ' + rand(r.cost) + ' per sale, not the ' + rand(r.plan) + ' planned', why: 'From ' + many(r.months.length, 'month') + ' with both spend and sales (' + num(r.q) + ' sales). ' + (better ? 'The latest month was better, at ' + rand(last) + '.' : 'The latest month did not improve on it.') + (weak ? ' ' + weak.title + ': ' + weak.text + '.' : ''), todo: better ? 'Suggestion: keep going and look again after next month. Otherwise change the plan or cut the spend.' : 'Suggestion: do not add money yet. Fix ' + (weak?.fix || 'the weakest step') + ', lower the target, or cut the spend.' });
       }
     }
+    if (weak && !asked && !g.past && !costly) put('corner', id, { ...here, size: weak.size, mark: weak.key, title: name + ': ' + weak.title.replace(/^./, c => c.toLowerCase()), why: weak.why, todo: weak.todo });
     const lastSpend = Object.keys(x.act || {}).filter(k => has(x.act[k]?.s) && k < m0 && pl.spend[k] > 0).sort().at(-1);
     if (lastSpend && !over && lastSpend >= addMonths(m0, -3)) {
       const p = pl.spend[lastSpend], a = +x.act[lastSpend].s, size = Math.abs(a / p - 1);
@@ -233,4 +226,14 @@ function facts(c, docs, now = Date.now(), open = []) {
   return out;
 }
 
-module.exports = { review, facts, fields, labelOf, show, results, RULES, LIMITS, CLOSE_DAY, planMath, has, hash, today, addDays, daysTo, day };
+// The cards on Ready to grow: every running initiative that has spent something.
+function growthList({ docs, now = Date.now(), learned = {}, said = {} }) {
+  const m = planMath(docs, now), t = today(now), out = [];
+  for (const [id, x] of m.st.inits) {
+    if (x.hidden || !isDate(x.launch) || !isDate(x.end) || x.end < x.launch) continue;
+    try { const g = growth(x, m.planFor(x), m, t, said[id], learned.limits?.corner ?? LIMITS.corner); if (g) out.push({ id, name: x.name, ...g }); } catch { /* half-typed data */ }
+  }
+  return out.sort((a, b) => !!(b.step && !b.ready && !b.go) - !!(a.step && !a.ready && !a.go) || String(a.name).localeCompare(String(b.name)));
+}
+
+module.exports = { review, growthList, facts, fields, labelOf, show, results, RULES, LIMITS, CLOSE_DAY, planMath, has, hash, today, addDays, daysTo, day };
