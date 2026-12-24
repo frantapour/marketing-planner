@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const { review, growthList, facts, fields, labelOf, show, RULES, LIMITS, CLOSE_DAY, has, hash, addDays, daysTo } = require('./companion-review');
 const { CHECKS } = require('./companion-growth');
+const watch = require('./companion-watch');
 
 const DAY = 864e5, LOOK_BACK = 14 * DAY, HOUR = 36e5, SLIP_MS = 10 * 60e3;
 const WRITERS = ['admin', 'editor', 'finance'];
@@ -86,7 +87,7 @@ function learn({ docs, h, feedback, reset = {} }) {
     if (why === 'small' && LIMITS[rule]) {
       const top = Math.max(...f.map(x => x.size || 0)), v = clamp(top * 1.1, out.limits[rule], LIMITS[rule] * 3);
       if (v > out.limits[rule]) { out.limits[rule] = v; note('small:' + rule, RULES[rule][1] + ': I now speak up only from ' + (rule === 'slip' ? Math.round(v) + ' days' : Math.round(v * 100) + '%') + '.', from); }
-    } else if (!['error', 'decide'].includes(RULES[rule][0]) && !out.quiet.includes(rule)) { out.quiet.push(rule); note(why + ':' + rule, RULES[rule][1] + ': I no longer raise this.', from); }
+    } else if (['gap', 'improve'].includes(RULES[rule][0]) && !out.quiet.includes(rule)) { out.quiet.push(rule); note(why + ':' + rule, RULES[rule][1] + ': I no longer raise this.', from); }
   }
   return out;
 }
@@ -174,17 +175,18 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
   const tryRun = () => { try { return run(); } catch (e) { console.error('Companion review failed', e); return last; } };
   const fresh = () => !last || last.rev !== store().rev || now() - Date.parse(last.at) > HOUR ? tryRun() : last;
 
-  const RANK = { decide: 0, error: 1, gap: 2, improve: 3 };
+  const RANK = { decide: 0, error: 1, claim: 1, clash: 1, gap: 2, improve: 3 };
+  const fixed = f => RULES[f.rule][0] === 'decide'; // stays until it is made; a warning can be accepted, also in its last week
   function view(me, role) {
-    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], growth: [], learned: [], done: [], needsYou: 0 };
+    const r = fresh(); if (!r) return { at: null, items: [], aside: [], cases: [], growth: [], learned: [], done: [], watch: watch.read(), needsYou: 0 };
     const t = iso(), mine = f => f.path && (r.h.hands.get(f.path + '|' + me) || 0) > now() - 90 * DAY, worth = {};
     for (const d of s.done) worth[d.rule] = (worth[d.rule] || 0) + 1; // checks people act on come first
     const items = [], aside = [];
     for (const f of r.list) {
       if (f.roles && !f.roles.includes(role) || f.not?.includes(me)) continue;
       const later = s.later[me]?.[f.id]; if (later && later > t) continue;
-      const { not, roles, size, mark, sel, go, ...x } = f; if (sel) x.href += '&init=' + encodeURIComponent(sel) + (go ? '&go=' + encodeURIComponent(go) : ''); x.since = s.first[f.id]?.at || t; x.mine = !!mine(f); x.isNew = !!s.seen[me] && x.since > s.seen[me]; x.canSmall = !!LIMITS[f.rule];
-      const a = s.aside[f.id]; if (a && f.kind !== 'decide') aside.push({ ...x, asideBy: name(a.by), because: BECAUSE[a.why] }); else items.push(x);
+      const { not, roles, size, mark, sel, go, ...x } = f; if (sel) x.href += '&init=' + encodeURIComponent(sel) + (go ? '&go=' + encodeURIComponent(go) : ''); x.since = s.first[f.id]?.at || t; x.mine = !!mine(f); x.isNew = !!s.seen[me] && x.since > s.seen[me]; x.canSmall = !!LIMITS[f.rule]; x.canAside = !fixed(f);
+      const a = s.aside[f.id]; if (a && !fixed(f)) aside.push({ ...x, asideBy: name(a.by), because: BECAUSE[a.why] }); else items.push(x);
     }
     items.sort((a, b) => RANK[a.kind] - RANK[b.kind] || b.mine - a.mine || (worth[b.rule] || 0) - (worth[a.rule] || 0) || a.since.localeCompare(b.since));
     const docs = store().docs, cases = s.cases.map(c => {
@@ -195,7 +197,7 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     }).sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.waiting - a.waiting || b.at.localeCompare(a.at));
     const signed = o => o && { ...o, by: name(o.by) };
     const growth = r.growth.map(g => ({ ...g, limit: signed(g.limit), go: signed(g.go), checks: g.checks.map(c => c.by ? signed(c) : c) }));
-    return { at: r.at, items, aside, cases, growth, done: s.done.slice(-10).reverse(), learned: r.learned.notes, needsYou: items.filter(f => f.kind === 'decide').length + cases.filter(c => c.waiting || c.judge).length };
+    return { at: r.at, items, aside, cases, growth, watch: watch.read(docs[watch.DOC]?.data), done: s.done.slice(-10).reverse(), learned: r.learned.notes, needsYou: items.filter(f => f.kind === 'decide').length + cases.filter(c => c.waiting || c.judge).length };
   }
   const brief = (me, role) => { const v = view(me, role); return { at: v.at, needsYou: v.needsYou, open: v.items.length, items: v.items.slice(0, 40), cases: v.cases.filter(c => c.waiting || c.judge).map(c => ({ id: c.id, label: c.label, who: c.who, judge: c.judge })) }; };
 
@@ -212,7 +214,7 @@ function create({ file, history, store, users, audit, now = () => Date.now() }) 
     if (!writer) return err(403, 'You can view this but not change it.');
     if (what === 'aside') {
       if (!item) return err(404, 'This has already been dealt with.');
-      if (item.kind === 'decide') return err(400, 'A decision stays here until it is made. You can hide it for a week.');
+      if (fixed(item)) return err(400, 'A decision stays here until it is made. You can hide it for a week.');
       if (!Object.hasOwn(BECAUSE, String(d.why)) || d.why === 'small' && !LIMITS[item.rule]) return err(400, 'Choose why.');
       s.aside[item.id] = { by: me, at: iso(), why: d.why, mark: item.mark, size: item.size };
       s.feedback = [...s.feedback.filter(f => !(f.id === item.id && f.by === me)), { by: me, at: iso(), id: item.id, rule: item.rule, why: d.why, size: item.size }].slice(-500);

@@ -199,3 +199,47 @@ test('the checklist is answered, or passed with a reason, and the limit is watch
   p.edit(W, { spendShape: plan().spendShape, act: led(130000, 200, 20) }, 'ben@x.co');
   assert.equal(p.see().items.find(f => f.rule === 'limit').kind, 'decide');
 });
+
+// ---------- wording and clashes ----------
+const post = over => ({ name: 'Sunny days', msg: '', cta: '', brand: 'Wetility', date: '2027-08-02', status: 'Planned', ch: 'Meta', aud: 'New customers', need: '', utm: '', ...over });
+const word = over => ({ id: 'r', say: ['free forever'], why: 'It is not free.', use: 'Say what it costs.', ...over });
+const watched = (docs, w, more) => look({ ...docs, 'settings/watch': w }, more).filter(f => ['claim', 'clash'].includes(require('./companion-review').RULES[f.rule][0]));
+test('finds wording that breaks a rule, and leaves the rest alone', () => {
+  const hit = (p, w) => watched({ 'posts/a': post(p) }, { words: [word(w)] }).map(f => f.rule + ' ' + f.kind)[0];
+  assert.equal(hit({ name: 'Solar, free  forever!' }), 'claim claim'); assert.equal(hit({ msg: 'A free-forever plan' }), 'claim claim');
+  assert.equal(hit({ name: 'Carefree forever' }), undefined, 'whole words only'); assert.equal(hit({ msg: 'Never say free forever' }), undefined, 'about the rule');
+  assert.equal(hit({ msg: 'Guaranteed' }, { say: ['guarantee*'], level: 'check' }), 'confirm claim');
+  assert.equal(hit({ name: 'Free forever', msg: 'After the setup fee.' }, { ok: ['setup fee'] }), undefined, 'the condition is stated');
+  assert.equal(hit({ name: 'Free forever' }, { brand: 'Versofy' }), undefined); assert.equal(hit({ name: 'Free forever', brand: 'Both' }, { brand: 'Versofy' }), 'claim claim');
+  assert.equal(hit({ name: 'Free forever' }, { from: '2027-08-03' }), undefined); assert.equal(hit({ name: 'Free forever' }, { to: '2027-08-02' }), 'claim claim');
+  assert.equal(hit({ name: 'Free forever', status: 'Live' }), undefined); assert.equal(hit({ name: 'Free forever', aud: 'Internal' }), undefined);
+  assert.equal(hit({ name: 'Free forever', date: '2027-06-20' }), 'claim decide', 'it goes out this week');
+  const [f] = watched({ [W]: plan({ hidden: true, items: [{ id: 'a', t: 'Write the free forever ad', off: 200, s: 'Not started' }] }) }, { words: [word()] });
+  assert.match(f.title, /^Winter solar says "free forever"/); assert.equal(f.sel, 'w'); assert.match(f.todo, /what it costs/);
+});
+test('warns about messages to the same people, changes during a test, and shared areas', () => {
+  const mail = (date, over) => post({ date, ch: 'Email', aud: 'Unsigned leads', ...over }), rules = (docs, w = {}) => watched(docs, w).map(f => f.rule);
+  assert.deepEqual(rules({ 'posts/a': mail('2027-08-02'), 'posts/b': mail('2027-08-04') }), ['people']); assert.deepEqual(rules({ 'posts/a': mail('2027-08-02'), 'posts/b': mail('2027-08-05') }), []);
+  assert.deepEqual(rules({ 'posts/a': mail('2027-08-02'), 'posts/b': mail('2027-08-05') }, { gap: 5 }), ['people']);
+  assert.deepEqual(rules({ 'posts/a': mail('2027-08-02'), 'posts/b': mail('2027-08-02', { brand: 'Versofy' }), 'posts/c': mail('2027-08-02', { aud: 'Existing customers' }) }), []);
+  const away = { id: 'x', name: 'Spring mail', from: '2027-05-01', ch: 'Email', aud: 'Leads with a quote', area: 'Durban' };
+  assert.match(watched({ 'posts/a': mail('2027-08-02') }, { away: [away] })[0].why, /Spring mail \(outside the planner\) \(1 May 2027, no end date\)/);
+  assert.deepEqual(rules({ 'posts/a': mail('2027-08-02') }, { away: [{ ...away, to: '2027-07-01' }] }), []);
+  const tests = plan({ type: 'launch', items: [{ id: 't', t: 'Launch test 1, Wetility Prices page (runs to 15 Aug)', off: 211, s: 'Not started' }] }); // 31 Jul
+  assert.match(watched({ [W]: tests, 'posts/a': post({ ch: 'Website' }), 'posts/b': post({ ch: 'Website', date: '2027-08-20' }), 'posts/c': post({ ch: 'Website', brand: 'Versofy' }) }, {})[0].title, /^1 website change planned during the test on the Wetility Prices page/);
+  const at = (audience, over) => plan({ type: 'launch', audience, ...over });
+  assert.deepEqual(rules({ [W]: at('Homes in Pretoria'), 'initiatives/b': at('Tshwane families') }), ['area']); assert.deepEqual(rules({ [W]: at('Pretoria'), 'initiatives/b': at('Tshwane', { type: 'bau' }) }), []);
+  assert.deepEqual(rules({ [W]: at('eThekwini') }, { away: [away] }), ['area']);
+});
+test('wording rules can hold anything without stopping a review, and a warning is accepted, not silenced', () => {
+  for (const w of [null, [], { words: 'x', away: {} }, { words: [null, {}, { say: ['*', '('], why: 'x' }], away: [{ name: 'x', from: 'soon' }], gap: 'lots' }]) assert.doesNotThrow(() => look({ 'posts/a': post(), 'settings/watch': w }));
+  const { clean } = require('./companion-watch');
+  assert.throws(() => clean({ words: [{ say: [], why: 'x' }] }), /words to look for/); assert.throws(() => clean({ away: [{ name: 'x', from: '2027-02-01', to: '2027-01-01' }] }), /before the first/); assert.throws(() => clean({ gap: 0 }), /1 to 30/);
+  assert.deepEqual(clean({ words: [{ say: 'one; two', why: 'x' }] }).words[0].say, ['one', 'two']);
+  const p = planner({ 'posts/a': post({ name: 'Free forever' }), 'posts/b': post({ name: 'Free forever two' }), 'posts/c': post({ name: 'Free forever three' }), 'settings/watch': { words: [word()] } }), claims = () => p.see().items.filter(f => f.rule === 'claim');
+  assert.equal(claims().length, 3); assert.equal(p.see().watch.words.length, 1);
+  for (const who of ['ann@x.co', 'ben@x.co']) assert.equal(p.do(who, 'aside', { id: claims()[0].id, why: 'wrong' }), null);
+  assert.equal(claims().length, 1, 'the check goes on for the others');
+  p.now = Date.parse('2027-07-30T08:00:00Z'); assert.equal(claims().length, 1, 'accepted is accepted, also in the last week'); assert.equal(claims()[0].kind, 'decide'); assert.equal(p.see().needsYou, 1);
+  p.edit('posts/a', { msg: 'Really free forever, guaranteed' }, 'ann@x.co'); p.edit('posts/c', { name: 'Fair price' }, 'ann@x.co'); assert.equal(claims().length, 0);
+});

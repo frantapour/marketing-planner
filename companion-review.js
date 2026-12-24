@@ -3,6 +3,7 @@
 // Finding: { id, rule, kind, title, why, todo, href, sel, page, path, size, mark, roles, not }
 //   kind  decide   a person has to choose        error    figures or dates that contradict each other
 //         gap      something is missing or late   improve  a better way to use the money or time
+//         claim    wording that breaks a rule   clash    two pieces of work in each other's way
 //   size  how far past normal it is, on the rule's own scale; feedback of "too small" raises that rule's limit
 //   mark  what the finding is about; when it changes, a finding that was set aside comes back
 const planMath = require('./plan-math');
@@ -14,6 +15,8 @@ const RULES = {
   late: ['gap', 'Overdue work'], owner: ['gap', 'Work due soon with nobody on it'], poststart: ['gap', 'Posts that should have started'], postlive: ['gap', 'Posts past their date'], postcheck: ['gap', 'Posts with an open check'],
   checklist: ['gap', 'Content checks past their date'], asset: ['gap', 'Creatives still in production after their live month'], returned: ['gap', 'Month closes sent back'], agreed: ['gap', 'Agreements not yet in the plan'],
   gate: ['decide', 'Gates waiting for a decision'], waiver: ['decide', 'Waivers that ran out'], scale: ['decide', 'Budgets about to go up'], limit: ['decide', 'Cost per sale past the most you can pay'], cost: ['decide', 'Cost per sale above plan'], caps: ['decide', 'Spend over a cap'], close: ['decide', 'Month closes waiting for approval'], broken: ['decide', 'Agreements that were changed'],
+  claim: ['claim', 'Wording your rules say not to use'], confirm: ['claim', 'Claims to confirm before they go out'],
+  people: ['clash', 'Messages that may reach the same people'], page: ['clash', 'Website changes during a test'], area: ['clash', 'Campaigns in the same area'],
   corner: ['improve', 'The weakest corner: traffic, conversion or economics'], spend: ['improve', 'Spend far from plan'], shape: ['improve', 'Spend that does not follow sales'], shift: ['improve', 'Money that could work harder elsewhere'], slip: ['improve', 'Work that usually finishes late'],
 };
 // Where each measured check starts to speak, before it has learned anything. Shares, except slip (days).
@@ -22,6 +25,7 @@ const CLOSE_DAY = 10;
 
 const { MON, today, isDate, addDays, daysTo, addMonths, day, month, num, rand, pct, has, some, many, and, groupBy, sum, bare, hash } = require('./companion-text');
 const { growth } = require('./companion-growth');
+const { watch } = require('./companion-watch');
 
 // 'Wetility Q4 FY27' ends on 31 March 2027.
 const quarterEnd = label => { const q = /Q(\d) FY(\d\d)$/.exec(label); return q ? 20 + String(q[1] === '4' ? +q[2] : q[2] - 1).padStart(2, '0') + ['', '-06-30', '-09-30', '-12-31', '-03-31'][q[1]] : '9'; };
@@ -155,6 +159,8 @@ function review({ docs, now = Date.now(), learned = {}, cases = [], said = {} })
   if (tasks.length) put('checklist', 'all', { page: 'content', href: '/content', path: 'settings/content', mark: tasks.map(c => c.what).join(), title: many(tasks.length, 'content check') + ' past the date', why: some(tasks.map(c => c.what), 2), todo: 'Tick off what is done on the content calendar.' });
   const stuck = rows('library/').filter(([, l]) => l.stt === 'In production' && /^\d{4}-\d\d$/.test(l.live || '') && l.live < m0);
   if (stuck.length) put('asset', 'all', { page: 'library', href: '/?tab=library', path: 'library/' + stuck[0][0], mark: stuck.map(s => s[0]).join(), title: many(stuck.length, 'creative is', 'creatives are') + ' still in production after the month planned to go live', why: some(stuck.map(([, l]) => l.name)) + '.', todo: 'Update the status or the month.' });
+
+  watch({ docs, inits: m.st.inits, t, put });
 
   const sy = docs['settings/syncstat']?.data, failed = Object.entries(sy?.ok || {}).filter(e => e[1] === false).map(e => e[0]);
   if (failed.length) put('sync', 'all', { page: 'actuals', href: '/?tab=actuals', roles: ['admin', 'editor', 'finance'], mark: failed.join(), title: 'Automatic figures did not arrive: ' + failed.map(k => ({ ads: 'ad spend', web: 'website', leads: 'leads' })[k] || k).join(', '), why: failed.map(k => sy.msg?.[k]).filter(Boolean).join(' '), todo: 'Until it works, the last figures fetched are shown.' });

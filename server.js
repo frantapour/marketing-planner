@@ -10,6 +10,7 @@ const v5 = require('./v5');
 const content = require('./content');
 const audience = require('./audience');
 const companionMod = require('./companion');
+const watch = require('./companion-watch');
 const stage5 = process.env.V5_STAGING === '1';
 const shell = require('./ui/shell');
 const STAGE_LABEL = stage5 ? 'V5 · STAGING · TEST DATA' : 'V5';
@@ -246,7 +247,7 @@ function stateAt(hist, t) {
   for (const e of hist) if (e.at <= t) out[e.path] = e.data;
   return out;
 }
-const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/insights': 'Audience insights', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status', 'settings/content': 'Content calendar guidance' }[p]) || p;
+const labelOf = (p, d) => (d && (d.name || d.tname || (typeof d.n === 'string' && d.n))) || ({ 'settings/caps': 'Budget caps', 'settings/insights': 'Audience insights', 'settings/btypes': 'Budget types', 'settings/srcprof': 'Source of sales profiles', 'settings/platforms': 'Platforms', 'settings/actspend': 'Finance actuals file', 'settings/actleads': 'Lead actuals file', 'settings/actrules': 'Actuals rules', 'settings/rnotes': 'Report commentary', 'settings/present': 'Executive presentation', 'settings/fsconf': 'Freshsales counting setup', 'settings/syncads': 'Ad platform actuals (automatic)', 'settings/syncweb': 'Website actuals (automatic)', 'settings/syncstat': 'Automatic sync status', 'settings/content': 'Content calendar guidance', 'settings/watch': 'Companion wording rules and outside campaigns' }[p]) || p;
 const kindOf = p => ({ initiatives: 'Initiative', templates: 'Template', partners: 'Partner', attributes: 'Audience attribute', settings: 'Setting', library: 'Content library item', posts: 'Content calendar post' }[p.split('/')[0]] || 'Item');
 function summary(p, d) {
   const o = { path: p, kind: kindOf(p), label: labelOf(p, d) };
@@ -620,6 +621,10 @@ const server = http.createServer(async (req, res) => {
         if (docPath.startsWith('posts/')) {
           let post; try { post = content.clean(d, store.docs[docPath] && store.docs[docPath].data); } catch (e) { return json(res, 400, { error: e.message }); }
           return json(res, 200, { rev: put(docPath, post, me), data: post });
+        }
+        if (docPath === watch.DOC) {
+          let rules; try { rules = watch.clean(d); } catch (e) { return json(res, 400, { error: e.message }); }
+          return json(res, 200, { rev: put(docPath, rules, me), data: rules });
         }
         return json(res, 200, { rev: put(docPath, d, me) });
       }
