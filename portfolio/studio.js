@@ -701,7 +701,7 @@ const Studio = (() => {
     const configs = db.providers
       .map((p) => {
         const last = db.reports.find((x) => x.id === p.id);
-        return `<section class="card"><div class="between"><h2>${E(p.name)}</h2>${tag(p.missing.length ? "Setup needed" : last ? "Report available" : "Ready to test", p.missing.length ? "warn" : "ok")}</div>
+        return `<section class="card"><div class="between"><h2>${E(p.name)}</h2>${tag(p.missing.length ? "Setup needed" : last?.file ? "From a file, not pulled" : last ? "Report available" : "Not tested yet", p.missing.length || !last || last.file ? "warn" : "ok")}</div>
    <p class="gap">${E(p.measure)}</p><p class="small gap">${last ? (last.file ? "Loaded from a file · pulled " : "Last pull ") + E(last.at.slice(0, 16).replace("T", " ")) + " UTC · week " + E(last.week) : "No report yet"}</p>
    <details class="gap" data-section="settings-${p.id}"><summary>Server settings</summary><p class="small gap">Configure these variables on the staging service. Keep credentials out of the browser.</p>${p.keys.map((k) => '<div class="var">' + E(k) + " · " + (p.missing.includes(k) ? "missing" : "set") + "</div>").join("")}
    <p class="small gap">${E({ windsor: "Use facebook, google_ads or tiktok and ZAR billing. Verify account currencies before use.", freshsales: "Use a restricted deal view and its numeric ID.", zuper: "Use the region prefix and one job category. Requires GraphQL access.", amplitude: "Optional AMPLITUDE_REGION=EU. Match the project timezone to South Africa.", respond: "Use a test workspace. New contacts are distinct from messages." }[p.id])}</p></details>
