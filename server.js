@@ -794,3 +794,5 @@ server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data i
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
+// Set CHECK_CONNECTIONS to a completed week's Monday to test the V5 sources once at start. Results go to the log only.
+if (stage5 && process.env.CHECK_CONNECTIONS) require('./portfolio/providers').checkConnections(process.env.CHECK_CONNECTIONS);

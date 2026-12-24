@@ -409,4 +409,26 @@ function fromFile(x) {
   }
   return report;
 }
-module.exports = { pull, inventory, fromFile };
+// Tries each source once for a completed week and logs one line per source: a total or the reason it failed. Stores nothing.
+async function checkConnections(
+  week,
+  env = process.env,
+  request = fetch,
+  log = console.log,
+) {
+  for (const { id, name, missing } of inventory(env)) {
+    let line = "missing " + missing.join(", ");
+    if (!missing.length)
+      try {
+        const r = await pull(id, week, env, request);
+        line =
+          id === "windsor"
+            ? `OK, ${r.rows.length} rows, spend ${r.rows.reduce((s, x) => s + x.spend, 0).toFixed(2)}`
+            : `OK, total ${r.days.reduce((s, d) => s + d.count, 0)}`;
+      } catch (e) {
+        line = "FAILED: " + e.message;
+      }
+    log(`Connection check, week ${week}, ${name}: ${line}`);
+  }
+}
+module.exports = { pull, inventory, fromFile, checkConnections };

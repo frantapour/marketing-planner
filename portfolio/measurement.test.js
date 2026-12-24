@@ -13,7 +13,7 @@ const {
   uid,
   offset,
 } = require("./measurement");
-const { inventory, pull } = require("./providers");
+const { inventory, pull, checkConnections } = require("./providers");
 const registry = require("./registry");
 const week = "2025-01-06";
 const base = { week, product: "Solar", geo: "Gauteng", source: "Test" };
@@ -245,6 +245,19 @@ test("provider setup and errors never return secrets", async () => {
     /host/,
   );
   await assert.rejects(pull("respond", week, {}), /variables/);
+});
+test("connection check reports each source without leaking keys", async () => {
+  const lines = [];
+  await checkConnections(
+    week,
+    { ...env, RESPOND_API_TOKEN: "" },
+    async () => new Response("private", { status: 401 }),
+    (l) => lines.push(l),
+  );
+  assert.equal(lines.length, 5);
+  assert.match(lines[0], /Freshsales: FAILED: .*401/);
+  assert.match(lines[4], /missing RESPOND_API_TOKEN/);
+  assert.doesNotMatch(lines.join(), /private|secret/);
 });
 test("shared registry enforces roles, stale write detection, atomic imports and repeatable pulls", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-register-"));

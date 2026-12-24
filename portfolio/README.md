@@ -53,3 +53,4 @@ Open **Mix analysis** and select a product and territory. **Try 120-week example
 
 Design references include Google Meridian's discussions of [media lag and saturation](https://developers.google.com/meridian/docs/advanced-modeling/media-saturation-lagging) and [model evaluation](https://developers.google.com/meridian/docs/post-modeling/model-fit). This implementation runs its own lightweight model in the browser.
 
+To test the sources without signing in, set `CHECK_CONNECTIONS` to the Monday of a completed week on staging and redeploy. The deploy log then shows one line per source. Nothing is stored. Clear the variable afterwards.
