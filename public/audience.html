@@ -34,6 +34,8 @@ tbody th{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
 .map .pt{stroke:var(--panel);stroke-width:2}.map .Ours{fill:var(--c1)}.map .Competitor{fill:var(--c0)}.map .Other{fill:var(--panel);stroke:var(--c0)}
 .map .zone{fill:color-mix(in srgb,var(--c1) 12%,transparent);stroke:var(--c1);stroke-dasharray:6 4}.map .grid{stroke:var(--line);fill:none}.map .lead{stroke:var(--soft)}
 .sw.o{background:var(--panel);border:2px solid var(--c0)}.sw{box-sizing:border-box}
+.todo b.in{display:inline}.guide th{white-space:normal;width:26%;font-weight:600}.guide td,.guide th{vertical-align:top}
+@media(max-width:640px){.guide tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.guide th,.guide td{display:block;width:auto;padding:2px 0;border:0}}
 details{margin-top:12px}details table{margin-top:8px}details ul{padding-left:18px;font-size:14px}
 .empty{text-align:center;padding:48px 16px}.empty p{margin:8px auto 0!important}
 .btnlike{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--hot);border-radius:6px;background:var(--hot);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
@@ -60,11 +62,14 @@ details{margin-top:12px}details table{margin-top:8px}details ul{padding-left:18p
 /*XLSX_READ*/
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DOC='settings/insights',FEW=30,ENOUGH=100;
-const SHEETS=['Notes','Age','Province','Town','Age x Province','Ads+funnel by age','Ads+funnel by province','Credit results','Lead quality','Home demand','Census homes','Census heads','Census languages','Takeaways','Brand positions','Maps','Map points'];
+const SHEETS=['Notes','Age','Province','Town','Age x Province','Ads+funnel by age','Ads+funnel by province','Credit results','Lead quality','Home demand','Census homes','Census heads','Census languages','Audience guide','Audience results','Takeaways','Brand positions','Maps','Map points'];
 const TABS=[['summary','Summary'],['age','Age'],['area','Area'],['credit','Credit'],['positioning','Positioning']];
 const STEPS=[['leads','Leads'],['sql','SQLs'],['signed','Signed'],['approved','Credit approved'],['installed','Installed']];
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+// The fixed tabs, then one for each audience that has a guide.
+const guides=()=>uniq((st.d?.guide||[]).map(r=>r.audience)),tabs=()=>[...TABS,...guides().map(a=>[slug(a),a])];
 const st={role:'viewer',d:null,rev:0,brand:'',period:'',tab:'summary',step:'',heat:'signed',homes:'owned',lang:'',allTowns:false,allPlaces:false};
-{const t=new URLSearchParams(location.search).get('tab');if(TABS.some(x=>x[0]===t))st.tab=t}
+st.tab=new URLSearchParams(location.search).get('tab')||'summary';
 const WORD={leads:'leads',sql:'SQLs',signed:'signed customers',approved:'credit approvals',installed:'installs'};
 const num=n=>Math.round(n).toLocaleString('en-ZA'),share=(a,b)=>b?100*a/b:0,pct=n=>(n>0&&n<1?'under 1':Math.round(n))+'%';
 const uniq=a=>[...new Set(a)],stepName=k=>STEPS.find(s=>s[0]===k)[1],known=x=>!/^(unknown|not known|)$/i.test(x);
@@ -150,6 +155,19 @@ function credit(){const all=add(mine('area')),C=(st.d.credit||[]).filter(r=>r.br
  if(!C.length&&!Q.length)h+=card('Credit by age and area','<p>The workbook has no credit breakdown for '+esc(st.brand)+' yet.</p>');
  return h}
 
+// ---------- a guide to one audience ----------
+const links=(s,what)=>s.split(/\s+/).filter(u=>/^https?:\/\//.test(u)).map((u,i,a)=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Source'+(a.length>1?' '+(i+1):'')+' for '+what)+'">Source'+(a.length>1?' '+(i+1):'')+'</a>').join(', ');
+const rank=r=>r.rank?'<span class="tag'+(/^(1|high)$/i.test(r.rank)?' ok':'')+'">'+esc(r.rank)+'</span> ':'';
+// A section with evidence is a table across the page. One without is a short list, two to a row.
+function section(name,rows){const has=k=>rows.some(r=>r[k]);
+ if(!has('evidence'))return card(esc(name),'<ul class="todo">'+rows.map(r=>'<li>'+rank(r)+(r.detail?'<b class="in">'+esc(r.item)+'</b><div>'+esc(r.detail)+'</div>':esc(r.item))+(r.source?' <span class="small">'+links(r.source,r.item)+'</span>':'')+'</li>').join('')+'</ul>');
+ return card(esc(name),'<div class="scroll"><table class="guide"><tbody>'+rows.map(r=>'<tr><th scope="row">'+rank(r)+esc(r.item)+'</th>'+(has('detail')?'<td>'+esc(r.detail)+'</td>':'')+'<td class="soft">'+esc(r.evidence)+' '+links(r.source,r.item)+'</td></tr>').join('')+'</tbody></table></div>')}
+function ownResults(a){const R=(st.d.results||[]).filter(r=>r.audience===a);if(!R.length)return'';const G=uniq(R.map(r=>r.group)),show=r=>!r?'':r.unit==='%'?pct(r.value):r.unit==='R'?'R'+num(r.value):String(r.value);
+ return uniq(R.map(r=>r.title)).map(t=>{const T=R.filter(r=>r.title===t);return card(esc(t),'<div class="scroll"><table class="thin"><thead><tr><th>Measure</th>'+G.map(g=>'<th class="n">'+esc(g)+'</th>').join('')+'</tr></thead><tbody>'+uniq(T.map(r=>r.measure)).map(m=>'<tr><th scope="row" style="white-space:normal">'+esc(m)+'</th>'+G.map(g=>'<td class="n">'+show(T.find(r=>r.measure===m&&r.group===g))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')}).join('')}
+function guide(a){const R=st.d.guide.filter(r=>r.audience===a),S=uniq(R.map(r=>r.section)).map(n=>[n,R.filter(r=>r.section===n)]);let h='',pair=[];
+ const flush=()=>{if(pair.length)h+='<div class="two">'+pair.join('')+'</div>';pair=[]};
+ S.forEach(([n,rows],i)=>{const wide=rows.some(r=>r.evidence);if(wide)flush();if(wide)h+=section(n,rows);else pair.push(section(n,rows));if(!i){if(ownResults(a))pair.push(ownResults(a));flush()}});flush();return h}
+
 // ---------- positioning maps ----------
 const KIND=k=>['Ours','Competitor'].includes(k)?k:'Other';
 let ruler=null;const textW=(t,b)=>{ruler=ruler||document.createElement('canvas').getContext('2d');ruler.font=(b?'600 ':'')+'13px Inter, system-ui, sans-serif';return ruler.measureText(t).width+2};
@@ -185,13 +203,14 @@ function render(){const d=st.d,has=d&&(d.age||d.area);$('page').hidden=!d;
  const periods=uniq(F.filter(r=>r.brand===st.brand).map(r=>r.period));if(!periods.includes(st.period))st.period=periods[0]||'';
  const seg=(id,l,v,name)=>{$(id).innerHTML=l.map(x=>'<button type="button" data-v="'+esc(x)+'" aria-pressed="'+(x===v)+'">'+esc(name(x))+'</button>').join('');$(id).hidden=!l.length};
  seg('brands',brands,st.brand,x=>x);seg('periods',periods,st.period,periodName);
- $('tabs').innerHTML=TABS.map(([k,l])=>'<button type="button" data-t="'+k+'" aria-pressed="'+(k===st.tab)+'">'+l+'</button>').join('');
- $('filters').hidden=st.tab==='positioning';
+ if(!tabs().some(t=>t[0]===st.tab))st.tab='summary';const who=guides().find(a=>slug(a)===st.tab);
+ $('tabs').innerHTML=tabs().map(([k,l])=>'<button type="button" data-t="'+k+'" aria-pressed="'+(k===st.tab)+'">'+l+'</button>').join('');
+ $('filters').hidden=st.tab==='positioning'||!!who;
  const day=x=>new Date(x).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'}),at=d.at||{},old=at.takeaways&&[at.age,at.area].some(x=>x>at.takeaways);
- $('cover').textContent=(st.tab==='positioning'?'Positions are partly our judgement. Check prices and terms before using them outside the team.':has?'Direction only: we know the age of '+pct(coverage('age'))+' of '+st.brand+' leads and the area of '+pct(coverage('area'))+'. Most of those are already in the sales process, so rates run higher than for all leads.':'')+
+ $('cover').textContent=(who?'Suggestions from research, loaded on '+day(at.guide)+'. Nothing here is decided. Judge each test on signed and approved customers.':st.tab==='positioning'?'Positions are partly our judgement. Check prices and terms before using them outside the team.':has?'Direction only: we know the age of '+pct(coverage('age'))+' of '+st.brand+' leads and the area of '+pct(coverage('area'))+'. Most of those are already in the sales process, so rates run higher than for all leads.':'')+
   (old&&st.tab==='summary'?' The advice below was loaded on '+day(at.takeaways)+', before the latest figures. Check that it still holds.':'');
- const need=st.tab==='positioning'||has?'':card('No lead figures','<p>Load a workbook with an Age or Province sheet.</p>');
- $('view').innerHTML=need||{summary,age:()=>spendTable('age')+heads()+heat(),area:()=>spendTable('area')+homes()+languages()+'<div class="two">'+places()+towns()+demand()+'</div>',credit,positioning}[st.tab]();
+ const need=st.tab==='positioning'||who||has?'':card('No lead figures','<p>Load a workbook with an Age or Province sheet.</p>');
+ $('view').innerHTML=need||{summary,age:()=>spendTable('age')+heads()+heat(),area:()=>spendTable('area')+homes()+languages()+'<div class="two">'+places()+towns()+demand()+'</div>',credit,positioning,...(who?{[st.tab]:()=>guide(who)}:{})}[st.tab]();
  drawMaps()}
 const canEdit=()=>['admin','editor'].includes(st.role);
 $('brands').onclick=e=>{const v=e.target.dataset.v;if(v){st.brand=v;st.step='';render()}};

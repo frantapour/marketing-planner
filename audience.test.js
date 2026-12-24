@@ -44,3 +44,11 @@ test('census sheets are optional and need whole counts', () => {
   assert.deepEqual(p.homes, [{ level: 'Province', place: 'A', area: 'A', owned: 10, loan: 4, car: 5, unknown: 12.5 }]);
   assert.throws(() => a.fromWorkbook({ 'Census homes': [head, ['Province', 'A', 'A', 10.5, 4, 5, 20, 12.5]] }), /row 2: Owned homes must be a whole number/);
 });
+test('an audience guide keeps its order and allows blank evidence', () => {
+  const p = a.fromWorkbook({
+    'Audience guide': [['Audience', 'Section', 'Order or priority', 'Item', 'Detail', 'Evidence', 'Source'], ['Group', 'Channels', 1, 'One', 'Reach', 'Study', 'https://example.com'], ['Group', 'Do', '', 'Two', '', '', '']],
+    'Audience results': [['Audience', 'Title', 'Measure', 'Unit', 'Group', 'Value'], ['Group', 'Ours', 'Clicks', 'number', 'A', 2.6]],
+  });
+  assert.deepEqual(p.guide.map(r => [r.section, r.rank, r.evidence]), [['Channels', '1', 'Study'], ['Do', '', '']]);
+  assert.equal(p.results[0].value, 2.6);
+});
