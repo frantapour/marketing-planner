@@ -1,0 +1,16 @@
+/* The Companion button in the header, and its panel (which shares the look of the Help panel) */
+.appbot { order: 1; align-self: center; margin-left: auto; min-height: 36px; padding: 4px 14px; background: transparent; color: #e6f4f9; border-color: #4a6470; white-space: nowrap; }
+.appbot:hover { border-color: #9fbdc9; }
+.appbot span { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #e0186a; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.appbot + .apphelp { margin-left: -16px; }
+.appbot, .apphelp, .appmenu { flex: none; }
+.botlist { display: grid; gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }
+.botlist a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.botlist a:hover { border-color: var(--soft); color: inherit; }
+.botlist b { font-weight: 600; }
+.botlist span { font-size: 14px; color: var(--soft); }
+.botpanel h3 { margin-top: 16px; font-size: 14px; color: var(--soft); }
+.botpanel > p { margin-top: 12px; }
+@media (max-width: 1220px) { .menuopen .appbot { display: none; } }
+@media (max-width: 700px) { .appbar { gap: 8px; } .appbot, .apphelp, .appmenu { padding-inline: 8px; font-size: 14px; } .appbot + .apphelp { margin-left: 0; } }
+@media print { .botpanel { display: none !important; } }

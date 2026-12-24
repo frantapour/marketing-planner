@@ -186,6 +186,7 @@ main[data-tab=overview] [data-in]:not([data-in~=overview]),main[data-tab=calenda
 
 <script>
 {
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 const CATS=[
  {k:'digital',l:'Digital marketing',c:'#0b6e99',p:'burst'},
  {k:'trad',l:'Traditional marketing',c:'#6fb7d4',p:'live'},
@@ -646,8 +647,10 @@ function planChecks(x,pl){const out=[],put=(t,go)=>out.push({t,go:go||''}),n0=v=
  const yr=pl.ms.filter(inYr),m=mediaNeed(x,pl,yr.length?yr:pl.ms);if(!costOn(x)&&m.priced&&m.need>m.plan+Math.max(1,m.need*.05))put('The '+stagesOf(x)[0].n.toLowerCase()+'s needed cost '+RF(m.need)+' in media, but planned Digital spend is '+RF(m.plan)+' ('+(yr.length?yrTag():'whole plan')+').','revenue|cpl-0');
  if(costOn(x)&&+x.budget>0&&Math.abs(pl.cs-x.budget)>x.budget*.05)put('The cost model spends '+RF(pl.cs)+', but the budget is '+RF(x.budget)+'.','revenue|cm-fee');
  return out}
+/*END_PLAN_MATH*/
 function planChecksHTML(x,pl){const c=planChecks(x,pl);
  return'<div class="setup" style="margin-top:12px"><div class="chead"><h3>Plan checks</h3><span class="muted">'+(c.length?c.length+' to look at':'Nothing found')+'</span></div>'+(c.length?'<ul class="checks">'+c.map(z=>'<li><span aria-hidden="true" style="color:var(--hot);font-weight:700">!</span><span>'+esc(z.t)+'</span>'+(z.go?'<button class="ghost" data-goto="'+esc(z.go)+'">Look</button>':'')+'</li>').join('')+'</ul>':'<p class="note" style="margin:6px 0 0">The budget, funnel, gates and revenue agree with each other.</p>')+'</div>'}
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 function checks(x){const rv={...revDef(x),...(x.rev||{})};return[
  ['Brand chosen',!!BRANDS[x.brand],'overview','e-brand'],
  ['Proposition chosen',!!x.prop&&x.prop!=='tbc','overview','e-prop'],
@@ -655,6 +658,7 @@ function checks(x){const rv={...revDef(x),...(x.rev||{})};return[
  ['Quantity target set',+x.target>0,'overview','e-target'],
  ['ARPU or price set',+rv.price>0||!!(x.arpuShape&&Object.values(x.arpuShape).some(v=>+v>0)),'revenue','r-price'],
  ['Gates and KPIs reviewed',!!x.gates&&x.gates.some(G=>(G.kpis||[]).some(k=>k.k&&k.t)),'gates','']]}
+/*END_PLAN_MATH*/
 function health(x){const c=checks(x),n=c.filter(z=>z[1]).length;if(x.status==='Agreed')return{l:n===c.length?'Agreed':'Agreed · '+(c.length-n)+' checks outstanding',c:n===c.length?'ok':'mid',n,t:c.length};if(n===c.length)return{l:'Ready for review',c:'ok',n,t:c.length};if(c.slice(0,4).every(z=>z[1]))return{l:'Topline done',c:'mid',n,t:c.length};return{l:'Setting up '+n+'/'+c.length,c:'low',n,t:c.length}}
 const badge=x=>{const h=health(x);return'<span class="badge '+h.c+'">'+esc(h.l)+'</span>'};
 const TABS=[['overview','Overview'],['audience','Target audience'],['plan','Budget'],['revenue','Acquisition funnel'],['gates','Gates'],['work','Content and martech'],['advanced','Advanced']];
@@ -662,8 +666,10 @@ function capsHTML(){const base=[...st.inits.values()].filter(x=>!x.hidden).map(v
  const over=capOver();
  return'<h3 style="margin-top:22px">Budget caps by fiscal quarter</h3><p class="note">Set a cap per brand. Planned spend comes from the shown plans of the budget type picked at the top (not hidden). Spend with no brand is not counted.</p><div class="scroll"><table class="stack"><thead><tr><th>Quarter</th>'+Object.values(BRANDS).map(b=>'<th>'+b+' plan</th><th>'+b+' cap (R)</th>').join('')+'</tr></thead><tbody>'+
  cp.pers.map(p=>'<tr><td style="white-space:nowrap">'+esc(p.l)+'</td>'+Object.keys(BRANDS).map(b=>{const v=cp.totB[b]?.[p.k]||0,c=+caps[b]?.[p.k]||0;return'<td style="white-space:nowrap"'+(c&&v>c?' class="warn"':'')+'>'+R(v)+(c&&v>c?' over':'')+'</td><td><input class="num" type="number" min="0" step="10000" id="cap-'+b+'-'+esc(p.k)+'" data-cap="'+b+'|'+esc(p.k)+'" value="'+(c||'')+'" placeholder="No cap" aria-label="'+BRANDS[b]+' cap '+esc(p.l)+'"></td>'}).join('')+'</tr>').join('')+'</tbody></table></div>'+(over.length?'<p class="note warn">Over cap: '+over.map(o=>esc(o)).join(', ')+'.</p>':'')}
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 function capOver(){const caps=st.caps||{};if(!Object.values(caps).some(o=>Object.values(o||{}).some(v=>+v>0)))return[];const base=[...st.inits.values()].filter(x=>!x.hidden).map(viewOf),cp=compute(base,'quarter'),out=[];
  for(const p of cp.pers)for(const b of Object.keys(BRANDS)){const c=+caps[b]?.[p.k]||0,v=cp.totB[b]?.[p.k]||0;if(c&&v>c)out.push(BRANDS[b]+' '+p.l.split(' (')[0])}return out}
+/*END_PLAN_MATH*/
 async function saveCaps(){if(!st.db)return;try{await st.db.doc('settings/caps').set(JSON.parse(JSON.stringify({caps:st.caps||{}})))}catch(e){$('sub').textContent='Could not save caps: '+(e?.message||'error')}}
 function budgetsHTML(){const all=[...st.inits.values()].filter(x=>!x.hidden&&(!st.brand||(x.brand||'none')===st.brand)).map(viewOf).sort((a,b)=>a.launch<b.launch?-1:1);
  if(!all.length)return'<p class="muted">No initiatives yet. Create one with New initiative, then set its budget in its details.</p>'+capsHTML();
@@ -1298,11 +1304,13 @@ const sgsFor=c=>SGS.filter(g=>g[1].includes(c));
 const buOf=x=>x.brand==='versofy'?'Versofy Brand':/one ?bill/i.test(x.name||'')?'Wetility One Bill':/b2b|commercial/i.test(x.name||'')?'Wetility B2B':'Wetility Brand';
 const fcOf=(sg,bu)=>{const g=SGS.find(z=>z[0]===sg);if(!g)return'';return FCAT[bu==='Versofy Brand'&&(sg==='Retainers'||sg==='Digital paid media')?'vega':g[2]]};
 const lineSum=(x,c,m)=>(x.lines||[]).filter(l=>!c||l.cat===c).reduce((s,l)=>s+(+l.amt?.[m]||0),0);
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 const hasAl=(x,m)=>!!x.alloc&&CATS.some(c=>x.alloc[c.k]?.[m]!=null);
 function derivedAl(x,pl,m){const o={},t=pl.spend[m]||0;for(const c of CATS)o[c.k]=0;if(!t)return o;
  if(pl.D[m]){for(const[c,d,a]of pl.defs)if(mk(d)===m)o[c]+=a*t/pl.D[m]}else{const sh=CATS.filter(c=>+x.split?.[c.k]>0),ss=sh.reduce((s,c)=>s+(+x.split[c.k]),0);if(ss)for(const c of sh)o[c.k]=t*(+x.split[c.k])/ss;else o.cont=t}
  for(const c of CATS)o[c.k]=Math.round(o[c.k]);const r=Math.round(t)-CATS.reduce((s,c)=>s+o[c.k],0);if(r){const big=CATS.reduce((b,c)=>o[c.k]>o[b]?c.k:b,'cont');o[big]+=r}return o}
 function alOf(x,pl,m){if(hasAl(x,m)){const o={};for(const c of CATS)o[c.k]=+x.alloc[c.k]?.[m]||0;return o}return derivedAl(x,pl,m)}
+/*END_PLAN_MATH*/
 function fixAl(x,pl,m){if(hasAl(x,m))return;const d=derivedAl(x,pl,m);x.alloc??={};for(const c of CATS)(x.alloc[c.k]??={})[m]=d[c.k]}
 function fitAll(x){if(!x.alloc&&!x.lines?.length)return;let pl=planFor(x);
  for(const m of pl.ms){const L=lineSum(x,null,m);if(L>(pl.spend[m]||0)+.5){x.spendShape??=Object.fromEntries(pl.ms.map(k=>[k,Math.round(pl.spend[k])]));x.spendShape[m]=Math.ceil(L);x.budget=Math.round(Object.values(x.spendShape).reduce((a,b)=>a+b,0));pl=planFor(x)}
@@ -1491,6 +1499,7 @@ async function download(name,text,btn){const say=t=>{if(btn){const o=btn.dataset
  return blobDownload(name,text)}
 function blobDownload(name,text){try{const u=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
 function showSummary(x){const s=$('print');s.innerHTML=summaryHTML(x);s.hidden=false;s.scrollIntoView({block:'start'})}
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 const GSTAT=['Pending','Passed','Failed','Waived'];
 // Gate evidence: each KPI needs an owner, a direction, a target and a window before a gate can be decided, and an actual with evidence before it can pass or fail.
 const GDIR={le:'At most',ge:'At least',eq:'Met (yes or no)'};
@@ -1511,6 +1520,7 @@ function defaultGates(x){if(isBAU(x)){const L=P(x.launch),E=P(x.end),out=[];let 
   {id:'g2',name:'Early read',off:35,s:'Pending',kpis:[{id:'g2a',k:'Cost per lead',t:'',a:''},{id:'g2b',k:'Qualified lead rate',t:'',a:''}]},
   {id:'g3',name:'Move to ongoing',off:lw*7,s:'Pending',kpis:[{id:'g3a',k:'Cost per sale',t:x.target?RF(x.budget/x.target)+' or less':'',a:''},{id:'g3b',k:'Sales vs plan',t:'80% or more',a:''}]}]}
 const gatesOf=x=>(x.gates||defaultGates(x)).slice().sort((a,b)=>a.off-b.off);
+/*END_PLAN_MATH*/
 function ensureGates(x){if(!x.gates)x.gates=JSON.parse(JSON.stringify(defaultGates(x)))}
 function spendBetween(pl,a,b){let s=0;for(const k of pl.ms){const m0=mStart(k),m1=mStart(mAdd(k,1)),nd=diff(m0,m1),o=diff(a>m0?a:m0,b<m1?b:m1);if(o>0)s+=pl.spend[k]*o/nd}return s}
 function gatesHTML(x,pl){const gs=gatesOf(x),L=P(x.launch),E=add(P(x.end),1),first=gs.length?add(L,gs[0].off):E;
@@ -1524,7 +1534,9 @@ function gatesHTML(x,pl){const gs=gatesOf(x),L=P(x.launch),E=add(P(x.end),1),fir
   '<div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th>Owner</th><th>Direction</th><th>Target</th><th>Window and minimum sample</th><th>Actual</th><th>Evidence</th><th></th></tr></thead><tbody>'+
   (g.kpis||[]).map(k=>'<tr data-kpi="'+esc(k.id)+'"><td><input id="kk-'+esc(k.id)+'" data-gk="k" value="'+esc(k.k)+'" placeholder="KPI" aria-label="KPI"></td><td><input id="ko-'+esc(k.id)+'" data-gk="o" value="'+esc(k.o||'')+'" maxlength="60" placeholder="Owner" aria-label="Owner of '+esc(k.k)+'"></td><td><select id="kd-'+esc(k.id)+'" data-gk="dir" aria-label="Direction for '+esc(k.k)+'"><option value="">Choose…</option>'+Object.entries(GDIR).map(([v,l])=>'<option value="'+v+'"'+(k.dir===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td><td><input id="kt-'+esc(k.id)+'" data-gk="t" value="'+esc(k.t)+'" placeholder="Target" aria-label="Target"></td><td><input id="kw-'+esc(k.id)+'" data-gk="w" value="'+esc(k.w||'')+'" maxlength="120" placeholder="e.g. 1–31 Mar, 200+ leads" aria-label="Window for '+esc(k.k)+'"></td><td><input id="ka-'+esc(k.id)+'" data-gk="a" value="'+esc(k.a)+'" placeholder="Actual" aria-label="Actual"'+(kpiMet(k)===false?' style="border-color:#c4123f"':'')+'></td><td><input id="kev-'+esc(k.id)+'" data-gk="ev" value="'+esc(k.ev||'')+'" maxlength="300" placeholder="Report, link or note" aria-label="Evidence for '+esc(k.k)+'"></td><td><button class="ghost" data-delkpi="'+esc(k.id)+'">Remove</button></td></tr>').join('')+
   '</tbody></table></div><div class="row"><button data-addkpi="'+id+'">Add KPI</button><span style="flex:1"></span><button class="ghost danger" data-delgate="'+id+'">Remove gate</button></div></div>'}).join('')+'<div class="row"><button data-act="addgate">Add gate</button></div>'}
+/*PLAN_MATH: also run by the Companion (plan-math.js), so its figures match the page*/
 function lostMap(){const L={};for(const a of st.inits.values()){if(a.hidden||!inView(a))continue;for(const c of a.cannib||[]){if(!c.on||!st.inits.has(c.on)||st.inits.get(c.on).hidden||!(+c.pct>0)||!a.launch||!a.end)continue;const pa=planFor(a,true);for(const k of pa.ms){const o=L[c.on]??={};o[k]=(o[k]||0)+pa.sales[k]*c.pct/100}}}return L}
+/*END_PLAN_MATH*/
 function cannibHTML(x,pl){const others=[...st.inits.values()].filter(o=>o.id!==x.id&&(!o.hidden||(x.cannib||[]).some(c=>c.on===o.id))),rows=x.cannib||[];
  return'<h3 style="margin-top:12px">Cannibalisation</h3><p class="note">Share of this initiative\'s sales that would otherwise have been sales of another initiative. Those sales come off the other initiative\'s revenue, so portfolio revenue stays net.</p>'+
  (rows.length?'<div class="scroll"><table class="stack"><thead><tr><th>Takes sales from</th><th>% of these sales</th><th>Sales taken</th><th></th></tr></thead><tbody>'+rows.map(c=>{const n=Object.values(planFor(x,true).sales).reduce((a,b)=>a+b,0)*(+c.pct||0)/100;return'<tr data-cn="'+esc(c.id)+'"><td><select id="cno-'+esc(c.id)+'" data-cnf="on" aria-label="Initiative"><option value="">Choose…</option>'+others.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===c.on?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></td><td><input class="num" id="cnp-'+esc(c.id)+'" type="number" min="0" max="100" step="1" data-cnf="pct" value="'+(+c.pct||0)+'" aria-label="Percent"></td><td>'+Math.round(n).toLocaleString('en-ZA')+'</td><td><button class="ghost" data-delcn="'+esc(c.id)+'">Remove</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No overlap set.</p>')+
@@ -1624,6 +1636,8 @@ $('pickp').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();pickOpen(false,
 $('pickb').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();pickOpen(true)}};
 document.addEventListener('click',e=>{const w=document.querySelector('.pickw');if(w&&!e.composedPath().includes(w)&&!$('pickp').hidden)pickOpen(false)});
 document.addEventListener('focusin',e=>{const w=document.querySelector('.pickw');if(w&&e.target!==document.body&&!w.contains(e.target)&&!$('pickp').hidden)pickOpen(false)});
+// Open one tab of the initiative at one field: 'tab|field id'. A link asks for it with ?init= and &go=.
+function goTo(to){const[tb,f]=to.split('|');if(!TABS.some(t=>t[0]===tb))return;st.tab=tb;renderEditor();setTimeout(()=>{const e=f&&$(f);if(e){e.focus();e.scrollIntoView({block:'center'})}else $('editor').scrollIntoView({block:'start'})},0)}
 AppNav.go=id=>{if(!PAGES[id])return false;st.vtab=id;render();scrollTo(0,0);$('ptitle').focus({preventScroll:true});return true};
 addEventListener('popstate',()=>{if(PAGES[TAB()]){st.vtab=TAB();render()}});
 function applyAQ(){const q=(st.aq||'').trim().toLowerCase();for(const c of document.querySelectorAll('[data-an]'))c.hidden=!!q&&!c.dataset.an.includes(q);for(const g of document.querySelectorAll('.agrp'))g.hidden=![...g.querySelectorAll('[data-an]')].some(c=>!c.hidden)}
@@ -1704,7 +1718,7 @@ $('copy').onclick=async()=>{const t=$('cal'),txt=[...t.rows].map(r=>[...r.cells]
  if(b.dataset.btdel){const k=b.dataset.btdel,n=[...st.inits.values()].filter(x=>hasOpt(x,k)).length,say=t=>{const e=$('bt-msg')||$('bv-msg');if(e)e.textContent=t};if(n){say(n+' initiative'+(n>1?'s have':' has')+' a '+btL(k)+' budget option. Delete those options first, then remove the type.');return}if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to remove';return}const l=btL(k);st.btypes=btypes().filter(t=>t.k!==k);if(st.bt===k)st.bt='';saveBtypes();render();setTimeout(()=>say('Removed the '+l+' budget type.'),0);return}
  const x=st.inits.get(st.sel);if(!x)return;
  if(b.dataset.tab){st.tab=b.dataset.tab;renderEditor();return}
- if(b.dataset.goto){const[tb,f]=b.dataset.goto.split('|');st.tab=tb;renderEditor();setTimeout(()=>{const e=f&&$(f);if(e){e.focus();e.scrollIntoView({block:'center'})}else $('editor').scrollIntoView({block:'start'})},0);return}
+ if(b.dataset.goto){goTo(b.dataset.goto);return}
  if(b.dataset.aadd){x.aud??=[];if(!x.aud.some(e=>e.a===b.dataset.aadd))x.aud.push({a:b.dataset.aadd,pri:'must',v:{}});save(x.id);renderEditor();return}
  if(b.dataset.adel!=null&&b.dataset.adel!==''){x.aud.splice(+b.dataset.adel,1);save(x.id);renderEditor();return}
  if(b.dataset.adelattr){const id=b.dataset.adelattr;if(st.adel!==id){st.adel=id;renderEditor();return}st.adel=null;delAttr(id);return}
@@ -1957,7 +1971,7 @@ function serverDb(){const revisions=new Map(),cache=new Map(),subs=new Set();let
  db.collection('attributes').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.attrs=m;if(st.loaded)render()},()=>{});
  db.collection('library').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.lib=m;if(st.loaded){renderLibrary();if(st.sel)render()}},()=>{});db.collection('partners').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.partners=m;if(st.loaded)render()},()=>{});
  db.collection('templates').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs)m.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id});st.tpls=m;if(st.loaded)render()},()=>{});
- db.collection('initiatives').onSnapshot(snap=>{clearTimeout(timer);if(!st.loaded)setTimeout(syncInfo,0);st.loaded=true;const next=new Map();
+ db.collection('initiatives').onSnapshot(snap=>{clearTimeout(timer);if(!st.loaded){setTimeout(syncInfo,0);const q=new URLSearchParams(location.search),id=q.get('init');if(id)setTimeout(()=>{if(!st.inits.has(id))return;st.sel=id;st.per=null;render();goTo(q.get('go')||'overview|')},300)}st.loaded=true;const next=new Map();
   for(const d of snap.docs){const v=d.data(),o={...JSON.parse(JSON.stringify(v)),id:d.id};if(o.bv||o.bopts){const nm=optName(o,bvOf(o));if(nm&&nm!==o.name)o.name=nm}next.set(d.id,o)}
   for(const[id,x]of st.inits){const rec=st.saving.get(id);if(rec&&(rec.pending||rec.busy))next.set(id,x)}
   st.inits=next;if(!snap.docs.length&&!snap.metadata?.fromCache&&!st.showNew){st.showNew=true}

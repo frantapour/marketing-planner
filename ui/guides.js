@@ -27,6 +27,7 @@ const GUIDES = [
     { page: 'multi', at: '.pfHero', title: 'Portfolio: where the money works hardest', text: 'Split one month across products. Everything here is a proposal: it stays in this tab until you save a shared scenario.' },
     { page: 'actuals', at: [section('Results'), '.appmenu'], title: 'Results: what happened', text: 'Bring in actual spend and leads, close each month, then download reports.' },
     { page: 'connectors', at: [section('Modelling'), '.appmenu'], title: 'Modelling: what the data says', text: 'Weekly data from your other systems, and a model that estimates what each channel adds.' },
+    { page: 'overview', at: ['.appbot', '.appmenu'], title: 'The Companion keeps watch', text: 'It reviews the plans by itself. A number here means something needs a decision from you.' },
     { page: 'overview', at: '.apphelp', title: 'Help is always here', text: 'Open Help on any page for step-by-step guides. The ones for the page you are on come first.' },
   ] },
 
@@ -40,6 +41,12 @@ const GUIDES = [
     { page: 'reports', at: '#reports', title: 'Learn from it', text: 'Compare plan with actual, then use the real costs and conversion rates in next month\'s plan.', tip: 'This is the step that makes the recommendations better over time.' },
   ] },
 
+  { id: 'companion', group: 'Start here', title: 'How to work with the Companion', intro: 'It looks for errors, gaps and improvements, and helps people agree.', steps: [
+    { page: 'companion', at: '#tabs', title: 'Start with Needs you', text: 'Only decisions a person has to make are listed there. To check holds errors and gaps, and Ideas holds improvements.', tip: 'If Needs you is empty, nothing is waiting for you.' },
+    { page: 'companion', at: ['#view .found', '#view'], title: 'Open it or set it aside', text: 'Open takes you to the plan it is about. A finding disappears by itself once the plan is put right.', tip: 'When you set something aside, say why. That is how the Companion learns what matters here.' },
+    { page: 'companion', at: ['#tabs [data-t="align"]', '#tabs'], title: 'Settle a disagreement', text: 'When two people keep changing the same figure, both views are put side by side with what each would mean. You can raise one yourself too.', tip: 'Say what matters to you, not only the figure you want. The reasons usually show the way out.' },
+    { page: 'companion', at: ['#tabs [data-t="learned"]', '#tabs'], title: 'See what it has learned', text: 'Every lesson says what it is based on, and can be forgotten.' },
+  ] },
   { id: 'model-month', group: 'Decide what to fund', title: 'How to choose what to fund this month', intro: 'Send a month\'s budget to the portfolio and find the best mix.', steps: [
     { page: 'overview', at: '#v5-period', title: 'Pick the month', text: 'Only months with a budget or target are listed. The amounts beside it show what is planned and what is reserved.' },
     { page: 'overview', at: '#v5-model', act: true, leaves: true, title: 'Model this month', text: 'This copies the budget and targets into the portfolio. The original budget stays as it is.' },
@@ -183,6 +190,7 @@ const GUIDES = [
 
 // Words the planner uses that are easy to misread. Shown and searched in the Help panel.
 const TERMS = [
+  ['Companion', 'Reviews the plans by itself, points out errors, gaps and improvements, and helps people agree. It never changes a plan.'],
   ['SQL', 'Sales qualified lead: someone whose credit score is high enough to be offered a plan.'],
   ['Initiative', 'A launch or an always-on programme, with its own budget, target and dates.'],
   ['Budget option', 'A version of the budget, such as Base or Stretch. Totals use the option chosen on each initiative.'],

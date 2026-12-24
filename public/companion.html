@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companion · Wetility Group Marketing Planner</title>
+<!--APP_HEAD-->
+<style>
+/* Companion page only. Shared styles are in ui/app.css. */
+.soft{color:var(--soft)}.small{font-size:13px}
+#msg{margin-bottom:10px}
+#view{display:grid;gap:12px;max-width:62rem}
+.tabs .n{margin-left:6px;font-size:13px;font-weight:600;color:var(--soft)}
+.found,.case{display:grid;gap:8px}.found h2,.case h2{font-size:17px}.found p,.case p{max-width:52rem}
+.head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.acts a{display:inline-flex;align-items:center;min-height:40px;padding:7px 14px;border:1px solid var(--line);border-radius:6px;font-weight:500;text-decoration:none}
+.acts a:hover{border-color:var(--soft);color:inherit}.acts a.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600}
+.empty{text-align:center;padding:44px 16px}.empty p{margin:8px auto 0;color:var(--soft)}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.one{display:grid;gap:6px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:8px}.one b{font:600 20px/1.25 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}.one button{justify-self:start;margin-top:4px}
+.way{padding:10px 12px;border-radius:6px;background:var(--tint)}
+form{display:grid;gap:12px}form label{display:grid;gap:4px}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-size:13px;font-weight:500;color:var(--soft);padding:0;margin-bottom:4px}.who{display:flex;flex-wrap:wrap;gap:8px 18px}.who label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:400;color:var(--ink)}
+details ul{margin:8px 0 0;padding-left:18px;font-size:14px}details li{margin-top:4px}
+.lesson{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.lesson:first-of-type{border-top:0}.lesson>div{flex:1 1 320px}
+</style>
+</head>
+<body>
+<!--APP_HEADER-->
+<main id="main">
+<div class="pagehead"><div><h1 tabindex="-1">Companion</h1><p id="about">I review the plans by myself and point out what is worth your time. I never change a plan.</p></div>
+<div class="actions"><button type="button" id="raise" hidden>Raise a disagreement</button></div></div>
+<p class="msg" id="msg" role="status"></p>
+<div class="tabs" id="tabs" role="group" aria-label="Companion"></div>
+<div id="view"><p class="soft">Looking through the plans…</p></div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TABS=[['you','Needs you'],['check','To check'],['ideas','Ideas'],['align','Alignment'],['learned','What it has learned']];
+const KIND={decide:['Decision','warn'],error:['Error','warn'],gap:['Gap',''],improve:['Idea','']};
+const WHY=[['known','We know, and it is fine'],['wrong','Not a problem here'],['small','Too small to matter']];
+const st={d:null,tab:'you',all:{},form:null,draft:{}};
+{const t=new URLSearchParams(location.search).get('tab');if(TABS.some(x=>x[0]===t))st.tab=t}
+const can=()=>st.d.role!=='viewer';
+const when=s=>new Date(s).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),dateOf=s=>new Date(s).toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
+function msg(t,c){$('msg').textContent=t||'';$('msg').className='msg'+(c?' '+c:'')}
+async function api(o){const r=await fetch('/api/companion',{cache:'no-store',...o});if(r.status===401)throw Error('You are signed out. Reload to sign in.');const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Something went wrong ('+r.status+').');return j}
+async function act(data,done){try{await api({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});await load();msg(done||'','ok');dispatchEvent(new Event('companion'));return true}catch(e){msg(e.message,'bad');return false}}
+async function load(){st.d=await api();render()}
+
+const count={you:()=>st.d.needsYou,check:()=>by('error','gap').length,ideas:()=>by('improve').length,align:()=>st.d.cases.filter(c=>c.status==='open').length,learned:()=>0};
+const by=(...k)=>st.d.items.filter(f=>k.includes(f.kind));
+const empty=(h,p)=>'<div class="card empty"><h2>'+h+'</h2><p>'+p+'</p></div>';
+function found(f){const[l,c]=KIND[f.kind];
+ return'<section class="card found" data-id="'+esc(f.id)+'"><div class="head"><h2>'+esc(f.title)+'</h2><span><span class="tag '+c+'">'+l+'</span>'+(f.isNew?' <span class="tag ok">New</span>':'')+'</span></div><p>'+esc(f.why)+'</p><p><b>'+esc(f.todo)+'</b></p><div class="acts"><a class="'+(f.kind==='decide'?'go':'')+'" href="'+esc(f.href)+'">Open</a>'+
+ (f.raise&&can()?'<button type="button" data-raise="'+esc(f.id)+'">Raise it</button>':'')+'<button type="button" data-later="'+esc(f.id)+'">Hide for a week</button>'+
+ (can()&&f.kind!=='decide'?'<select data-aside="'+esc(f.id)+'" aria-label="Set aside: '+esc(f.title)+'"><option value="">Set aside because…</option>'+WHY.filter(w=>w[0]!=='small'||f.canSmall).map(w=>'<option value="'+w[0]+'">'+w[1]+'</option>').join('')+'</select>':'')+'<span class="soft small">Since '+dateOf(f.since)+'</span></div></section>'}
+function some(k,list){const n=st.all[k]?list.length:8;return list.slice(0,n).map(found).join('')+(list.length>n?'<div><button type="button" data-all="'+k+'">Show '+(list.length-n)+' more</button></div>':'')}
+
+// ---------- alignment ----------
+const kindOf=f=>f==='budget'||f==='target'||/^cap:/.test(f)?'number':/^(launch|end|date)$/.test(f)?'date':'text';
+const box=(id,field,v)=>'<input id="'+id+'" name="value" required '+(kindOf(field)==='number'?'type="number" min="0" step="any"':kindOf(field)==='date'?'type="date"':'type="text" maxlength="160"')+' value="'+esc(v??'')+'">';
+function caseCard(c){const me=c.views.find(v=>v.me),open=c.status==='open',note=t=>c.facts?.options.find(o=>String(o.value)===String(t))?.note,dr=st.draft[c.id]||{};
+ const tag=!open?'<span class="tag ok">Agreed</span>':c.waiting?'<span class="tag warn">Waiting for you</span>':c.judge?'<span class="tag warn">Needs an admin</span>':'<span class="tag">Open</span>';
+ let h='<section class="card case" data-case="'+esc(c.id)+'"><div class="head"><h2>'+esc(c.label.replace(/^./,x=>x.toUpperCase()))+'</h2>'+tag+'</div>';
+ if(!open)return h+'<p><b>'+esc(c.agreed.text)+'</b>, agreed on '+dateOf(c.agreed.at)+' by '+esc(c.agreed.by)+'.'+(c.agreed.reason?' '+esc(c.agreed.reason):'')+'</p>'+(c.now?'<p class="soft small">The plan says '+esc(c.now)+'. I keep an eye on it.</p>':'')+log(c)+'</section>';
+ h+='<p class="soft">Between '+esc(c.who)+'.'+(c.now&&c.views.some(v=>String(v.value)===String(c.value))?' The plan now says '+esc(c.now)+'.':'')+(c.facts.common?' '+esc(c.facts.common):'')+'</p><div class="views">'+
+ c.views.map((v,i)=>'<div class="one"><span class="small soft">'+esc(v.me?'You':v.name)+(v.guess?', from the last change':'')+'</span><b>'+esc(v.text)+'</b>'+(note(v.value)?'<span class="small">'+esc(note(v.value))+'</span>':'')+'<span>'+(v.reason?esc(v.reason):'<span class="soft">No reason given yet.</span>')+'</span>'+(can()&&!v.me&&c.in&&String(v.value)!==String(me?.guess?'':me?.value)?'<button type="button" data-agree="'+i+'">Agree with this</button>':'')+'</div>').join('')+(c.value!=null&&!c.views.some(v=>String(v.value)===String(c.value))?'<div class="one"><span class="small soft">The plan now</span><b>'+esc(c.now)+'</b>'+(note(c.value)?'<span class="small">'+esc(note(c.value))+'</span>':'')+(can()&&c.in?'<button type="button" data-agree="now">Keep this</button>':'')+'</div>':'')+'</div>'+
+ '<p class="way"><b>A way forward:</b> '+esc(c.facts.way)+'</p>';
+ if(can()&&c.judge)h+='<form data-settle><div class="pair"><label>Your decision'+box('s-'+c.id,c.field,dr.value)+'</label><label>Reason<textarea name="reason" required minlength="5" maxlength="500">'+esc(dr.reason||'')+'</textarea></label></div><div class="acts"><button class="primary">Settle it</button></div></form>';
+ else if(can())h+='<form data-view><div class="pair"><label>'+(c.in?'Your view':'Your view (it helps, but they have to agree)')+box('v-'+c.id,c.field,dr.value??me?.value)+'</label><label>What matters to you here<textarea name="reason" maxlength="500">'+esc(dr.reason??me?.reason??'')+'</textarea></label></div><div class="acts"><button class="primary">Save my view</button>'+(c.in&&!c.asked?'<button type="button" data-ask>Ask an admin to settle it</button>':'')+(c.asked?'<span class="soft small">An admin has been asked to settle it.</span>':'')+'</div></form>';
+ return h+log(c)+'</section>'}
+const log=c=>c.log.length?'<details><summary>What happened</summary><ul>'+c.log.map(l=>'<li>'+esc(when(l.at))+': '+esc(l.text)+'</li>').join('')+'</ul></details>':'';
+function raiseForm(){const f=st.form,T=st.d.topics,t=T.find(x=>x.path===f.path),fl=t?.fields.find(x=>x.field===f.field);
+ return'<section class="card"><h2>Raise a disagreement</h2><p class="soft" style="margin:4px 0 12px">I will show both views, what each would mean, and a way forward. The people you choose see it under Needs you.</p>'+(st.d.others.length?'<form id="rf"><div class="pair"><label>About<select name="path"><option value="">Something else</option>'+T.map(x=>'<option value="'+esc(x.path)+'"'+(x.path===f.path?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
+ (t?'<label>What you see differently<select name="field">'+t.fields.map(x=>'<option value="'+esc(x.field)+'"'+(x.field===f.field?' selected':'')+'>'+esc(x.label.replace(/^./,c=>c.toUpperCase()))+' (now '+esc(x.text)+')</option>').join('')+'</select></label>':'<label>What is it about?<input name="topic" maxlength="120" required value="'+esc(f.topic||'')+'"></label>')+'</div><div class="pair"><label>What you think it should be'+box('rv',fl?.field||'',f.value)+'</label><label>What matters to you here<textarea name="reason" maxlength="500">'+esc(f.reason||'')+'</textarea></label></div>'+
+ '<fieldset><legend>Who sees it differently?</legend><div class="who">'+st.d.others.map(o=>'<label><input type="checkbox" name="people" value="'+esc(o.email)+'"'+(f.people?.includes(o.email)?' checked':'')+'>'+esc(o.name)+'</label>').join('')+'</div></fieldset><div class="acts"><button class="primary">Raise it</button><button type="button" data-cancel>Cancel</button></div></form>':'<p>There is nobody else who can edit yet. An admin can add people on the People page.</p><div class="acts"><button type="button" data-cancel>Close</button></div>')+'</section>'}
+function openForm(f){const T=st.d.topics,t=T.find(x=>x.path===f.path);st.form={path:'',people:[],...f};if(t&&!st.form.field)st.form.field=t.fields[0]?.field;st.tab='align';render();$('view').querySelector('select,button')?.focus()}
+
+function render(){const d=st.d;$('raise').hidden=!can();
+ $('about').textContent='I review the plans by myself and point out what is worth your time. I never change a plan.'+(d.at?' Last look: '+when(d.at)+'.':'');
+ $('tabs').innerHTML=TABS.map(([k,l])=>'<button type="button" data-t="'+k+'" aria-pressed="'+(k===st.tab)+'">'+l+(count[k]()?'<span class="n">'+count[k]()+'</span>':'')+'</button>').join('');
+ let h='';
+ if(st.tab==='you'){const cs=d.cases.filter(c=>c.waiting||c.judge);h=cs.map(caseCard).join('')+by('decide').map(found).join('')||empty('Nothing needs you right now','I will put a number on the Companion button when something needs a decision.'+(count.check()?' There '+(count.check()===1?'is 1 thing':'are '+count.check()+' things')+' to check when you have time.':''))}
+ if(st.tab==='check')h=some('check',by('error','gap'))||empty('No errors or gaps found','I look again after every change, and every hour.');
+ if(st.tab==='ideas')h=some('ideas',by('improve'))||empty('No ideas yet','Improvements appear here once there are results to compare with the plans.');
+ if(['check','ideas'].includes(st.tab)){const A=d.aside.filter(f=>(f.kind==='improve')===(st.tab==='ideas'));if(A.length)h+='<section class="card"><details><summary>Set aside ('+A.length+')</summary>'+A.map(f=>'<div class="lesson"><div>'+esc(f.title)+'<br><span class="soft small">'+esc(f.asideBy)+': '+esc(f.because)+'</span></div>'+(can()?'<button type="button" data-back="'+esc(f.id)+'">Bring back</button>':'')+'</div>').join('')+'</details></section>'}
+ if(st.tab==='align')h=(st.form?raiseForm():'')+(d.cases.map(caseCard).join('')||(st.form?'':empty('Everyone is aligned','If two people keep changing the same figure or date, I will show both views here and help you agree.')));
+ if(st.tab==='learned'){const on=d.learned.filter(n=>n.on),off=d.learned.filter(n=>!n.on);
+  h='<section class="card"><h2>What I have learned</h2>'+(on.map(n=>'<div class="lesson"><div>'+esc(n.text)+'<br><span class="soft small">Based on '+esc(n.from)+'</span></div>'+(can()?'<button type="button" data-reset="'+esc(n.id)+'">Forget this</button>':'')+'</div>').join('')||'<p class="soft" style="margin-top:8px">Nothing yet. I learn from results, from finished work, and from what you set aside.</p>')+'</section>'+
+  (off.length?'<section class="card"><h2>What I am still learning</h2>'+off.map(n=>'<div class="lesson"><div>'+esc(n.text)+'<br><span class="soft small">'+esc(n.from)+'</span></div></div>').join('')+'</section>':'')+
+  (d.done.length?'<section class="card"><h2>Dealt with</h2>'+d.done.map(f=>'<div class="lesson"><div>'+esc(f.title)+'</div><span class="soft small">'+dateOf(f.at)+'</span></div>').join('')+'</section>':'')}
+ $('view').innerHTML=h}
+
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){st.tab=b.dataset.t;history.replaceState(null,'','/companion?tab='+st.tab);msg('');render();$('tabs').querySelector('[data-t="'+st.tab+'"]').focus()}};
+$('raise').onclick=()=>openForm({});
+$('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=b.closest('[data-case]')?.dataset.case;
+ if(d.all){st.all[d.all]=true;render()}
+ else if(d.later)act({action:'later',id:d.later},'Hidden for you until next week.');
+ else if(d.back)act({action:'back',id:d.back},'It is back.');
+ else if(d.reset)act({action:'reset',id:d.reset},'Forgotten.');
+ else if('cancel' in d){st.form=null;render()}
+ else if(d.raise){const f=st.d.items.find(x=>x.id===d.raise);openForm({...f.raise})}
+ else if(d.agree){const k=st.d.cases.find(x=>x.id===c),v=d.agree==='now'?k:k.views[d.agree];b.disabled=true;if(await act({action:'view',id:c,value:String(v.value),reason:''},'Saved.'))delete st.draft[c]}
+ else if('ask' in d)act({action:'ask',id:c},'An admin will see this under Needs you.')};
+$('view').onchange=e=>{const t=e.target;if(t.dataset.aside&&t.value)return act({action:'aside',id:t.dataset.aside,why:t.value},'Set aside. I will take that into account.');
+ if(t.form?.id==='rf'){keep();if(t.name==='path'){st.form.field=st.d.topics.find(x=>x.path===t.value)?.fields[0]?.field;st.form.value=''}if(t.name==='field')st.form.value='';if(['path','field'].includes(t.name)){render();$('rf').elements[t.name].focus()}}};
+$('view').oninput=e=>{const f=e.target.form,c=f?.closest('[data-case]')?.dataset.case;if(c)st.draft[c]={value:f.elements.value.value,reason:f.elements.reason.value};else if(f?.id==='rf')keep()};
+function keep(){const f=new FormData($('rf'));for(const k of['path','field','topic','value','reason'])if(f.has(k))st.form[k]=f.get(k);st.form.people=f.getAll('people')}
+$('view').onsubmit=async e=>{e.preventDefault();const f=e.target,c=f.closest('[data-case]')?.dataset.case,v=n=>f.elements[n].value,go=f.querySelector('.primary');go.disabled=true;
+ if(f.id==='rf'){keep();const p=st.form;if(!p.people.length){msg('Choose who sees it differently.','bad');go.disabled=false;return}st.form=null;if(!await act({action:'raise',...p,field:p.path?p.field:'',topic:p.path?'':p.topic},'Raised. They will see it under Needs you.')){st.form=p;render()}}
+ else if(await act({action:'settle' in f.dataset?'settle':'view',id:c,value:v('value'),reason:v('reason')},'Saved.'))delete st.draft[c],render();
+ go.disabled=false};
+load().then(()=>{fetch('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"seen"}'}).catch(()=>{});
+ // Look again every minute, unless someone is typing.
+ setInterval(()=>{if(!document.hidden&&!st.form&&!document.activeElement?.closest('#view form'))load().catch(()=>{})},60000)}).catch(e=>{$('view').innerHTML='';msg(e.message,'bad')});
+</script>
+</body>
+</html>

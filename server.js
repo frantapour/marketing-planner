@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const v5 = require('./v5');
 const content = require('./content');
 const audience = require('./audience');
+const companionMod = require('./companion');
 const stage5 = process.env.V5_STAGING === '1';
 const shell = require('./ui/shell');
 const STAGE_LABEL = stage5 ? 'V5 · STAGING · TEST DATA' : 'V5';
@@ -32,6 +33,7 @@ const HIST_PAGE = path.join(__dirname, 'public', 'history.html');
 const MEDIA_PAGE = path.join(__dirname, 'public', 'media.html');
 const CONTENT_PAGE = path.join(__dirname, 'public', 'content.html');
 const AUDIENCE_PAGE = path.join(__dirname, 'public', 'audience.html');
+const COMPANION_PAGE = path.join(__dirname, 'public', 'companion.html');
 const XLSX_READ = fs.readFileSync(path.join(__dirname, 'ui', 'xlsx.js'), 'utf8');
 const MEDIA_DATA = path.join(__dirname, 'public', 'media-data.json');
 const FAVICON = fs.readFileSync(path.join(__dirname, 'public', 'favicon.svg'));
@@ -80,6 +82,7 @@ else {
   console.log('Seeded', store.rev, 'documents');
   saveStoreNow();
 }
+let companion = null; // set once the plans, history and people are loaded
 let timer = null;
 function saveStore() { clearTimeout(timer); timer = setTimeout(saveStoreNow, 300); }
 function saveStoreNow() {
@@ -102,6 +105,7 @@ function put(p, data, by, note, quiet) {
   store.docs[p] = { data, updatedAt: at, by, rev: ++store.rev };
   if (!quiet) logChange({ rev: store.rev, at, by, path: p, data, ...(note ? { note } : {}) });
   saveStore();
+  companion?.changed();
   return store.rev;
 }
 
@@ -534,6 +538,15 @@ const server = http.createServer(async (req, res) => {
     if (p === '/content') return framed(CONTENT_PAGE, 'content');
     if (p === '/audience') return framed(AUDIENCE_PAGE, 'audience');
 
+    // --- companion: what it found, what it learned, and disagreements to settle ---
+    if (p === '/companion') return framed(COMPANION_PAGE, 'companion');
+    if (p === '/api/companion') {
+      if (m === 'GET') return json(res, 200, url.searchParams.has('brief') ? companion.brief(me, role) : { ...companion.view(me, role), role, ...(role === 'viewer' ? {} : { topics: companion.topics(), others: companion.others(me) }) });
+      if (m !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
+      const no = companion.act(me, role, await body(req) || {});
+      return no ? json(res, no.code, { error: no.error }) : json(res, 200, { ok: true });
+    }
+
     // --- audience insights: load a workbook ---
     if (p === '/api/audience/load') {
       if (m !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
@@ -790,6 +803,8 @@ const server = http.createServer(async (req, res) => {
 mergeVersions();
 const sync = syncMod.create({ put, get: p => (store.docs[p] && store.docs[p].data) || null });
 if(!stage5)sync.schedule();
+companion = companionMod.create({ file: path.join(DATA_DIR, 'companion.json'), history: HIST_FILE, store: () => store, users: () => users, audit });
+companion.schedule();
 server.listen(PORT, () => console.log('Marketing planner on port', PORT, 'data in', DATA_DIR, '|', Object.keys(users).length, 'people'));
 function shutdown() { clearTimeout(timer); try { saveStoreNow(); } catch (e) { console.error(e); } process.exit(0); }
 process.on('SIGTERM', shutdown);

@@ -27,5 +27,5 @@
 .helpitem { display: grid; justify-items: start; gap: 2px; text-align: left; font-weight: 400; padding: 10px 12px; }
 .helpitem b { font-weight: 600; }
 .helpitem span:not(.tag) { font-size: 14px; color: var(--soft); }
-@media (max-width: 1080px) { .menuopen .apphelp { display: none; } }
+@media (max-width: 1220px) { .menuopen .apphelp { display: none; } }
 @media print { .helpring, .helpcard, .helppanel { display: none !important; } }

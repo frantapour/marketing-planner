@@ -114,12 +114,13 @@ th { font-size: 13px; font-weight: 600; color: var(--soft); }
 .msg.ok { color: var(--okink); }
 .msg.bad { color: var(--bad); }
 
-@media (max-width: 1240px) {
+@media (max-width: 1300px) {
   .appbar { gap: 8px 16px; }
   .appgroup { padding-inline: 9px; }
   .appuser { gap: 12px; }
+  .appuser a:first-child { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1220px) {
   .appmenu { display: block; order: 3; align-self: center; background: transparent; color: #e6f4f9; border-color: #4a6470; }
   .appuser, .appnav { display: none; }
   .appbrand { margin-right: auto; white-space: normal; }
@@ -133,7 +134,7 @@ th { font-size: 13px; font-weight: 600; color: var(--soft); }
 }
 @media (max-width: 700px) {
   h1 { font-size: 24px; }
-  .appbrand b { font-size: 15px; }
+  .appbrand b { font-size: 13px; }
   .menuopen .appbrand { display: none; }
   .menuopen .appuser { margin: 0 auto 0 0; }
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

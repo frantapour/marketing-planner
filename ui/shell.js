@@ -7,6 +7,8 @@ const css = fs.readFileSync(path.join(__dirname, 'app.css'), 'utf8');
 const client = fs.readFileSync(path.join(__dirname, 'nav.js'), 'utf8');
 const helpCss = fs.readFileSync(path.join(__dirname, 'help.css'), 'utf8');
 const helpClient = fs.readFileSync(path.join(__dirname, 'help.js'), 'utf8');
+const botCss = fs.readFileSync(path.join(__dirname, 'companion.css'), 'utf8');
+const botClient = fs.readFileSync(path.join(__dirname, 'companion.js'), 'utf8');
 const { guidesFor, TERMS } = require('./guides');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -14,7 +16,7 @@ const plan = (id, label) => [id, label, '/?tab=' + id];
 const portfolio = (id, label) => [id, label, '/portfolio?view=' + id];
 // Section, then its pages: [id, label, address]. The first page is where the section opens.
 const NAV = [
-  ['Overview', [plan('overview', 'Overview')]],
+  ['Overview', [plan('overview', 'Overview'), ['companion', 'Companion', '/companion']]],
   ['Plan', [plan('calendar', 'Calendar'), ['content', 'Content calendar', '/content'], plan('initiatives', 'Initiatives'), ['audience', 'Audience insights', '/audience'], plan('budgets', 'Budgets'), ['media', 'Media planner', '/media'], plan('partners', 'Suppliers and partners'), plan('library', 'Content library')]],
   ['Portfolio', [portfolio('multi', 'Product portfolio'), portfolio('product', 'Product plan'), portfolio('tracking', 'Product results'), portfolio('creatives', 'Creatives')]],
   ['Results', [plan('actuals', 'Actuals'), plan('close', 'Month close'), plan('reports', 'Reports')]],
@@ -23,7 +25,7 @@ const NAV = [
 const ADMIN = ['Admin', [['people', 'People', '/people'], ['history', 'History', '/history']]];
 
 const FONTS = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
-const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}${helpCss}</style>`;
+const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}${helpCss}${botCss}</style>`;
 
 const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand"><b>Wetility Group Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
 
@@ -36,6 +38,7 @@ function header(active, me, stage) {
   return `<a class="skip" href="#main">Skip to content</a><header class="appbar">${brand(stage, true)}
 <button type="button" class="appmenu" aria-expanded="false" aria-controls="appnav">Menu</button>
 <nav class="appnav" id="appnav" aria-label="Main">${groups.map(([name, pages]) => `<a class="appgroup${on(pages) ? ' on' : ''}" href="${pages[0][2]}" data-nav="${pages[0][0]}" data-group="${name}">${name}</a>`).join('')}</nav>
+<button type="button" class="appbot" aria-haspopup="dialog">Companion <span hidden></span></button>
 <button type="button" class="apphelp" aria-haspopup="dialog">Help</button>
 <div class="appuser"><a href="/people"${me.role === 'admin' ? '' : ' data-nav="people"'} title="Your account and password">${esc(me.name)}</a><a href="/api/export" title="Download all plans as a file">Export</a><a href="/logout">Sign out</a></div></header>
 <nav class="appsub" aria-label="Pages in this section">${groups.map(([name, pages]) => `<div data-group="${name}"${on(pages) ? ' class="on"' : ''}><span>${name}</span>${pages.map(p => link(p)).join('')}</div>`).join('')}</nav>
@@ -46,7 +49,7 @@ function header(active, me, stage) {
 function help(groups, role) {
   const pages = Object.fromEntries(groups.flatMap(([, list]) => list.map(([id, label, href]) => [id, { label, href }])));
   const data = JSON.stringify({ guides: guidesFor(role), terms: TERMS, pages }).replace(/</g, '\\u003c');
-  return `<script type="application/json" id="helpdata">${data}</script><script>addEventListener('DOMContentLoaded',()=>{${helpClient}});</script>`;
+  return `<script type="application/json" id="helpdata">${data}</script><script>addEventListener('DOMContentLoaded',()=>{${helpClient}\n${botClient}});</script>`;
 }
 
 const fill = (page, active, me, stage) => String(page).replace('<!--APP_HEAD-->', () => head()).replace('<!--APP_HEADER-->', () => header(active, me, stage));
