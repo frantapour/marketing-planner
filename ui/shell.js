@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const css = fs.readFileSync(path.join(__dirname, 'app.css'), 'utf8');
+const logo = fs.readFileSync(path.join(__dirname, 'logo.svg'), 'utf8').trim(); // the official wordmark from wetility.energy, unchanged
 const client = fs.readFileSync(path.join(__dirname, 'nav.js'), 'utf8');
 const helpCss = fs.readFileSync(path.join(__dirname, 'help.css'), 'utf8');
 const helpClient = fs.readFileSync(path.join(__dirname, 'help.js'), 'utf8');
@@ -25,10 +26,10 @@ const NAV = [
 ];
 const ADMIN = ['Admin', [['people', 'People', '/people'], ['history', 'History', '/history']]];
 
-const FONTS = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
+const FONTS = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
 const head = (offline = false) => (offline ? '' : FONTS) + `<style>${css}${helpCss}${botCss}</style>`;
 
-const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand"><b><i>Wetility Group </i>Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
+const brand = (stage, link) => `<${link ? 'a href="/?tab=overview"' : 'div'} class="appbrand" aria-label="Wetility Group Marketing Planner">${logo.replace('<svg', '<svg aria-hidden="true"')}<b>Marketing Planner</b>${stage ? `<span>${esc(stage)}</span>` : ''}</${link ? 'a' : 'div'}>`;
 
 // me: { name, role }. Without it (sign-in pages, the offline preview) only the name of the app shows.
 function header(active, me, stage) {

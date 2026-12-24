@@ -7,7 +7,7 @@
 <!--APP_HEAD-->
 <style>
 /* Audience insights only. Shared styles are in ui/app.css. */
-:root{--c1:light-dark(#067fa3,#2f9fc0);--c2:light-dark(#e0186a,#e0186a);--c3:light-dark(#c98500,#c98500);--c0:light-dark(#8fa3ad,#7b929e)}
+:root{--c1:light-dark(#067fa3,#2f9fc0);--c2:light-dark(#e90d61,#e90d61);--c3:light-dark(#c98500,#c98500);--c0:light-dark(#8fa3ad,#7b929e)}
 .soft{color:var(--soft)}.small{font-size:13px}
 #msg{margin-bottom:10px}#preview{margin-bottom:14px}
 #cover{font-size:14px;color:var(--soft);margin-bottom:14px;max-width:62rem}
@@ -15,7 +15,7 @@
 #view .card>h2{margin-bottom:4px}#view .card>p{font-size:14px;color:var(--soft);max-width:52rem}
 .read{margin-top:8px;font-weight:600;font-size:15px!important;color:var(--ink)!important}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.tile b{display:block;font:600 28px/1.2 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:2px 0}
+.tile b{display:block;font:600 28px/1.2 "Open Sans",Arial,sans-serif;letter-spacing:-.02em;margin:2px 0}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px;align-items:start}
 .todo{list-style:none;margin:8px 0 0;padding:0}.todo li{padding:10px 0;border-top:1px solid var(--line)}.todo b{display:block}
 .scroll{overflow-x:auto;margin-top:12px}.scroll table{min-width:640px}.scroll .thin{min-width:0}
@@ -26,11 +26,11 @@ tbody th{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
 .fill{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--c0);min-width:1px}.fill.r{background:var(--c1)}.fill.h{background:var(--c3)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--soft);margin-top:12px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c0)}
-.sw.a,.stack .a{background:var(--c1)}.stack .a{color:light-dark(#fff,#06222e)}.sw.b,.stack .b{background:var(--c2)}.stack .b{color:#fff}td:has(>.stack){width:68%}.sw.c,.stack .c{background:var(--c3)}
-.stack{display:flex;gap:2px;height:24px;min-width:260px}.stack span{background:var(--c0);border-radius:4px;color:#06222e;font-size:12px;font-weight:600;line-height:24px;padding-left:6px;overflow:hidden}
+.sw.a,.stack .a{background:var(--c1)}.stack .a{color:light-dark(#fff,#0b0e13)}.sw.b,.stack .b{background:var(--c2)}.stack .b{color:#fff}td:has(>.stack){width:68%}.sw.c,.stack .c{background:var(--c3)}
+.stack{display:flex;gap:2px;height:24px;min-width:260px}.stack span{background:var(--c0);border-radius:4px;color:#0b0e13;font-size:12px;font-weight:600;line-height:24px;padding-left:6px;overflow:hidden}
 .heat td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--panel);border-radius:6px}.heat thead th{text-align:center}.heat thead th:first-child{text-align:left}.heat td.no{color:var(--soft);background:var(--tint)}
 .chead{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:start}.chead>div{flex:1 1 320px}.chead label{display:grid;gap:4px}
-.map{margin-top:12px}.map svg{display:block;width:100%;height:auto}.map text{fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;font:13px Inter,system-ui,sans-serif}.map .ax{fill:var(--soft)}.map .us{font-weight:600}
+.map{margin-top:12px}.map svg{display:block;width:100%;height:auto}.map text{fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;font:13px "Open Sans",Arial,sans-serif}.map .ax{fill:var(--soft)}.map .us{font-weight:600}
 .map .pt{stroke:var(--panel);stroke-width:2}.map .Ours{fill:var(--c1)}.map .Competitor{fill:var(--c0)}.map .Other{fill:var(--panel);stroke:var(--c0)}
 .map .zone{fill:color-mix(in srgb,var(--c1) 12%,transparent);stroke:var(--c1);stroke-dasharray:6 4}.map .grid{stroke:var(--line);fill:none}.map .lead{stroke:var(--soft)}
 .sw.o{background:var(--panel);border:2px solid var(--c0)}.sw{box-sizing:border-box}
@@ -38,7 +38,7 @@ tbody th{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
 @media(max-width:640px){.scroll table.guide,.guide tbody{display:block;min-width:0}.guide tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.guide th,.guide td{display:block;width:auto;padding:2px 0;border:0}}
 details{margin-top:12px}details table{margin-top:8px}details ul{padding-left:18px;font-size:14px}
 .empty{text-align:center;padding:48px 16px}.empty p{margin:8px auto 0!important}
-.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--hot);border-radius:6px;background:var(--hot);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.btnlike{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--cta);border-radius:8px;background:var(--cta);color:var(--ctaink);font-size:15px;font-weight:600;cursor:pointer}
 .btnlike:focus-within{outline:3px solid var(--hot);outline-offset:2px}.btnlike input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bars{min-width:170px}.scroll table{min-width:560px}}
 </style>
@@ -170,7 +170,7 @@ function guide(a){const R=st.d.guide.filter(r=>r.audience===a),S=uniq(R.map(r=>r
 
 // ---------- positioning maps ----------
 const KIND=k=>['Ours','Competitor'].includes(k)?k:'Other';
-let ruler=null;const textW=(t,b)=>{ruler=ruler||document.createElement('canvas').getContext('2d');ruler.font=(b?'600 ':'')+'13px Inter, system-ui, sans-serif';return ruler.measureText(t).width+2};
+let ruler=null;const textW=(t,b)=>{ruler=ruler||document.createElement('canvas').getContext('2d');ruler.font=(b?'600 ':'')+'13px "Open Sans", Arial, sans-serif';return ruler.measureText(t).width+2};
 function mapSvg(m,W){const P=(st.d.points||[]).filter(p=>p.id===m.id),on=P.filter(p=>p.x!=null&&p.y!=null),H=Math.min(430,Math.max(330,W*.6)),top=26,bot=46,x=v=>12+(W-24)*v/100,y=v=>top+(H-top-bot)*(1-v/100);
  // Put each name beside its dot, trying nearby spots until it covers no dot and no other name.
  const boxes=on.map(p=>[x(p.x)-9,y(p.y)-9,x(p.x)+9,y(p.y)+9]),hit=b=>b[0]<2||b[2]>W-2||b[1]<top||b[3]>H-bot||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);

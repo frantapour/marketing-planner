@@ -3,16 +3,20 @@
    A page's own stylesheet holds what is particular to that page. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#dff1f7, #06222e);
-  --ink: light-dark(#06222e, #e6f4f9);
-  --soft: light-dark(#4a6470, #9fbdc9);
-  --panel: light-dark(#ffffff, #0c2f3d);
-  --line: light-dark(#b9d6e1, #1d4a5b);
-  --tint: color-mix(in srgb, var(--line) 22%, transparent);
-  --hot: #e0186a;
-  --hotbg: light-dark(#ffe0ec, #4a1027);
-  --bar: light-dark(#0e7c9b, #5cc7e6);
-  --bar2: light-dark(#b81354, #ff8fae);
+  --bg: light-dark(#f6f7f9, #0b0e13);
+  --ink: light-dark(#0b0e13, #f2f4f7);
+  --soft: light-dark(#56616f, #aab4c0);
+  --panel: light-dark(#ffffff, #141a22);
+  --line: light-dark(#d5dae1, #323c49);
+  --tint: color-mix(in srgb, var(--line) 28%, transparent);
+  /* Wetility Group brand, as on wetility.energy: yellow for the main button, magenta for accents, one gradient */
+  --cta: #ffc709;
+  --ctaink: #0b0e13;
+  --sunset: linear-gradient(90deg, #ffc709, #ffa700, #ff8d00, #ff7400, #fe5444, #e90d61);
+  --hot: light-dark(#e90d61, #ff6d9f);
+  --hotbg: light-dark(#ffe3ed, #471027);
+  --bar: light-dark(#ff7400, #ff8d00);
+  --bar2: light-dark(#c00a50, #ff8fae);
   --okbg: light-dark(#cdeedd, #123f2c);
   --okink: light-dark(#0b5a37, #a5ebc6);
   --warnbg: light-dark(#fff0c2, #43350a);
@@ -26,10 +30,10 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: calc(var(--barh) + 16px); }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, -apple-system, Segoe UI, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Open Sans", Arial, Helvetica, sans-serif; overflow-x: clip; }
 h1, h2, h3, h4, p { margin: 0; }
-h1, h2, h3, h4 { font-family: "Space Grotesk", Inter, sans-serif; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
-h1 { font-size: 28px; line-height: 1.15; }
+h1, h2, h3, h4 { font-family: "Open Sans",Arial,sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+h1 { font-size: 27px; font-weight: 800; line-height: 1.2; }
 h2 { font-size: 20px; }
 h3 { font-size: 16px; }
 h4 { font-size: 15px; }
@@ -41,18 +45,20 @@ h1:focus { outline: none; }
 /* Header and navigation */
 .skip { position: absolute; left: -999px; top: 0; z-index: 90; padding: 10px 16px; background: var(--panel); }
 .skip:focus { left: 8px; top: 8px; }
-.appbar { position: sticky; top: 0; z-index: 70; display: flex; align-items: stretch; gap: 8px 28px; min-height: var(--barh); padding: 0 var(--gutter); background: light-dark(#06222e, #031720); color: #e6f4f9; }
+.appbar { position: sticky; top: 0; z-index: 70; display: flex; align-items: stretch; gap: 8px 28px; min-height: var(--barh); padding: 0 var(--gutter); background: var(--sunset) top / 100% 3px no-repeat, light-dark(#0b0e13, #05070a); color: #f2f4f7; }
 .appbar a { text-decoration: none; }
 .appbar a:hover { color: #fff; }
-.appbrand { display: grid; align-content: center; line-height: 1.25; white-space: nowrap; }
-.appbrand b { font: 600 17px/1.25 "Space Grotesk", Inter, sans-serif; letter-spacing: -0.02em; }
-.appbrand i { font-style: normal; }
-.appbrand span { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #9fbdc9; }
+.appbrand { display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 12px; line-height: 1.25; white-space: nowrap; }
+.appbrand svg { grid-row: 1 / span 2; align-self: center; width: 96px; height: auto; color: var(--cta); }
+.appbrand b, .appbrand span { grid-column: 2; padding-left: 12px; border-left: 1px solid #56616f; }
+.appbrand b:last-child { grid-row: 1 / span 2; align-self: center; }
+.appbrand b { font: 700 15px/1.25 "Open Sans",Arial,sans-serif; letter-spacing: -0.02em; }
+.appbrand span { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: #aab4c0; }
 .appnav { display: flex; gap: 4px; }
-.appgroup { display: flex; align-items: center; padding: 3px 12px 0; border-bottom: 3px solid transparent; font-weight: 500; color: #b9d6e1; }
+.appgroup { display: flex; align-items: center; padding: 3px 12px 0; border-bottom: 3px solid transparent; font-weight: 500; color: #d5dae1; }
 .appgroup:hover { background: rgb(255 255 255 / 0.07); }
-.appgroup.on { border-bottom-color: #ff2e7e; color: #fff; font-weight: 600; }
-.appuser { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 14px; color: #b9d6e1; white-space: nowrap; }
+.appgroup.on { border-bottom-color: #ffc709; color: #fff; font-weight: 600; }
+.appuser { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 14px; color: #d5dae1; white-space: nowrap; }
 .appuser a:hover { text-decoration: underline; }
 .appbar :focus-visible { outline-offset: -3px; }
 .appmenu { display: none; }
@@ -79,7 +85,7 @@ main { padding: 0 var(--gutter) 64px; }
 .fold { display: none; }
 
 /* Controls */
-button, select, input, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; min-height: 40px; max-width: 100%; }
+button, select, input, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; min-height: 40px; max-width: 100%; }
 button, select, summary { cursor: pointer; }
 button { font-weight: 500; }
 button:hover { border-color: var(--soft); }
@@ -89,8 +95,8 @@ textarea { min-height: 74px; resize: vertical; }
 ::placeholder { color: var(--soft); opacity: 0.85; }
 label { font-size: 13px; font-weight: 500; color: var(--soft); }
 label input, label select, label textarea { font-size: 15px; font-weight: 400; }
-.primary, .pink { background: var(--hot); border-color: var(--hot); color: #fff; font-weight: 600; }
-.primary:hover, .pink:hover { border-color: var(--hot); background: color-mix(in srgb, var(--hot) 88%, #000); }
+.primary, .pink { background: var(--cta); border-color: var(--cta); color: var(--ctaink); font-weight: 600; }
+.primary:hover, .pink:hover { border-color: #ffa700; background: #ffa700; }
 .danger { color: var(--bad); }
 summary { font-weight: 500; }
 
@@ -124,7 +130,7 @@ th { font-size: 13px; font-weight: 600; color: var(--soft); }
   .appuser a:first-child { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 1220px) {
-  .appmenu { display: block; order: 3; align-self: center; background: transparent; color: #e6f4f9; border-color: #4a6470; }
+  .appmenu { display: block; order: 3; align-self: center; background: transparent; color: #f2f4f7; border-color: #56616f; }
   .appuser, .appnav { display: none; }
   .appbrand { margin-right: auto; white-space: normal; }
   .menuopen { overflow: hidden; }
@@ -137,9 +143,12 @@ th { font-size: 13px; font-weight: 600; color: var(--soft); }
 }
 @media (max-width: 700px) {
   h1 { font-size: 24px; }
-  .appbrand b { font-size: 15px; }
-  .appbrand i { display: none; }
-  .appbrand span { font-size: 10px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbrand { grid-template-columns: minmax(0, 1fr); }
+  .appbrand svg { grid-row: auto; width: 84px; }
+  .appbrand b:not(:last-child) { display: none; }
+  .appbrand b, .appbrand span { grid-column: 1; padding: 0; border: 0; }
+  .appbrand b:last-child { grid-row: auto; font-size: 12px; }
+  .appbrand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .appbar { gap: 8px; }
   .appbar button { padding-inline: 9px; font-size: 14px; }
   .menuopen .appbrand { display: none; }

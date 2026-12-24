@@ -1,7 +1,7 @@
 /* The Companion button in the header, and its panel (which shares the look of the Help panel) */
-.appbot { order: 1; align-self: center; margin-left: auto; min-height: 36px; padding: 4px 14px; background: transparent; color: #e6f4f9; border-color: #4a6470; white-space: nowrap; }
-.appbot:hover { border-color: #9fbdc9; }
-.appbot span { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #e0186a; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.appbot { order: 1; align-self: center; margin-left: auto; min-height: 36px; padding: 4px 14px; background: transparent; color: #f2f4f7; border-color: #56616f; white-space: nowrap; }
+.appbot:hover { border-color: #aab4c0; }
+.appbot span { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #e90d61; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 .appbot + .apphelp { margin-left: -16px; }
 .appbot, .apphelp, .appmenu { flex: none; }
 .botlist { display: grid; gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }

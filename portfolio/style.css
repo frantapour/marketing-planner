@@ -1,7 +1,7 @@
 /* Portfolio pages only. Shared colours, type, navigation and controls are in ui/app.css. */
 .title, .amount,
 .metricLine b {
-  font-family: "Space Grotesk", Inter, sans-serif;
+  font-family: "Open Sans",Arial,sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
 }

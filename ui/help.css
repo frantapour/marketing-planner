@@ -1,9 +1,9 @@
 /* In-app help: button, panel, step card and highlight */
-.apphelp { order: 1; align-self: center; margin-left: auto; min-height: 36px; padding: 4px 14px; background: transparent; color: #e6f4f9; border-color: #4a6470; }
-.apphelp:hover { border-color: #9fbdc9; }
+.apphelp { order: 1; align-self: center; margin-left: auto; min-height: 36px; padding: 4px 14px; background: transparent; color: #f2f4f7; border-color: #56616f; }
+.apphelp:hover { border-color: #aab4c0; }
 .apphelp + .appuser { order: 2; margin-left: 0; }
-.helpring { position: fixed; z-index: 91; pointer-events: none; border: 3px solid var(--hot); border-radius: 10px; box-shadow: 0 0 0 9999px rgb(3 23 32 / 0.38); }
-.helpcard { position: fixed; z-index: 92; width: min(350px, calc(100vw - 24px)); display: grid; gap: 8px; padding: 14px 16px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 34px rgb(3 23 32 / 0.35); }
+.helpring { position: fixed; z-index: 91; pointer-events: none; border: 3px solid var(--hot); border-radius: 10px; box-shadow: 0 0 0 9999px rgb(11 14 19 / 0.38); }
+.helpcard { position: fixed; z-index: 92; width: min(350px, calc(100vw - 24px)); display: grid; gap: 8px; padding: 14px 16px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 34px rgb(11 14 19 / 0.35); }
 .helpcard:focus { outline: none; }
 .helpcard h2, .helpcard p { margin: 0; }
 .helpcard h2 { font-size: 17px; }
@@ -19,7 +19,7 @@
 .helpx { flex: none; width: 40px; padding: 0; border: 0; background: transparent; font-size: 22px; line-height: 1; margin: -8px -10px -8px 0; }
 .helpnav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .helppanel { width: min(420px, 100vw); height: 100dvh; max-height: none; max-width: none; margin: 0 0 0 auto; padding: 18px; border: 0; background: var(--panel); color: var(--ink); overflow: auto; }
-.helppanel::backdrop { background: rgb(3 23 32 / 0.45); }
+.helppanel::backdrop { background: rgb(11 14 19 / 0.45); }
 .helppanel input { width: 100%; margin-top: 14px; }
 .helpdone { margin-top: 12px; padding: 8px 12px; border-radius: 6px; background: var(--okbg); color: var(--okink); font-weight: 500; }
 .helplist { display: grid; gap: 8px; margin-top: 4px; }

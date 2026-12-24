@@ -7,9 +7,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 function shell(title, inner) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${head()}
-<style>.signin{min-height:calc(100vh - var(--barh));display:grid;place-items:center;padding:24px var(--gutter)}
-.signin .card{width:min(400px,100%);display:grid;gap:14px;padding:24px}.signin h1{font-size:24px}.signin p{color:var(--soft)}
-.signin label{display:grid;gap:4px}.signin input,.signin button{min-height:44px;width:100%}.signin .m{color:var(--bad);font-weight:500}.signin .m:empty{display:none}.signin .fine{font-size:14px}</style></head><body>${header('', null, STAGE)}<main class="signin" id="main">${inner}</main></body></html>`;
+<style>.signin{min-height:calc(100vh - var(--barh));display:grid;place-content:center;justify-items:center;gap:18px;background:linear-gradient(40deg,#ffc709,#ffa700 17%,#ff8d00 37%,#ff7400 62%,#fe5444 82%,#e90d61);padding:24px var(--gutter)}
+.signin .tagline{color:#0b0e13;font-weight:700}.signin .card{border:0;border-radius:12px;width:min(400px,100%);display:grid;gap:14px;padding:24px}.signin h1{font-size:24px}.signin p{color:var(--soft)}
+.signin label{display:grid;gap:4px}.signin input,.signin button{min-height:44px;width:100%}.signin .m{color:var(--bad);font-weight:500}.signin .m:empty{display:none}.signin .fine{font-size:14px}</style></head><body>${header('', null, STAGE)}<main class="signin" id="main">${inner}<p class="tagline">The Power of Certainty</p></main></body></html>`;
 }
 
 exports.login = (msg, email) => shell('Wetility Group Marketing Planner: sign in', `<form class="card" method="post" action="/login">
