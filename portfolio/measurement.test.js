@@ -332,3 +332,37 @@ test("shared registry enforces roles, stale write detection, atomic imports and 
     200,
   );
 });
+test("a finished pull is kept when someone saves while it runs", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-register-"));
+  let calls = 0,
+    during;
+  const api = registry(dir, env, async () => {
+    calls++;
+    during = await send({ action: "add", type: "placements", version: 0, rows: [p] });
+    return mock({ items: [], pagination: {} });
+  });
+  const server = http.createServer((req, res) => api(req, res, "admin"));
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const send = (body) =>
+    fetch("http://127.0.0.1:" + server.address().port + "/api/measurement", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-planner-request": "measure",
+      },
+      body: JSON.stringify(body),
+    });
+  const r = await send({ action: "sync", version: 0, id: "respond", week });
+  assert.equal(r.status, 200);
+  assert.equal(during.status, 200);
+  const db = await r.json();
+  assert.equal(calls, 1);
+  assert.equal(db.reports.length, 1);
+  assert.equal(db.placements.length, 1);
+  assert.equal(db.version, 2);
+});

@@ -70,7 +70,7 @@ function registry(dir, env = process.env, request = fetch) {
         chunks.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      const db = read();
+      let db = read();
       const conflict = () =>
         reply(409, {
           error:
@@ -89,7 +89,8 @@ function registry(dir, env = process.env, request = fetch) {
         } finally {
           active.delete(input.id);
         }
-        if (read().version !== db.version) return conflict();
+        // Keep a finished pull even if someone saved meanwhile, so its API calls are not spent twice.
+        db = read();
         store(db, report);
       } else if (action === "load") {
         check(

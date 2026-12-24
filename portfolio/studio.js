@@ -941,6 +941,15 @@ const Studio = (() => {
     },
     sync(id) {
       if (!monday(reportWeek)) return toast("Select a Monday.");
+      const p = db.providers.find((p) => p.id === id),
+        done = db.reports.find((r) => r.id === id && r.week === reportWeek);
+      if (
+        done &&
+        !confirm(
+          `${p.name} already has figures for the week of ${reportWeek}, from ${done.at.slice(0, 10)}. Pull again only if they may have changed: it uses new API calls.`,
+        )
+      )
+        return;
       current = 0;
       request({ action: "sync", id, week: reportWeek });
     },

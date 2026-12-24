@@ -274,7 +274,7 @@ async function pull(id, week, env = process.env, request = fetch) {
           {},
           { "x-api-key": env.ZUPER_API_KEY },
           {
-            query: `query Completions($after:String,$since:DateTime!,$category:ID!){jobs(first:50,after:$after,filter:{updated_after:$since,category_uid:$category}){nodes{id current_status{status_name status_type} status_history{status_type created_at}} page_info{has_next_page end_cursor}}}`,
+            query: `query Completions($after:String,$since:DateTime!,$category:ID!){jobs(first:100,after:$after,filter:{updated_after:$since,category_uid:$category}){nodes{id current_status{status_name status_type} status_history{status_type created_at}} page_info{has_next_page end_cursor}}}`,
             variables: {
               after: cursor,
               since: startTime,
